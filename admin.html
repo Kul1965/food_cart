@@ -122,6 +122,47 @@
       text-align: center;
       overflow-wrap: anywhere;
     }
+  
+    /* Screenshot-style Messenger for Babita Food Cart only */
+    #dashboardContent > .panel:has(#chatMessages) { padding:14px; }
+    #customerDirectory.cust-directory { display:flex; gap:12px; overflow-x:auto; padding:8px 2px 16px; scroll-snap-type:x proximity; }
+    #customerDirectory .cust-card { flex:0 0 154px; min-width:154px; padding:11px 9px; border:2px solid transparent; border-radius:20px; align-items:center; text-align:center; scroll-snap-align:start; }
+    #customerDirectory .cust-card.active { border-color:#10b981; background:rgba(16,185,129,.13); box-shadow:0 0 14px rgba(16,185,129,.16); }
+    #customerDirectory .cust-top { flex-direction:column; gap:7px; width:100%; }
+    #customerDirectory .avatar, #customerDirectory .avatar-ph { width:94px; height:94px; border:5px solid #d5b64b; border-radius:50%; }
+    #customerDirectory .cust-card.active .avatar, #customerDirectory .cust-card.active .avatar-ph { border-color:#10b981; }
+    #customerDirectory .cust-actions { justify-content:center; width:100%; }
+    #customerDirectory .cust-actions .btn { padding:6px 8px; font-size:.72rem; }
+    #customerDirectory .cust-actions .btn:not(:first-child) { display:none; }
+    #chatMessages { height:clamp(390px,58dvh,760px); min-height:390px; background:rgba(0,0,0,.34); }
+    #dashboardContent .chat-box { border:3px solid #b99c45; border-radius:32px; min-height:0; height:clamp(510px,68dvh,860px); }
+    #dashboardContent .chat-header { padding:13px 15px; flex-wrap:wrap; gap:9px; min-height:88px; }
+    #dashboardContent .chat-header-main { min-width:0; flex:1 1 190px; }
+    #dashboardContent .chat-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; width:100%; }
+    #dashboardContent #chatSearchInput { width:min(48%,220px); min-width:130px; height:36px; padding:7px 10px; font-size:.82rem; }
+    #dashboardContent .cloud-label { color:#86efac; font-size:.8rem; font-weight:800; text-shadow:0 0 9px rgba(34,197,94,.5); }
+    #dashboardContent #clearChatBtn { margin-left:auto; border:2px solid #d5b64b; border-radius:12px; padding:7px 13px; }
+    #dashboardContent .chat-input-row { flex:0 0 auto; margin:5px 8px 8px; padding:5px; gap:7px; border:1px solid rgba(213,182,75,.45); border-radius:13px; }
+    #dashboardContent #chatInput { min-height:48px; font-size:.96rem; }
+    #dashboardContent .chat-input-row button { min-width:54px; font-size:1.15rem; }
+    #dashboardContent .msg { max-width:84%; padding:10px 13px; border-radius:16px; }
+    #dashboardContent .msg.customer { border-bottom-left-radius:4px; }
+    #dashboardContent .msg.admin { border-bottom-right-radius:4px; }
+    @media(max-width:600px) {
+      #dashboardContent > .panel:has(#chatMessages) { padding:10px; }
+      #customerDirectory .cust-card { flex-basis:138px; min-width:138px; padding:9px 7px; }
+      #customerDirectory .avatar, #customerDirectory .avatar-ph { width:88px; height:88px; }
+      #dashboardContent .chat-box { height:clamp(500px,68dvh,820px); border-radius:28px; }
+      #chatMessages { height:auto; min-height:0; flex:1 1 auto; }
+      #dashboardContent .chat-header { padding:11px 12px; }
+      #dashboardContent #chatSearchInput { width:44%; min-width:118px; font-size:.76rem; }
+      #dashboardContent .cloud-label { font-size:.72rem; }
+      #dashboardContent #clearChatBtn { padding:6px 10px; font-size:.8rem; }
+      #dashboardContent .chat-input-row { margin:4px 6px 7px; }
+      #dashboardContent #chatInput { min-width:0; min-height:46px; font-size:.88rem; }
+      #dashboardContent .chat-input-row button { min-width:46px; padding:8px; }
+    }
+
   </style>
 </head>
 <body>
@@ -205,13 +246,20 @@
         <h3 style="margin-bottom:12px;">💬 Live Customer Chat</h3>
         <div class="chat-box">
           <div class="chat-header">
-            <span id="activeChatTitle">Select a customer from directory to chat</span>
-            <span id="activeCustPhone" style="font-size:0.78rem; color:var(--text-muted);"></span>
+            <div class="chat-header-main">
+              <div style="font-size:1.12rem;">💬 <span id="activeChatTitle">Select a customer</span></div>
+              <span id="activeCustPhone" style="font-size:0.76rem; color:var(--text-muted);"></span>
+            </div>
+            <div class="chat-tools">
+              <input type="search" id="chatSearchInput" class="input" placeholder="🔎 Search messages" aria-label="Search messages" />
+              <span class="cloud-label">💡 Cloud conversation</span>
+              <button type="button" class="btn btn-ghost" id="clearChatBtn">Clear</button>
+            </div>
           </div>
           <div class="chat-messages" id="chatMessages"></div>
           <form class="chat-input-row" id="chatForm">
-            <input type="text" id="chatInput" class="input" placeholder="Write reply to customer..." required />
-            <button type="submit" class="btn btn-primary">Send</button>
+            <input type="text" id="chatInput" class="input" placeholder="Message / Reply likhein..." required />
+            <button type="submit" class="btn btn-primary" aria-label="Send message">➤</button>
           </form>
         </div>
       </div>
@@ -688,7 +736,9 @@
       document.getElementById("activeChatTitle").textContent = cust ? `${cust.name} (${cust.customer_code})` : state.selectedCode;
       document.getElementById("activeCustPhone").textContent = cust ? `📞 ${cust.phone}` : "";
 
-      const list = state.messages.filter((m) => m.customer_code === state.selectedCode);
+      const query = (document.getElementById("chatSearchInput")?.value || "").trim().toLowerCase();
+      const list = state.messages.filter((m) => m.customer_code === state.selectedCode &&
+        (!query || String(m.message || "").toLowerCase().includes(query) || String(m.sender_name || "").toLowerCase().includes(query)));
       box.innerHTML = list.map((m) => `
         <div class="msg ${m.sender_role}">
           <div class="msg-top">
@@ -697,9 +747,24 @@
           </div>
           <div class="msg-meta">${m.sender_name}</div>
         </div>
-      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
+      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">${query ? "No matching messages." : "No messages yet."}</p>`;
       box.scrollTop = box.scrollHeight;
     }
+
+    document.getElementById("chatSearchInput").addEventListener("input", renderChat);
+    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+      if (!state.selectedCode) return toast("Pehle customer select kijiye");
+      const selected = state.messages.filter((m) => m.customer_code === state.selectedCode);
+      if (!selected.length) return toast("Chat pehle se khaali hai");
+      if (!confirm("Is customer ki poori conversation delete karni hai?")) return;
+      const ids = selected.map((m) => m.id).filter(Boolean);
+      if (!ids.length) return toast("Messages ke IDs nahi mile");
+      const { error } = await sb.from("cart_messages").delete().in("id", ids);
+      if (error) return toast("Clear error: " + error.message);
+      state.messages = state.messages.filter((m) => m.customer_code !== state.selectedCode);
+      renderChat();
+      toast("Conversation cleared");
+    });
 
     window.setStatus = async (orderNo, status) => {
       await sb.from("cart_orders").update({ status }).eq("order_no", orderNo);
