@@ -1,5 +1,5 @@
--- Babita Food Cart — isolated Supabase tables
--- Prefixes keep this app separate from any existing project tables.
+-- Babita Food Cart isolated Supabase schema.
+-- Safe to re-run. Every object is namespaced with food_cart_ so existing app tables remain untouched.
 
 create table if not exists public.food_cart_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -96,70 +96,55 @@ alter table public.food_cart_conversations enable row level security;
 alter table public.food_cart_messages enable row level security;
 alter table public.food_cart_coupons enable row level security;
 
-create policy if not exists "food cart products public read"
-  on public.food_cart_products for select
-  using (true);
+grant usage on schema public to anon, authenticated;
+grant select on public.food_cart_products, public.food_cart_coupons to anon, authenticated;
+grant select, insert, update, delete on public.food_cart_profiles, public.food_cart_products, public.food_cart_orders, public.food_cart_conversations, public.food_cart_messages, public.food_cart_coupons to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 
-create policy if not exists "food cart products staff manage"
-  on public.food_cart_products for all
-  using (public.food_cart_is_admin())
-  with check (public.food_cart_is_admin());
-
-create policy if not exists "food cart profile read own"
-  on public.food_cart_profiles for select
-  using (user_id = auth.uid() or public.food_cart_is_admin());
-
-create policy if not exists "food cart profile insert own"
-  on public.food_cart_profiles for insert
-  with check (user_id = auth.uid());
-
-create policy if not exists "food cart profile update own"
-  on public.food_cart_profiles for update
-  using (user_id = auth.uid() or public.food_cart_is_admin())
-  with check (user_id = auth.uid() or public.food_cart_is_admin());
-
-create policy if not exists "food cart own orders"
-  on public.food_cart_orders for all
-  using (customer_id = auth.uid() or public.food_cart_is_admin())
-  with check (customer_id = auth.uid() or public.food_cart_is_admin());
-
-create policy if not exists "food cart own conversations"
-  on public.food_cart_conversations for all
-  using (customer_id = auth.uid() or public.food_cart_is_admin())
-  with check (customer_id = auth.uid() or public.food_cart_is_admin());
-
-create policy if not exists "food cart conversation messages"
-  on public.food_cart_messages for all
-  using (
-    exists (
-      select 1 from public.food_cart_conversations c
-      where c.id = conversation_id
-        and (c.customer_id = auth.uid() or public.food_cart_is_admin())
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.food_cart_conversations c
-      where c.id = conversation_id
-        and (c.customer_id = auth.uid() or public.food_cart_is_admin())
-    )
-  );
-
-create policy if not exists "food cart coupons public read"
-  on public.food_cart_coupons for select
-  using (active = true);
-
-create policy if not exists "food cart coupons staff manage"
-  on public.food_cart_coupons for all
-  using (public.food_cart_is_admin())
-  with check (public.food_cart_is_admin());
-
--- Realtime publication (safe if publication already exists).
+-- PostgreSQL CREATE POLICY has no IF NOT EXISTS clause, so guard each policy using pg_policies.
 do $$ begin
-  alter publication supabase_realtime add table public.food_cart_orders;
-exception when duplicate_object then null;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_products' and policyname='food cart products public read') then
+    create policy "food cart products public read" on public.food_cart_products for select using (true);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_products' and policyname='food cart products staff manage') then
+    create policy "food cart products staff manage" on public.food_cart_products for all to authenticated using (public.food_cart_is_admin()) with check (public.food_cart_is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_profiles' and policyname='food cart profile read own') then
+    create policy "food cart profile read own" on public.food_cart_profiles for select to authenticated using (user_id = auth.uid() or public.food_cart_is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_profiles' and policyname='food cart profile insert own customer') then
+    create policy "food cart profile insert own customer" on public.food_cart_profiles for insert to authenticated with check (user_id = auth.uid() and role = 'customer' and active = true);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_profiles' and policyname='food cart profile update own') then
+    create policy "food cart profile update own" on public.food_cart_profiles for update to authenticated using (user_id = auth.uid() or public.food_cart_is_admin()) with check ((user_id = auth.uid() and role = 'customer') or public.food_cart_is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_orders' and policyname='food cart own orders') then
+    create policy "food cart own orders" on public.food_cart_orders for all to authenticated using (customer_id = auth.uid() or public.food_cart_is_admin()) with check (customer_id = auth.uid() or public.food_cart_is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_conversations' and policyname='food cart own conversations') then
+    create policy "food cart own conversations" on public.food_cart_conversations for all to authenticated using (customer_id = auth.uid() or public.food_cart_is_admin()) with check (customer_id = auth.uid() or public.food_cart_is_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_messages' and policyname='food cart conversation messages') then
+    create policy "food cart conversation messages" on public.food_cart_messages for all to authenticated using (exists (select 1 from public.food_cart_conversations c where c.id = conversation_id and (c.customer_id = auth.uid() or public.food_cart_is_admin()))) with check (exists (select 1 from public.food_cart_conversations c where c.id = conversation_id and (c.customer_id = auth.uid() or public.food_cart_is_admin())));
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_coupons' and policyname='food cart coupons public read') then
+    create policy "food cart coupons public read" on public.food_cart_coupons for select using (active = true);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='food_cart_coupons' and policyname='food cart coupons staff manage') then
+    create policy "food cart coupons staff manage" on public.food_cart_coupons for all to authenticated using (public.food_cart_is_admin()) with check (public.food_cart_is_admin());
+  end if;
 end $$;
+
+-- Enable realtime safely if the publication exists and the tables are not already members.
 do $$ begin
-  alter publication supabase_realtime add table public.food_cart_messages;
-exception when duplicate_object then null;
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='food_cart_orders') then
+      alter publication supabase_realtime add table public.food_cart_orders;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='food_cart_messages') then
+      alter publication supabase_realtime add table public.food_cart_messages;
+    end if;
+  end if;
 end $$;
+
+notify pgrst, 'reload schema';
