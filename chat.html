@@ -71,9 +71,15 @@
       background: rgba(255,255,255,0.04);
     }
     .chat-messages { padding: 14px; height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; }
+    .msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; }
     .msg.customer { align-self: flex-end; background: linear-gradient(135deg, var(--accent), #15803d); color: #fff; }
     .msg.admin { align-self: flex-start; background: rgba(255,255,255,0.12); }
+    .msg-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .msg-del-btn {
+      background: rgba(0,0,0,0.22); color: #fff; border: none; border-radius: 6px;
+      padding: 2px 6px; font-size: 0.72rem; cursor: pointer; opacity: 0.8; flex-shrink: 0;
+    }
+    .msg-del-btn:hover { opacity: 1; background: rgba(239, 68, 68, 0.75); }
     .msg-meta { font-size: 0.7rem; opacity: 0.78; margin-top: 3px; }
     .chat-input-row { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.03); }
     .order-card { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.15); margin-bottom: 10px; }
@@ -206,6 +212,14 @@
           state.messages.push(p.new);
           renderMessages();
         })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "cart_messages" }, (p) => {
+          const oldRow = p.old || {};
+          state.messages = state.messages.filter((m) => {
+            if (oldRow.id && m.id) return String(m.id) !== String(oldRow.id);
+            return m.created_at !== oldRow.created_at;
+          });
+          renderMessages();
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "cart_orders" }, () => syncData())
         .subscribe();
     }
@@ -262,25 +276,58 @@
       };
 
       if (sb) {
-        const { error } = await sb.from("cart_messages").insert([msg]);
+        const { data, error } = await sb.from("cart_messages").insert([msg]).select().single();
         if (error) return toast("Send error: " + error.message);
+        if (data) {
+          state.messages.push(data);
+          renderMessages();
+        }
       } else {
+        msg.id = "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         state.messages.push(msg);
         localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
         renderMessages();
       }
     });
 
+    window.deleteMessage = async (msgId, createdAt, text) => {
+      if (!confirm("Is message ko delete karna hai?")) return;
+      if (sb) {
+        let q = sb.from("cart_messages").delete();
+        if (msgId) q = q.eq("id", msgId);
+        else if (createdAt) q = q.eq("created_at", createdAt).eq("message", text);
+        const { error } = await q;
+        if (error) return toast("Delete error: " + error.message);
+        await syncData();
+      } else {
+        state.messages = state.messages.filter((m) => {
+          if (msgId && m.id) return String(m.id) !== String(msgId);
+          return !(m.created_at === createdAt && m.message === text);
+        });
+        localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
+        renderMessages();
+      }
+      toast("Message deleted");
+    };
+
     function renderMessages() {
       if (!state.customer) return;
       const box = document.getElementById("chatMessages");
       const list = state.messages.filter((m) => m.customer_code === state.customer.customer_code);
-      box.innerHTML = list.map((m) => `
-        <div class="msg ${m.sender_role}">
-          <div>${m.message}</div>
-          <div class="msg-meta">${m.sender_name}</div>
-        </div>
-      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
+      box.innerHTML = list.map((m) => {
+        const safeId = encodeURIComponent(m.id || "");
+        const safeTime = encodeURIComponent(m.created_at || "");
+        const safeText = encodeURIComponent(m.message || "");
+        return `
+          <div class="msg ${m.sender_role}">
+            <div class="msg-top">
+              <div>${m.message}</div>
+              <button class="msg-del-btn" title="Delete message" onclick="deleteMessage(decodeURIComponent('${safeId}'), decodeURIComponent('${safeTime}'), decodeURIComponent('${safeText}'))">🗑️</button>
+            </div>
+            <div class="msg-meta">${m.sender_name}</div>
+          </div>
+        `;
+      }).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
       box.scrollTop = box.scrollHeight;
     }
 
