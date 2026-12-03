@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Live Chat — Babita Food Cart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-dark: #072219;
+      --bg-mid: #0d3326;
+      --card-bg: #114030;
+      --accent: #22c55e;
+      --text-main: #f3faf6;
+      --text-muted: #a7c7b8;
+      --border: rgba(255, 255, 255, 0.12);
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background: linear-gradient(160deg, var(--bg-dark), var(--bg-mid));
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1060px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 18px 22px; border-radius: 20px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .topbar h1 { font-size: 1.45rem; font-weight: 800; }
+    .topbar p { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 15px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #16a34a); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.08); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+    .input {
+      width: 100%; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(0,0,0,0.22);
+      color: var(--text-main); outline: none; font-size: 0.92rem;
+    }
+    .profile-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 12px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .profile-left { display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+    .avatar-ph {
+      width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+      background: rgba(34, 197, 94, 0.2); font-weight: 800; font-size: 1.15rem;
+    }
+    .two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+    .chat-box {
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid var(--border); border-radius: 14px; background: rgba(0,0,0,0.16);
+      overflow: hidden; min-height: 390px;
+    }
+    .chat-header {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+      background: rgba(255,255,255,0.04);
+    }
+    .chat-messages { padding: 14px; height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; }
+    .msg.customer { align-self: flex-end; background: linear-gradient(135deg, var(--accent), #15803d); color: #fff; }
+    .msg.admin { align-self: flex-start; background: rgba(255,255,255,0.12); }
+    .msg-meta { font-size: 0.7rem; opacity: 0.78; margin-top: 3px; }
+    .chat-input-row { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+    .order-card { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.15); margin-bottom: 10px; }
+    .badge { padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.1); font-size: 0.76rem; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 999;
+      background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2); font-size: 0.9rem; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>💬 Babita Food Cart — Live Chat</h1>
+        <p>Login with Customer ID & PIN given by Admin</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="index.html" class="btn btn-ghost">← Storefront</a>
+        <a href="admin.html" class="btn btn-ghost">🛡️ Admin Dashboard</a>
+      </div>
+    </header>
+
+    <div class="panel" id="loginCard" style="max-width:420px; margin:36px auto;">
+      <h3 style="margin-bottom:8px;">🔐 Customer Chat Login</h3>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Enter the Customer ID and Password/PIN created by Admin.</p>
+      <form id="loginForm" style="display:grid; gap:10px;">
+        <input type="text" id="custCodeInput" class="input" placeholder="Customer ID (e.g. CUST101)" required />
+        <input type="password" id="custPinInput" class="input" placeholder="Password / PIN" required />
+        <button type="submit" class="btn btn-primary">Login to Live Chat</button>
+      </form>
+    </div>
+
+    <div class="panel hidden" id="chatWorkspace">
+      <div class="profile-bar">
+        <div class="profile-left">
+          <div id="custAvatarBox"></div>
+          <div>
+            <h3 id="custTitleName"></h3>
+            <p style="font-size:0.82rem; color:var(--text-muted);" id="custSubInfo"></p>
+          </div>
+        </div>
+        <button class="btn btn-danger" id="logoutBtn">Logout</button>
+      </div>
+
+      <div class="two-col">
+        <div class="chat-box">
+          <div class="chat-header">
+            <span>Chat with Babita Food Cart Admin</span>
+            <span style="font-size:0.78rem; color:#86efac;">● Live</span>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input-row" id="chatForm">
+            <input type="text" id="chatInput" class="input" placeholder="Type your message..." required />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
+        </div>
+
+        <div>
+          <h4 style="margin-bottom:10px;">📦 My Orders</h4>
+          <div id="myOrdersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR-SUPABASE-ANON-KEY";
+
+    const hasSupabase =
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_URL.includes("YOUR-PROJECT-ID") &&
+      !SUPABASE_ANON_KEY.includes("YOUR-SUPABASE-ANON-KEY");
+
+    const sb = hasSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let state = {
+      customer: JSON.parse(sessionStorage.getItem("bfc_cust_session") || "null"),
+      messages: JSON.parse(localStorage.getItem("bfc_local_messages") || "[]"),
+      orders: JSON.parse(localStorage.getItem("bfc_local_orders") || "[]")
+    };
+
+    const toast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    };
+
+    function renderProfile() {
+      const c = state.customer;
+      if (!c) return;
+      document.getElementById("custTitleName").textContent = `${c.name} (${c.customer_code})`;
+      document.getElementById("custSubInfo").textContent = `📞 ${c.phone}`;
+      document.getElementById("custAvatarBox").innerHTML = c.photo_url
+        ? `<img src="${c.photo_url}" alt="${c.name}" class="avatar" />`
+        : `<div class="avatar-ph">${(c.name || "C").charAt(0).toUpperCase()}</div>`;
+    }
+
+    async function syncData() {
+      if (!sb || !state.customer) return;
+      const code = state.customer.customer_code;
+      const [cRes, mRes, oRes] = await Promise.all([
+        sb.from("cart_customers").select("*").eq("customer_code", code).maybeSingle(),
+        sb.from("cart_messages").select("*").eq("customer_code", code).order("created_at", { ascending: true }),
+        sb.from("cart_orders").select("*").order("created_at", { ascending: false })
+      ]);
+      if (!cRes.error && cRes.data) {
+        state.customer = cRes.data;
+        sessionStorage.setItem("bfc_cust_session", JSON.stringify(state.customer));
+        renderProfile();
+      }
+      if (!mRes.error && mRes.data) state.messages = mRes.data;
+      if (!oRes.error && oRes.data) state.orders = oRes.data;
+      renderMessages();
+      renderOrders();
+    }
+
+    function subscribeLive() {
+      if (!sb || !state.customer) return;
+      const code = state.customer.customer_code;
+      sb.channel("cust-chat-" + code)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "cart_messages", filter: `customer_code=eq.${code}` }, (p) => {
+          state.messages.push(p.new);
+          renderMessages();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "cart_orders" }, () => syncData())
+        .subscribe();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("custCodeInput").value.trim().toUpperCase();
+      const pin = document.getElementById("custPinInput").value.trim();
+
+      if (sb) {
+        const { data, error } = await sb
+          .from("cart_customers")
+          .select("*")
+          .eq("customer_code", code)
+          .eq("access_pin", pin)
+          .maybeSingle();
+        if (error || !data) return toast("Invalid Customer ID or PIN");
+        state.customer = data;
+      } else {
+        const localCusts = JSON.parse(localStorage.getItem("bfc_local_customers") || "[]");
+        const found = localCusts.find((x) => x.customer_code === code && String(x.access_pin) === pin);
+        if (!found) return toast("Invalid Customer ID or PIN");
+        state.customer = found;
+      }
+
+      sessionStorage.setItem("bfc_cust_session", JSON.stringify(state.customer));
+      showWorkspace();
+      await syncData();
+      subscribeLive();
+      toast(`Welcome ${state.customer.name}!`);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      state.customer = null;
+      sessionStorage.removeItem("bfc_cust_session");
+      document.getElementById("chatWorkspace").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.customer) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      const msg = {
+        customer_code: state.customer.customer_code,
+        sender_role: "customer",
+        sender_name: state.customer.name,
+        message: text,
+        created_at: new Date().toISOString()
+      };
+
+      if (sb) {
+        const { error } = await sb.from("cart_messages").insert([msg]);
+        if (error) return toast("Send error: " + error.message);
+      } else {
+        state.messages.push(msg);
+        localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
+        renderMessages();
+      }
+    });
+
+    function renderMessages() {
+      if (!state.customer) return;
+      const box = document.getElementById("chatMessages");
+      const list = state.messages.filter((m) => m.customer_code === state.customer.customer_code);
+      box.innerHTML = list.map((m) => `
+        <div class="msg ${m.sender_role}">
+          <div>${m.message}</div>
+          <div class="msg-meta">${m.sender_name}</div>
+        </div>
+      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderOrders() {
+      if (!state.customer) return;
+      const box = document.getElementById("myOrdersList");
+      const mine = state.orders.filter(
+        (o) => o.customer_code === state.customer.customer_code || o.phone === state.customer.phone
+      );
+      box.innerHTML = mine.length
+        ? mine.map((o) => `
+          <div class="order-card">
+            <strong>${o.order_no} — ₹${o.total_amount}</strong>
+            <span class="badge" style="margin-left:8px;">${o.status}</span>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">${o.order_type} • ${o.address}</div>
+          </div>
+        `).join("")
+        : `<p style="color:var(--text-muted); font-size:0.85rem;">No orders linked yet.</p>`;
+    }
+
+    function showWorkspace() {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("chatWorkspace").classList.remove("hidden");
+      renderProfile();
+      renderMessages();
+      renderOrders();
+    }
+
+    if (state.customer) {
+      showWorkspace();
+      if (hasSupabase) {
+        syncData();
+        subscribeLive();
+      }
+    }
+  </script>
+</body>
+</html>
