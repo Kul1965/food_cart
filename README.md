@@ -1,35 +1,52 @@
 # Babita Food Cart
 
-A mobile-friendly static food ordering website for Babita Food Cart.
+Static food ordering site with an optional Firebase-powered private live support chat.
 
-## Live site
+Live site: https://kul1965.github.io/food_cart/
 
-https://kul1965.github.io/food_cart/
+## Chat
 
-## Features
+Open `https://kul1965.github.io/food_cart/chat.html`. The page has a dark WhatsApp-inspired layout, customer/admin modes, message search, quick replies, emoji button, mobile inbox, and live message updates when Firebase is configured.
 
-- Search and category filters
-- Veg filters, favorites and recently ordered items
-- Persistent cart using localStorage
-- Quantity controls and cart total
-- 10% coupon: `BABITA10`
-- 5% GST and pickup/delivery totals
-- Customer order form
-- Saved order history, reorder and delete
-- Order status updates
-- Printable invoice
-- WhatsApp order sharing
-- Dark/light theme
-- Customer rating and review storage
-- Opening-hours banner
-- Mobile bottom cart
-- Local PIN-protected admin demo
-- PWA manifest and offline service worker
+**Important:** without Firebase configuration, chat is a local demo saved in the current browser only. It is not real-time across devices. To enable live customer/admin chat:
 
-## Local admin
+1. Create a Firebase project, register a Web App, enable **Authentication → Anonymous** and **Email/Password**, and create a **Realtime Database**.
+2. Copy the Web App settings into `firebase-config.js` (replace the `YOUR_*` placeholders). Use your actual Realtime Database URL.
+3. Set up an admin account and assign it the `admin: true` custom claim from a trusted server using Firebase Admin SDK. Never grant the claim from browser code. Example server-side operation: `await getAuth().setCustomUserClaims(adminUid, { admin: true })`.
+4. Apply the rules below. The server-side admin claim is required for the admin inbox and must not be replaced with open public database rules.
+5. Deploy the site over HTTPS. Then sign in as a customer with a display name or as an authorized admin using email/password.
 
-The demo admin PIN is `1234`. Availability changes are stored only for the current browser session; a real multi-user backend requires Firebase or Supabase.
+Example Realtime Database rules:
 
-## Current limitation
+```json
+{
+  "rules": {
+    "conversations": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        "messages": {
+          "$messageId": {
+            ".write": "auth != null && ((auth.uid === $uid && newData.child('senderRole').val() === 'customer') || (auth.token.admin === true && newData.child('senderRole').val() === 'admin'))",
+            ".validate": "newData.hasChildren(['text','senderRole','senderName','timestamp']) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && newData.child('senderName').isString() && newData.child('timestamp').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}
+```
 
-Orders and customer information remain in the visitor's browser. They are not sent to a server or another phone automatically.
+Have a Firebase developer review database rules and auth setup before handling real customer data. This sample stores customer chat messages in Firebase; do not ask customers to send OTPs, card details, or passwords.
+
+## Existing app features
+
+- Food menu search, categories, favorites and recent items
+- Persistent cart, quantity controls, coupon `BABITA10`, GST and pickup/delivery totals
+- Local order history, status demo, reorder and printable invoice
+- WhatsApp order sharing, customer reviews, opening hours and dark theme
+- Local demo admin (PIN `1234`), PWA/offline support, responsive design
+
+Orders and the local admin demo remain browser-local; they are not shared across devices unless a backend is added. The chat is similarly demo-only until Firebase is configured.
