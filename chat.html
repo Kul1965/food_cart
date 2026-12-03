@@ -108,6 +108,40 @@
       text-align: center;
       overflow-wrap: anywhere;
     }
+  
+    /* Matching mobile Messenger presentation for Food Cart customer chat */
+    body { padding:10px; }
+    .container { max-width:760px; }
+    #chatWorkspace { padding:12px; border-radius:22px; }
+    .two-col { display:block; }
+    .two-col > div:last-child { margin-top:14px; }
+    .chat-box { height:clamp(500px,68dvh,860px); min-height:0; border:3px solid #b99c45; border-radius:30px; }
+    .chat-header { padding:13px 14px; min-height:82px; flex-wrap:wrap; gap:8px; }
+    .chat-header-main { min-width:0; flex:1 1 180px; }
+    .chat-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; }
+    #chatSearchInput { width:min(48%,220px); min-width:130px; height:36px; padding:7px 10px; font-size:.82rem; }
+    .cloud-label { color:#86efac; font-size:.8rem; font-weight:800; text-shadow:0 0 9px rgba(34,197,94,.5); }
+    #chatMessages { flex:1 1 auto; min-height:0; height:auto; background:rgba(0,0,0,.30); }
+    .msg { max-width:84%; padding:10px 13px; border-radius:16px; }
+    .msg.customer { border-bottom-right-radius:4px; }
+    .msg.admin { border-bottom-left-radius:4px; }
+    .chat-input-row { flex:0 0 auto; margin:5px 8px 8px; padding:5px; gap:7px; border:1px solid rgba(213,182,75,.45); border-radius:13px; }
+    #chatInput { min-height:48px; font-size:.96rem; }
+    .chat-input-row button { min-width:54px; font-size:1.15rem; }
+    @media(max-width:600px) {
+      body { padding:6px; }
+      .topbar { padding:12px; }
+      .topbar h1 { font-size:1.08rem; }
+      #chatWorkspace { padding:9px; }
+      .chat-box { height:clamp(490px,67dvh,820px); border-radius:26px; }
+      .chat-header { padding:10px 11px; }
+      #chatSearchInput { width:44%; min-width:118px; font-size:.76rem; }
+      .cloud-label { font-size:.72rem; }
+      .chat-input-row { margin:4px 6px 7px; }
+      #chatInput { min-width:0; min-height:46px; font-size:.88rem; }
+      .chat-input-row button { min-width:46px; padding:8px; }
+    }
+
   </style>
 </head>
 <body>
@@ -148,13 +182,19 @@
       <div class="two-col">
         <div class="chat-box">
           <div class="chat-header">
-            <span>Chat with Babita Food Cart Admin</span>
-            <span style="font-size:0.78rem; color:#86efac;">● Live</span>
+            <div class="chat-header-main">
+              <div style="font-size:1.08rem;">💬 Chat with Babita Food Cart Admin</div>
+              <span style="font-size:0.76rem; color:#86efac;">● Live</span>
+            </div>
+            <div class="chat-tools">
+              <input type="search" id="chatSearchInput" class="input" placeholder="🔎 Search messages" aria-label="Search messages" />
+              <span class="cloud-label">💡 Cloud conversation</span>
+            </div>
           </div>
           <div class="chat-messages" id="chatMessages"></div>
           <form class="chat-input-row" id="chatForm">
-            <input type="text" id="chatInput" class="input" placeholder="Type your message..." required />
-            <button type="submit" class="btn btn-primary">Send</button>
+            <input type="text" id="chatInput" class="input" placeholder="Message / Reply likhein..." required />
+            <button type="submit" class="btn btn-primary" aria-label="Send message">➤</button>
           </form>
         </div>
 
@@ -239,6 +279,8 @@
         .subscribe();
     }
 
+    document.getElementById("chatSearchInput").addEventListener("input", renderMessages);
+
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const code = document.getElementById("custCodeInput").value.trim().toUpperCase();
@@ -314,7 +356,9 @@
     function renderMessages() {
       if (!state.customer) return;
       const box = document.getElementById("chatMessages");
-      const list = state.messages.filter((m) => m.customer_code === state.customer.customer_code);
+      const query = (document.getElementById("chatSearchInput")?.value || "").trim().toLowerCase();
+      const list = state.messages.filter((m) => m.customer_code === state.customer.customer_code &&
+        (!query || String(m.message || "").toLowerCase().includes(query) || String(m.sender_name || "").toLowerCase().includes(query)));
       box.innerHTML = list.map((m) => `
         <div class="msg ${m.sender_role}">
           <div class="msg-top">
@@ -323,7 +367,7 @@
           </div>
           <div class="msg-meta">${m.sender_name}</div>
         </div>
-      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
+      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">${query ? "No matching messages." : "No messages yet."}</p>`;
       box.scrollTop = box.scrollHeight;
     }
 
