@@ -100,9 +100,27 @@
     .order-card { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.15); margin-bottom: 10px; }
     .hidden { display: none !important; }
     .toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 999;
-      background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.2); font-size: 0.9rem; font-weight: 600;
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      transform: translateX(-50%);
+      width: min(92vw, 520px);
+      max-height: 30vh;
+      overflow-y: auto;
+      z-index: 9999;
+      background: #172033;
+      color: #fff;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      font-weight: 700;
+      text-align: center;
+      overflow-wrap: anywhere;
     }
   </style>
 </head>
@@ -244,7 +262,7 @@
     </div>
   </div>
 
-  <div class="toast hidden" id="toast"></div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const SUPABASE_URL = "https://qztxvucjyjygmhhgomiz.supabase.co";
@@ -269,7 +287,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add("hidden"), 2800);
+      window._t = setTimeout(() => el.classList.add("hidden"), 5000);
     };
 
     window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
