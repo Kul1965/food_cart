@@ -14,6 +14,7 @@
       --bg-mid: #0d3326;
       --card-bg: #114030;
       --accent: #22c55e;
+      --accent-2: #f59e0b;
       --text-main: #f3faf6;
       --text-muted: #a7c7b8;
       --border: rgba(255, 255, 255, 0.12);
@@ -26,7 +27,7 @@
       min-height: 100vh;
       padding: 20px;
     }
-    .container { max-width: 1140px; margin: 0 auto; }
+    .container { max-width: 1180px; margin: 0 auto; }
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding: 18px 22px; border-radius: 20px;
@@ -34,69 +35,63 @@
       margin-bottom: 20px;
     }
     .topbar h1 { font-size: 1.5rem; font-weight: 800; }
-    .topbar p { font-size: 0.86rem; color: var(--text-muted); margin-top: 3px; }
+    .topbar p { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
     .btn {
-      border: none; border-radius: 12px; padding: 10px 15px; font-weight: 600;
+      border: none; border-radius: 11px; padding: 9px 14px; font-weight: 600;
       cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 0.88rem;
     }
     .btn-primary { background: linear-gradient(135deg, var(--accent), #16a34a); color: #fff; }
+    .btn-amber { background: linear-gradient(135deg, var(--accent-2), #ea580c); color: #fff; }
     .btn-ghost { background: rgba(255,255,255,0.08); color: var(--text-main); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .panel {
-      background: var(--card-bg); border: 1px solid var(--border);
-      border-radius: 20px; padding: 20px; margin-bottom: 20px;
-    }
-    .input, .select {
-      width: 100%; padding: 11px 14px; border-radius: 12px;
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+    .input, .select, .textarea {
+      width: 100%; padding: 10px 13px; border-radius: 12px;
       border: 1px solid var(--border); background: rgba(0,0,0,0.22);
-      color: var(--text-main); outline: none; font-size: 0.92rem;
+      color: var(--text-main); outline: none; font-size: 0.9rem;
     }
     .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
-    .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; min-height: 400px; }
-    @media (max-width: 760px) { .chat-layout { grid-template-columns: 1fr; } }
-    .customer-list {
-      border: 1px solid var(--border); border-radius: 14px; padding: 10px;
-      background: rgba(0,0,0,0.16); max-height: 390px; overflow-y: auto;
+    .cust-directory { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .cust-card {
+      border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+      background: rgba(0,0,0,0.18); display: flex; flex-direction: column; gap: 10px;
     }
-    .cust-item {
-      padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 6px;
-      border: 1px solid transparent; display: flex; align-items: center; gap: 10px;
+    .cust-card.active { border-color: var(--accent); background: rgba(34, 197, 94, 0.12); }
+    .cust-top { display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+    .avatar-ph {
+      width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+      background: rgba(34, 197, 94, 0.2); font-weight: 800; flex-shrink: 0;
     }
-    .cust-item:hover { background: rgba(255,255,255,0.06); }
-    .cust-item.active { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.45); }
-    .avatar {
-      width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
-      background: rgba(255,255,255,0.1); flex-shrink: 0; border: 1px solid var(--border);
-    }
-    .avatar-placeholder {
-      width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
-      background: rgba(34, 197, 94, 0.2); font-weight: 700; flex-shrink: 0;
-    }
+    .cust-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-top: 14px; }
+    .recipe-item { border: 1px solid var(--border); border-radius: 14px; padding: 12px; background: rgba(0,0,0,0.16); }
     .chat-box {
       display: flex; flex-direction: column; justify-content: space-between;
       border: 1px solid var(--border); border-radius: 14px; background: rgba(0,0,0,0.16);
-      overflow: hidden; min-height: 380px;
+      overflow: hidden; min-height: 360px;
     }
     .chat-header {
       padding: 12px 14px; border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; font-weight: 700;
       background: rgba(255,255,255,0.04);
     }
-    .chat-messages {
-      padding: 14px; height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-    }
+    .chat-messages { padding: 14px; height: 255px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
     .msg { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; }
     .msg.customer { align-self: flex-start; background: rgba(255,255,255,0.12); }
     .msg.admin { align-self: flex-end; background: linear-gradient(135deg, var(--accent), #15803d); color: #fff; }
-    .msg-meta { font-size: 0.7rem; opacity: 0.75; margin-top: 3px; }
-    .chat-input-row {
-      display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border);
-      background: rgba(255,255,255,0.03);
+    .msg-meta { font-size: 0.7rem; opacity: 0.78; margin-top: 3px; }
+    .chat-input-row { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      display: grid; place-items: center; z-index: 600; padding: 16px;
     }
-    .order-card {
-      padding: 12px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(0,0,0,0.15); margin-bottom: 10px;
+    .modal-card {
+      width: 100%; max-width: 460px; background: var(--card-bg);
+      border: 1px solid var(--border); border-radius: 20px; padding: 20px;
     }
+    .order-card { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.15); margin-bottom: 10px; }
     .hidden { display: none !important; }
     .toast {
       position: fixed; bottom: 20px; right: 20px; z-index: 999;
@@ -110,17 +105,18 @@
     <header class="topbar">
       <div>
         <h1>🛡️ Babita Food Cart — Admin Dashboard</h1>
-        <p>Customer Login & Compressed Photo Upload (~50 KB WebP) • Live Chat • Orders</p>
+        <p>Customers CRUD + Recipes Add to Menu + Compressed ~50 KB WebP Photos + Live Chat</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="index.html" class="btn btn-ghost">← Back to Store</a>
+        <a href="index.html" class="btn btn-ghost">← Storefront</a>
+        <a href="chat.html" class="btn btn-ghost">💬 Chat Page</a>
         <button class="btn btn-danger" id="lockBtn">Lock Admin</button>
       </div>
     </header>
 
     <div class="panel" id="lockScreen" style="max-width:420px; margin:40px auto;">
       <h3 style="margin-bottom:8px;">🔐 Admin Login Required</h3>
-      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Enter your Admin Passcode to open the dashboard.</p>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Enter Admin Passcode to unlock.</p>
       <form id="unlockForm" style="display:grid; gap:10px;">
         <input type="password" id="passcodeInput" class="input" placeholder="Enter Admin Passcode" required />
         <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
@@ -128,6 +124,7 @@
     </div>
 
     <div id="dashboardContent" class="hidden">
+      <!-- 1. Add Customer -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">➕ Create Customer Login + Compressed Photo (~50 KB WebP)</h3>
         <form id="createCustomerForm" class="grid-form">
@@ -138,34 +135,113 @@
           <input type="file" id="newCustPhoto" class="input" accept="image/*" />
           <button type="submit" class="btn btn-primary" id="createCustBtn">Create & Open Chat</button>
         </form>
-        <div id="photoSizeInfo" style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;"></div>
+        <div id="newPhotoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;"></div>
       </div>
 
+      <!-- 2. Customer Directory (Fetch / View / Edit / Delete) -->
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h3>👥 Customers Page (Fetch / View / Edit / Delete)</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="custSearchInput" class="input" style="width:210px;" placeholder="Search ID, name, phone..." />
+            <button class="btn btn-ghost" id="refreshCustBtn">🔄 Fetch Customers</button>
+          </div>
+        </div>
+        <div class="cust-directory" id="customerDirectory"></div>
+      </div>
+
+      <!-- 3. Recipe Maker & Add to Menu -->
+      <div class="panel">
+        <h3 style="margin-bottom:12px;">🍳 Create Recipe & Add to Menu / Catalog</h3>
+        <form id="recipeForm" style="display:grid; gap:10px;">
+          <div class="grid-form">
+            <input type="text" id="recTitle" class="input" placeholder="Recipe / Dish Name (e.g. Aloo Tikki Wrap)" required />
+            <select id="recCategory" class="select">
+              <option value="Snacks">Snacks</option>
+              <option value="Sides">Sides</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Rolls">Rolls</option>
+            </select>
+            <input type="number" id="recPrice" class="input" placeholder="Menu Price ₹ (e.g. 75)" min="1" required />
+            <input type="text" id="recPrepTime" class="input" placeholder="Prep Time (e.g. 15 mins)" />
+            <input type="file" id="recPhoto" class="input" accept="image/*" />
+          </div>
+          <textarea id="recIngredients" class="textarea" rows="2" placeholder="Ingredients (e.g. Boiled potatoes, spices, wrap sheet, chutney)..." required></textarea>
+          <textarea id="recSteps" class="textarea" rows="2" placeholder="Preparation Steps..." required></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; cursor:pointer;">
+              <input type="checkbox" id="recAddToMenu" checked />
+              <span>Also add directly to Storefront Menu (`index.html`)</span>
+            </label>
+            <button type="submit" class="btn btn-amber" id="saveRecipeBtn">Save Recipe & Add</button>
+          </div>
+        </form>
+        <div id="recPhotoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;"></div>
+        <div class="recipe-list" id="adminRecipesList"></div>
+      </div>
+
+      <!-- 4. Live Chat -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">💬 Live Customer Chat</h3>
-        <div class="chat-layout">
-          <div class="customer-list">
-            <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:8px;">Customers</div>
-            <div id="customerList"></div>
+        <div class="chat-box">
+          <div class="chat-header">
+            <span id="activeChatTitle">Select a customer from directory to chat</span>
+            <span id="activeCustPhone" style="font-size:0.78rem; color:var(--text-muted);"></span>
           </div>
-          <div class="chat-box">
-            <div class="chat-header">
-              <span id="activeChatTitle">Select a customer to start chatting</span>
-              <span id="activeCustPhone" style="font-size:0.78rem; color:var(--text-muted);"></span>
-            </div>
-            <div class="chat-messages" id="chatMessages"></div>
-            <form class="chat-input-row" id="chatForm">
-              <input type="text" id="chatInput" class="input" placeholder="Write reply to customer..." required />
-              <button type="submit" class="btn btn-primary">Send</button>
-            </form>
-          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input-row" id="chatForm">
+            <input type="text" id="chatInput" class="input" placeholder="Write reply to customer..." required />
+            <button type="submit" class="btn btn-primary">Send</button>
+          </form>
         </div>
       </div>
 
+      <!-- 5. Orders -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">📦 Live Orders</h3>
         <div id="ordersList"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- View Customer Modal -->
+  <div class="modal-backdrop hidden" id="viewModal">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">👁️ Customer Details</h3>
+      <div id="viewModalBody" style="display:grid; gap:10px; font-size:0.92rem;"></div>
+      <div style="margin-top:16px; text-align:right;">
+        <button class="btn btn-ghost" onclick="closeModal('viewModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Customer Modal -->
+  <div class="modal-backdrop hidden" id="editModal">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">✏️ Edit Customer</h3>
+      <form id="editCustomerForm" style="display:grid; gap:10px;">
+        <input type="hidden" id="editCustCode" />
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Customer Name</label>
+          <input type="text" id="editCustName" class="input" required />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Phone Number</label>
+          <input type="tel" id="editCustPhone" class="input" required />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Password / PIN</label>
+          <input type="text" id="editCustPin" class="input" required />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Replace Photo (Compressed ~50 KB WebP)</label>
+          <input type="file" id="editCustPhoto" class="input" accept="image/*" />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('editModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -186,7 +262,9 @@
 
     let state = {
       unlocked: sessionStorage.getItem("bfc_admin_unlocked") === "1",
+      search: "",
       customers: JSON.parse(localStorage.getItem("bfc_local_customers") || "[]"),
+      recipes: JSON.parse(localStorage.getItem("bfc_local_recipes") || "[]"),
       messages: JSON.parse(localStorage.getItem("bfc_local_messages") || "[]"),
       orders: JSON.parse(localStorage.getItem("bfc_local_orders") || "[]"),
       selectedCode: null
@@ -202,21 +280,21 @@
 
     const saveLocal = () => {
       localStorage.setItem("bfc_local_customers", JSON.stringify(state.customers));
+      localStorage.setItem("bfc_local_recipes", JSON.stringify(state.recipes));
       localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
       localStorage.setItem("bfc_local_orders", JSON.stringify(state.orders));
     };
 
-    // Compress any selected image to WebP (~50 KB target)
+    window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
+
     async function compressImageToWebP(file, maxBytes = 52000, maxWidth = 800) {
       const bitmap = await createImageBitmap(file);
       let width = bitmap.width;
       let height = bitmap.height;
-
       if (width > maxWidth) {
         height = Math.max(1, Math.round((height * maxWidth) / width));
         width = maxWidth;
       }
-
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
 
@@ -227,56 +305,64 @@
         ctx.drawImage(bitmap, 0, 0, width, height);
 
         let quality = 0.85;
-        let blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+        let blob = await new Promise((r) => canvas.toBlob(r, "image/webp", quality));
         while (blob && blob.size > maxBytes && quality > 0.2) {
           quality -= 0.1;
-          blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+          blob = await new Promise((r) => canvas.toBlob(r, "image/webp", quality));
         }
-
-        if (blob && (blob.size <= maxBytes || step === 2)) {
-          return blob;
-        }
-
+        if (blob && (blob.size <= maxBytes || step === 2)) return blob;
         width = Math.max(1, Math.round(width * 0.75));
         height = Math.max(1, Math.round(height * 0.75));
       }
       return null;
     }
 
+    async function uploadCompressedPhoto(prefix, file) {
+      const webpBlob = await compressImageToWebP(file);
+      if (!webpBlob) return null;
+      if (!sb) return URL.createObjectURL(webpBlob);
+      const path = `${prefix}_${Date.now()}.webp`;
+      const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, webpBlob, {
+        contentType: "image/webp",
+        upsert: true
+      });
+      if (error) {
+        toast("Storage upload error: " + error.message);
+        return null;
+      }
+      return sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+
     document.getElementById("newCustPhoto").addEventListener("change", async (e) => {
-      const info = document.getElementById("photoSizeInfo");
-      const file = e.target.files && e.target.files[0];
-      if (!file) {
-        info.textContent = "";
-        return;
-      }
-      const compressed = await compressImageToWebP(file);
-      if (compressed) {
-        info.textContent = `Original: ${(file.size / 1024).toFixed(1)} KB → Compressed WebP: ${(compressed.size / 1024).toFixed(1)} KB`;
-      }
+      const info = document.getElementById("newPhotoInfo");
+      const f = e.target.files[0];
+      if (!f) return (info.textContent = "");
+      const comp = await compressImageToWebP(f);
+      if (comp) info.textContent = `Original: ${(f.size / 1024).toFixed(1)} KB → Compressed WebP: ${(comp.size / 1024).toFixed(1)} KB`;
+    });
+
+    document.getElementById("recPhoto").addEventListener("change", async (e) => {
+      const info = document.getElementById("recPhotoInfo");
+      const f = e.target.files[0];
+      if (!f) return (info.textContent = "");
+      const comp = await compressImageToWebP(f);
+      if (comp) info.textContent = `Recipe Photo Compressed WebP: ${(comp.size / 1024).toFixed(1)} KB`;
     });
 
     function applyLockState() {
       document.getElementById("lockScreen").classList.toggle("hidden", state.unlocked);
       document.getElementById("dashboardContent").classList.toggle("hidden", !state.unlocked);
-      if (state.unlocked) {
-        renderCustomers();
-        renderChat();
-        renderOrders();
-      }
+      if (state.unlocked) fetchAllData();
     }
 
     document.getElementById("unlockForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const val = document.getElementById("passcodeInput").value.trim();
-      if (val === ADMIN_PASSCODE) {
+      if (document.getElementById("passcodeInput").value.trim() === ADMIN_PASSCODE) {
         state.unlocked = true;
         sessionStorage.setItem("bfc_admin_unlocked", "1");
         applyLockState();
         toast("Admin Dashboard unlocked");
-      } else {
-        toast("Invalid passcode");
-      }
+      } else toast("Wrong Admin Passcode");
     });
 
     document.getElementById("lockBtn").addEventListener("click", () => {
@@ -285,38 +371,58 @@
       applyLockState();
     });
 
-    async function syncSupabase() {
-      if (!sb) return;
-      const [c, m, o] = await Promise.all([
+    async function fetchAllData() {
+      if (!sb) {
+        renderDirectory();
+        renderAdminRecipes();
+        renderChat();
+        renderOrders();
+        return;
+      }
+      const [c, r, m, o] = await Promise.all([
         sb.from("cart_customers").select("*").order("created_at", { ascending: false }),
+        sb.from("cart_recipes").select("*").order("created_at", { ascending: false }),
         sb.from("cart_messages").select("*").order("created_at", { ascending: true }),
         sb.from("cart_orders").select("*").order("created_at", { ascending: false })
       ]);
       if (!c.error && c.data) state.customers = c.data;
+      if (!r.error && r.data) state.recipes = r.data;
       if (!m.error && m.data) state.messages = m.data;
       if (!o.error && o.data) state.orders = o.data;
-      renderCustomers();
+      renderDirectory();
+      renderAdminRecipes();
       renderChat();
       renderOrders();
     }
 
-    function listenRealtime() {
+    document.getElementById("refreshCustBtn").addEventListener("click", async () => {
+      await fetchAllData();
+      toast("Customers fetched");
+    });
+
+    document.getElementById("custSearchInput").addEventListener("input", (e) => {
+      state.search = e.target.value.trim().toLowerCase();
+      renderDirectory();
+    });
+
+    function subscribeLive() {
       if (!sb) return;
-      sb.channel("admin-dashboard-live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "cart_customers" }, () => syncSupabase())
+      sb.channel("admin-all-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "cart_customers" }, () => fetchAllData())
+        .on("postgres_changes", { event: "*", schema: "public", table: "cart_recipes" }, () => fetchAllData())
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "cart_messages" }, (p) => {
           state.messages.push(p.new);
           renderChat();
         })
-        .on("postgres_changes", { event: "*", schema: "public", table: "cart_orders" }, () => syncSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "cart_orders" }, () => fetchAllData())
         .subscribe();
     }
 
+    // Create Customer
     document.getElementById("createCustomerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("createCustBtn");
       btn.disabled = true;
-
       try {
         const customer_code = document.getElementById("newCustCode").value.trim().toUpperCase();
         const name = document.getElementById("newCustName").value.trim();
@@ -324,86 +430,256 @@
         const access_pin = document.getElementById("newCustPin").value.trim();
         const photoFile = document.getElementById("newCustPhoto").files[0] || null;
 
-        let photo_url = null;
-        if (photoFile) {
-          const webpBlob = await compressImageToWebP(photoFile);
-          if (webpBlob) {
-            if (sb) {
-              const filePath = `${customer_code}_${Date.now()}.webp`;
-              const { error: upErr } = await sb.storage
-                .from(STORAGE_BUCKET)
-                .upload(filePath, webpBlob, { contentType: "image/webp", upsert: true });
-              if (upErr) {
-                toast("Photo upload warning: " + upErr.message);
-              } else {
-                const { data: pub } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-                photo_url = pub.publicUrl;
-              }
-            } else {
-              photo_url = URL.createObjectURL(webpBlob);
-            }
-          }
-        }
-
+        const photo_url = photoFile ? await uploadCompressedPhoto(customer_code, photoFile) : null;
         const cust = { customer_code, name, phone, access_pin, photo_url };
         const welcome = {
           customer_code,
           sender_role: "admin",
           sender_name: "Babita Food Cart Admin",
-          message: `Namaste ${name}! Aapka chat login (${customer_code} / PIN: ${access_pin}) ready hai. Yahan aap message kar sakte hain.`,
+          message: `Namaste ${name}! Aapka chat login (${customer_code} / PIN: ${access_pin}) ready hai.`,
           created_at: new Date().toISOString()
         };
 
         if (sb) {
           const { error } = await sb.from("cart_customers").insert([cust]);
-          if (error) return toast("Error: " + error.message);
+          if (error) return toast("Create error: " + error.message);
           await sb.from("cart_messages").insert([welcome]);
-          await syncSupabase();
+          await fetchAllData();
         } else {
           state.customers.unshift(cust);
           state.messages.push(welcome);
           saveLocal();
+          renderDirectory();
+          renderChat();
         }
 
         state.selectedCode = customer_code;
-        document.getElementById("photoSizeInfo").textContent = "";
+        document.getElementById("newPhotoInfo").textContent = "";
         e.target.reset();
-        renderCustomers();
+        renderDirectory();
         renderChat();
-        toast(`Customer ${customer_code} created & chat started!`);
+        toast(`Customer ${customer_code} created!`);
       } finally {
         btn.disabled = false;
       }
     });
 
-    function renderCustomers() {
-      const box = document.getElementById("customerList");
-      if (!state.customers.length) {
-        box.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">No customers added yet.</p>`;
+    function renderDirectory() {
+      const box = document.getElementById("customerDirectory");
+      const list = state.customers.filter((c) => {
+        if (!state.search) return true;
+        return (
+          c.customer_code.toLowerCase().includes(state.search) ||
+          c.name.toLowerCase().includes(state.search) ||
+          String(c.phone).toLowerCase().includes(state.search)
+        );
+      });
+
+      if (!list.length) {
+        box.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem;">No customers found.</p>`;
         return;
       }
-      box.innerHTML = state.customers.map((c) => {
-        const avatarHtml = c.photo_url
+
+      box.innerHTML = list.map((c) => {
+        const av = c.photo_url
           ? `<img src="${c.photo_url}" alt="${c.name}" class="avatar" />`
-          : `<div class="avatar-placeholder">${(c.name || "C").charAt(0).toUpperCase()}</div>`;
+          : `<div class="avatar-ph">${(c.name || "C").charAt(0).toUpperCase()}</div>`;
         return `
-          <div class="cust-item ${state.selectedCode === c.customer_code ? "active" : ""}" onclick="selectCust('${c.customer_code}')">
-            ${avatarHtml}
-            <div>
-              <div style="font-weight:700; font-size:0.9rem;">${c.name} <span style="color:#86efac;">(${c.customer_code})</span></div>
-              <div style="font-size:0.75rem; color:var(--text-muted);">📞 ${c.phone} • PIN: <b>${c.access_pin}</b></div>
+          <div class="cust-card ${state.selectedCode === c.customer_code ? "active" : ""}">
+            <div class="cust-top">
+              ${av}
+              <div>
+                <div style="font-weight:700;">${c.name} <span style="color:#86efac;">(${c.customer_code})</span></div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">📞 ${c.phone} • PIN: <b>${c.access_pin}</b></div>
+              </div>
+            </div>
+            <div class="cust-actions">
+              <button class="btn btn-primary" onclick="openChatFor('${c.customer_code}')">💬 Chat</button>
+              <button class="btn btn-ghost" onclick="viewCustomer('${c.customer_code}')">👁️ View</button>
+              <button class="btn btn-amber" onclick="openEditCustomer('${c.customer_code}')">✏️ Edit</button>
+              <button class="btn btn-danger" onclick="deleteCustomer('${c.customer_code}')">🗑️ Delete</button>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    window.selectCust = (code) => {
+    window.openChatFor = (code) => {
       state.selectedCode = code;
-      renderCustomers();
+      renderDirectory();
       renderChat();
     };
 
+    window.viewCustomer = (code) => {
+      const c = state.customers.find((x) => x.customer_code === code);
+      if (!c) return;
+      document.getElementById("viewModalBody").innerHTML = `
+        <div style="display:flex; align-items:center; gap:12px;">
+          ${c.photo_url ? `<img src="${c.photo_url}" class="avatar" style="width:64px;height:64px;" />` : `<div class="avatar-ph" style="width:64px;height:64px;">${c.name.charAt(0)}</div>`}
+          <div>
+            <div style="font-weight:800; font-size:1.05rem;">${c.name}</div>
+            <div style="color:#86efac;">ID: ${c.customer_code}</div>
+          </div>
+        </div>
+        <div><strong>Phone:</strong> ${c.phone}</div>
+        <div><strong>Login PIN:</strong> ${c.access_pin}</div>
+        <div><strong>Photo URL:</strong> ${c.photo_url ? `<a href="${c.photo_url}" target="_blank" style="color:#86efac; word-break:break-all;">${c.photo_url}</a>` : "No photo"}</div>
+      `;
+      document.getElementById("viewModal").classList.remove("hidden");
+    };
+
+    window.openEditCustomer = (code) => {
+      const c = state.customers.find((x) => x.customer_code === code);
+      if (!c) return;
+      document.getElementById("editCustCode").value = c.customer_code;
+      document.getElementById("editCustName").value = c.name;
+      document.getElementById("editCustPhone").value = c.phone;
+      document.getElementById("editCustPin").value = c.access_pin;
+      document.getElementById("editCustPhoto").value = "";
+      document.getElementById("editModal").classList.remove("hidden");
+    };
+
+    document.getElementById("editCustomerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveEditBtn");
+      btn.disabled = true;
+      try {
+        const code = document.getElementById("editCustCode").value;
+        const name = document.getElementById("editCustName").value.trim();
+        const phone = document.getElementById("editCustPhone").value.trim();
+        const access_pin = document.getElementById("editCustPin").value.trim();
+        const file = document.getElementById("editCustPhoto").files[0] || null;
+
+        const existing = state.customers.find((x) => x.customer_code === code);
+        let photo_url = existing ? existing.photo_url : null;
+        if (file) {
+          const uploaded = await uploadCompressedPhoto(code, file);
+          if (uploaded) photo_url = uploaded;
+        }
+
+        const updates = { name, phone, access_pin, photo_url };
+        if (sb) {
+          const { error } = await sb.from("cart_customers").update(updates).eq("customer_code", code);
+          if (error) return toast("Update error: " + error.message);
+          await fetchAllData();
+        } else {
+          state.customers = state.customers.map((x) => (x.customer_code === code ? { ...x, ...updates } : x));
+          saveLocal();
+          renderDirectory();
+        }
+
+        closeModal("editModal");
+        toast(`Updated ${code}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    window.deleteCustomer = async (code) => {
+      if (!confirm(`Delete customer ${code}? Unki chat messages bhi hat jayenge.`)) return;
+
+      const target = state.customers.find((x) => x.customer_code === code);
+      if (sb && target && target.photo_url && target.photo_url.includes(`/storage/v1/object/public/${STORAGE_BUCKET}/`)) {
+        const objPath = target.photo_url.split(`/storage/v1/object/public/${STORAGE_BUCKET}/`)[1];
+        if (objPath) await sb.storage.from(STORAGE_BUCKET).remove([decodeURIComponent(objPath)]);
+      }
+
+      if (sb) {
+        const { error } = await sb.from("cart_customers").delete().eq("customer_code", code);
+        if (error) return toast("Delete error: " + error.message);
+        await fetchAllData();
+      } else {
+        state.customers = state.customers.filter((x) => x.customer_code !== code);
+        state.messages = state.messages.filter((m) => m.customer_code !== code);
+        saveLocal();
+        renderDirectory();
+        renderChat();
+      }
+
+      if (state.selectedCode === code) state.selectedCode = null;
+      toast(`Deleted ${code}`);
+    };
+
+    // Create Recipe & Add to Menu/Catalog
+    document.getElementById("recipeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveRecipeBtn");
+      btn.disabled = true;
+      try {
+        const title = document.getElementById("recTitle").value.trim();
+        const category = document.getElementById("recCategory").value;
+        const price = Number(document.getElementById("recPrice").value || 50);
+        const prep_time = document.getElementById("recPrepTime").value.trim() || "15 mins";
+        const ingredients = document.getElementById("recIngredients").value.trim();
+        const steps = document.getElementById("recSteps").value.trim();
+        const add_to_menu = document.getElementById("recAddToMenu").checked;
+        const photoFile = document.getElementById("recPhoto").files[0] || null;
+
+        const photo_url = photoFile ? await uploadCompressedPhoto("RECIPE", photoFile) : null;
+        const recipeObj = {
+          id: "rec_" + Date.now(),
+          title,
+          category,
+          price,
+          prep_time,
+          ingredients,
+          steps,
+          photo_url,
+          add_to_menu,
+          created_at: new Date().toISOString()
+        };
+
+        if (sb) {
+          const insertPayload = { title, category, price, prep_time, ingredients, steps, photo_url, add_to_menu };
+          const { error } = await sb.from("cart_recipes").insert([insertPayload]);
+          if (error) return toast("Recipe error: " + error.message);
+          await fetchAllData();
+        } else {
+          state.recipes.unshift(recipeObj);
+          saveLocal();
+          renderAdminRecipes();
+        }
+
+        document.getElementById("recPhotoInfo").textContent = "";
+        e.target.reset();
+        document.getElementById("recAddToMenu").checked = true;
+        toast("Recipe saved & added to menu!");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function renderAdminRecipes() {
+      const box = document.getElementById("adminRecipesList");
+      if (!state.recipes.length) {
+        box.innerHTML = `<p style="color:var(--text-muted); font-size:0.86rem;">No recipes created yet.</p>`;
+        return;
+      }
+      box.innerHTML = state.recipes.map((r) => `
+        <div class="recipe-item">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong>${r.title}</strong>
+            <button class="btn btn-danger" style="padding:4px 9px; font-size:0.76rem;" onclick="deleteRecipe('${r.id}')">Delete</button>
+          </div>
+          <div style="font-size:0.8rem; color:#86efac; margin:4px 0;">₹${r.price} • ${r.category} • ${r.add_to_menu !== false ? "In Menu" : "Book Only"}</div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">${r.ingredients}</div>
+        </div>
+      `).join("");
+    }
+
+    window.deleteRecipe = async (id) => {
+      if (sb) {
+        await sb.from("cart_recipes").delete().eq("id", id);
+        await fetchAllData();
+      } else {
+        state.recipes = state.recipes.filter((r) => String(r.id) !== String(id));
+        saveLocal();
+        renderAdminRecipes();
+      }
+      toast("Recipe deleted");
+    };
+
+    // Live Chat
     document.getElementById("chatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedCode) return toast("Select a customer first");
@@ -422,23 +698,28 @@
 
       if (sb) {
         const { error } = await sb.from("cart_messages").insert([msg]);
-        if (error) return toast("Failed: " + error.message);
+        if (error) return toast("Chat error: " + error.message);
       } else {
         state.messages.push(msg);
         saveLocal();
+        renderChat();
       }
-      renderChat();
     });
 
     function renderChat() {
-      if (!state.selectedCode) return;
+      const box = document.getElementById("chatMessages");
+      if (!state.selectedCode) {
+        document.getElementById("activeChatTitle").textContent = "Select a customer from directory to chat";
+        document.getElementById("activeCustPhone").textContent = "";
+        box.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Click 💬 Chat on any customer card above.</p>`;
+        return;
+      }
       const cust = state.customers.find((c) => c.customer_code === state.selectedCode);
       document.getElementById("activeChatTitle").textContent = cust ? `${cust.name} (${cust.customer_code})` : state.selectedCode;
       document.getElementById("activeCustPhone").textContent = cust ? `📞 ${cust.phone}` : "";
 
-      const msgs = state.messages.filter((m) => m.customer_code === state.selectedCode);
-      const box = document.getElementById("chatMessages");
-      box.innerHTML = msgs.map((m) => `
+      const list = state.messages.filter((m) => m.customer_code === state.selectedCode);
+      box.innerHTML = list.map((m) => `
         <div class="msg ${m.sender_role}">
           <div>${m.message}</div>
           <div class="msg-meta">${m.sender_name}</div>
@@ -450,7 +731,7 @@
     window.setStatus = async (orderNo, status) => {
       if (sb) {
         await sb.from("cart_orders").update({ status }).eq("order_no", orderNo);
-        await syncSupabase();
+        await fetchAllData();
       } else {
         const o = state.orders.find((x) => x.order_no === orderNo);
         if (o) o.status = status;
@@ -484,10 +765,7 @@
     }
 
     applyLockState();
-    if (hasSupabase) {
-      syncSupabase();
-      listenRealtime();
-    }
+    if (hasSupabase) subscribeLive();
   </script>
 </body>
 </html>
