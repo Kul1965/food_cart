@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Babita Food Cart — Smart Order, Recipes & Live Chat</title>
+  <title>🍔 Babita Food Cart — Smart Order, Recipes & Live Chat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🍔%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -139,7 +140,7 @@
   <div class="container">
     <header class="topbar">
       <div class="brand">
-        <h1>🍴 Babita Food Cart</h1>
+        <h1>🍔 Babita Food Cart</h1>
         <p>Fresh Food • Chef Recipes • Open 8 AM–10 PM • Instant Live Chat</p>
         <div class="status-pill">● Open Now • Delivery & Pickup Available</div>
       </div>
@@ -542,7 +543,7 @@
         const m = allItems.find((x) => String(x.id) === String(id));
         return `• ${m.name} x${qty} (₹${m.price * qty})`;
       }).join("%0A");
-      window.open(`https://wa.me/?text=${encodeURIComponent(`🍴 *Babita Food Cart Order*\nName: ${name}\n`)}${lines}%0A*Total: ₹${total}*`, "_blank");
+      window.open(`https://wa.me/?text=${encodeURIComponent(`🍔 *Babita Food Cart Order*\nName: ${name}\n`)}${lines}%0A*Total: ₹${total}*`, "_blank");
     });
 
     document.querySelectorAll("#starPicker span").forEach((el) => {
