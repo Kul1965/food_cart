@@ -232,7 +232,6 @@
       </div>
     </section>
 
-    <!-- Added Recipes Catalog -->
     <section class="panel">
       <h3>📖 Kitchen Recipe Book (Added from Admin)</h3>
       <div class="recipe-grid" id="recipesGrid"></div>
@@ -254,16 +253,11 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
-    const SUPABASE_ANON_KEY = "YOUR-SUPABASE-ANON-KEY";
+    const SUPABASE_URL = "https://qztxvucjyjygmhhgomiz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
     const UPI_ID = "babitafoodcart@okaxis";
 
-    const hasSupabase =
-      SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("YOUR-PROJECT-ID") &&
-      !SUPABASE_ANON_KEY.includes("YOUR-SUPABASE-ANON-KEY");
-
-    const sb = hasSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const BASE_MENU = [
       { id: "m1", name: "Veg Burger", price: 80, veg: true, category: "Snacks", rating: 4.5, img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80" },
@@ -458,7 +452,6 @@
     }
 
     async function syncSupabase() {
-      if (!sb) return;
       const [rRes, oRes] = await Promise.all([
         sb.from("cart_recipes").select("*").order("created_at", { ascending: false }),
         sb.from("cart_orders").select("*").order("created_at", { ascending: false })
@@ -473,7 +466,6 @@
     }
 
     function listenRealtime() {
-      if (!sb) return;
       sb.channel("storefront-live")
         .on("postgres_changes", { event: "*", schema: "public", table: "cart_recipes" }, () => syncSupabase())
         .subscribe();
@@ -528,12 +520,8 @@
         created_at: new Date().toISOString()
       };
 
-      if (sb) {
-        const { error } = await sb.from("cart_orders").insert([orderObj]);
-        if (error) return toast("Order error: " + error.message);
-      } else {
-        state.orders.unshift(orderObj);
-      }
+      const { error } = await sb.from("cart_orders").insert([orderObj]);
+      if (error) return toast("Order error: " + error.message);
 
       state.cart = {};
       state.couponApplied = false;
@@ -602,10 +590,8 @@
     renderRecipes();
     renderCart();
     renderReviews();
-    if (hasSupabase) {
-      syncSupabase();
-      listenRealtime();
-    }
+    syncSupabase();
+    listenRealtime();
   </script>
 </body>
 </html>
