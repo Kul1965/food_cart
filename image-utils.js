@@ -1,22 +1,64 @@
-// Babita Food Cart shared image compressor
-// Targets 20–50 KB. Size is content-dependent; it shrinks resolution/quality until <=50 KB.
-(function(root){
-  function readUrl(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
-  async function compress(file, options){
-    if(!file||!file.type.startsWith('image/'))throw new Error('Please select an image file');
-    if(file.size>30*1024*1024)throw new Error('Image must be smaller than 30 MB');
-    const cfg=Object.assign({maxWidth:800,maxHeight:800,maxKB:50,minWidth:240},options||{});
-    const source=await createImageBitmap(file).catch(()=>null);
-    let width,height;
-    if(source){width=source.width;height=source.height}else{
-      const url=URL.createObjectURL(file);try{const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});width=img.naturalWidth;height=img.naturalHeight}finally{URL.revokeObjectURL(url)}}
-    let scale=Math.min(1,cfg.maxWidth/width,cfg.maxHeight/height);let blob=null;
-    for(let pass=0;pass<6&&(!blob||blob.size>cfg.maxKB*1024);pass++){
-      const canvas=document.createElement('canvas');canvas.width=Math.max(cfg.minWidth,Math.round(width*scale));canvas.height=Math.max(cfg.minWidth,Math.round(height*scale));
-      const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);if(source)ctx.drawImage(source,0,0,canvas.width,canvas.height);else{const url=URL.createObjectURL(file);try{const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});ctx.drawImage(img,0,0,canvas.width,canvas.height)}finally{URL.revokeObjectURL(url)}}
-      const quality=[0.72,0.62,0.52,0.42,0.32,0.24][pass];blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size>cfg.maxKB*1024){scale*=0.78}
+// Babita Food Cart shared image compressor.
+// Target: 20–50 KB WebP, 800px maximum, 160px minimum.
+(function (root) {
+  async function compress(file, options = {}) {
+    if (!file || !file.type.startsWith("image/")) throw new Error("Please select an image file");
+    if (file.size > 30 * 1024 * 1024) throw new Error("Image must be smaller than 30 MB");
+
+    const maxWidth = options.maxWidth || 800;
+    const maxHeight = options.maxHeight || 800;
+    const maxKB = options.maxKB || 50;
+    const minWidth = options.minWidth || 160;
+
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    let width, height;
+    if (bitmap) { width = bitmap.width; height = bitmap.height; }
+    else {
+      const url = URL.createObjectURL(file);
+      try {
+        const image = await new Promise((resolve, reject) => {
+          const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = url;
+        });
+        width = image.naturalWidth; height = image.naturalHeight;
+      } finally { URL.revokeObjectURL(url); }
     }
-    if(source&&source.close)source.close();if(!blob)throw new Error('Could not compress image');if(blob.size>50*1024)throw new Error('Image is still too detailed. Select a smaller or simpler photo.');return{blob,dataUrl:await readUrl(blob),width:Math.round(width*scale),height:Math.round(height*scale),bytes:blob.size};
+
+    let scale = Math.min(1, maxWidth / width, maxHeight / height);
+    let blob = null;
+
+    for (const quality of [0.72, 0.62, 0.52, 0.42, 0.32, 0.24]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(minWidth, Math.round(width * scale));
+      canvas.height = Math.max(minWidth, Math.round(height * scale));
+      const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (bitmap) ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      else {
+        const url = URL.createObjectURL(file);
+        try {
+          const image = await new Promise((resolve, reject) => {
+            const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = url;
+          });
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        } finally { URL.revokeObjectURL(url); }
+      }
+
+      blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", quality));
+      if (blob && blob.size <= maxKB * 1024) break;
+      scale *= 0.78;
+    }
+
+    if (bitmap && bitmap.close) bitmap.close();
+    if (!blob) throw new Error("Could not compress image");
+    if (blob.size > maxKB * 1024) throw new Error("Please select a simpler/smaller photo");
+
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob);
+    });
+
+    return { blob, dataUrl, bytes: blob.size, width: Math.round(width * scale), height: Math.round(height * scale) };
   }
-  root.BabitaImage={compress};
+
+  root.BabitaImage = { compress };
 })(window);
