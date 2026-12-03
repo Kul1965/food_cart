@@ -78,9 +78,15 @@
       background: rgba(255,255,255,0.04);
     }
     .chat-messages { padding: 14px; height: 255px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; }
+    .msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 0.9rem; line-height: 1.4; }
     .msg.customer { align-self: flex-start; background: rgba(255,255,255,0.12); }
     .msg.admin { align-self: flex-end; background: linear-gradient(135deg, var(--accent), #15803d); color: #fff; }
+    .msg-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .msg-del-btn {
+      background: rgba(0,0,0,0.22); color: #fff; border: none; border-radius: 6px;
+      padding: 2px 6px; font-size: 0.72rem; cursor: pointer; opacity: 0.8; flex-shrink: 0;
+    }
+    .msg-del-btn:hover { opacity: 1; background: rgba(239, 68, 68, 0.75); }
     .msg-meta { font-size: 0.7rem; opacity: 0.78; margin-top: 3px; }
     .chat-input-row { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.03); }
     .modal-backdrop {
@@ -116,7 +122,7 @@
 
     <div class="panel" id="lockScreen" style="max-width:420px; margin:40px auto;">
       <h3 style="margin-bottom:8px;">🔐 Admin Login Required</h3>
-      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Enter Admin Passcode to unlock.</p>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Enter Admin Passcode (default: 1234) to unlock.</p>
       <form id="unlockForm" style="display:grid; gap:10px;">
         <input type="password" id="passcodeInput" class="input" placeholder="Enter Admin Passcode" required />
         <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
@@ -124,7 +130,6 @@
     </div>
 
     <div id="dashboardContent" class="hidden">
-      <!-- 1. Add Customer -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">➕ Create Customer Login + Compressed Photo (~50 KB WebP)</h3>
         <form id="createCustomerForm" class="grid-form">
@@ -138,7 +143,6 @@
         <div id="newPhotoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;"></div>
       </div>
 
-      <!-- 2. Customer Directory (Fetch / View / Edit / Delete) -->
       <div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <h3>👥 Customers Page (Fetch / View / Edit / Delete)</h3>
@@ -150,7 +154,6 @@
         <div class="cust-directory" id="customerDirectory"></div>
       </div>
 
-      <!-- 3. Recipe Maker & Add to Menu -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">🍳 Create Recipe & Add to Menu / Catalog</h3>
         <form id="recipeForm" style="display:grid; gap:10px;">
@@ -166,7 +169,7 @@
             <input type="text" id="recPrepTime" class="input" placeholder="Prep Time (e.g. 15 mins)" />
             <input type="file" id="recPhoto" class="input" accept="image/*" />
           </div>
-          <textarea id="recIngredients" class="textarea" rows="2" placeholder="Ingredients (e.g. Boiled potatoes, spices, wrap sheet, chutney)..." required></textarea>
+          <textarea id="recIngredients" class="textarea" rows="2" placeholder="Ingredients..." required></textarea>
           <textarea id="recSteps" class="textarea" rows="2" placeholder="Preparation Steps..." required></textarea>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; cursor:pointer;">
@@ -180,7 +183,6 @@
         <div class="recipe-list" id="adminRecipesList"></div>
       </div>
 
-      <!-- 4. Live Chat -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">💬 Live Customer Chat</h3>
         <div class="chat-box">
@@ -196,7 +198,6 @@
         </div>
       </div>
 
-      <!-- 5. Orders -->
       <div class="panel">
         <h3 style="margin-bottom:12px;">📦 Live Orders</h3>
         <div id="ordersList"></div>
@@ -204,7 +205,6 @@
     </div>
   </div>
 
-  <!-- View Customer Modal -->
   <div class="modal-backdrop hidden" id="viewModal">
     <div class="modal-card">
       <h3 style="margin-bottom:12px;">👁️ Customer Details</h3>
@@ -215,7 +215,6 @@
     </div>
   </div>
 
-  <!-- Edit Customer Modal -->
   <div class="modal-backdrop hidden" id="editModal">
     <div class="modal-card">
       <h3 style="margin-bottom:12px;">✏️ Edit Customer</h3>
@@ -248,25 +247,20 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
-    const SUPABASE_ANON_KEY = "YOUR-SUPABASE-ANON-KEY";
+    const SUPABASE_URL = "https://qztxvucjyjygmhhgomiz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
     const ADMIN_PASSCODE = "1234";
     const STORAGE_BUCKET = "customer-photos";
 
-    const hasSupabase =
-      SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("YOUR-PROJECT-ID") &&
-      !SUPABASE_ANON_KEY.includes("YOUR-SUPABASE-ANON-KEY");
-
-    const sb = hasSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let state = {
       unlocked: sessionStorage.getItem("bfc_admin_unlocked") === "1",
       search: "",
-      customers: JSON.parse(localStorage.getItem("bfc_local_customers") || "[]"),
-      recipes: JSON.parse(localStorage.getItem("bfc_local_recipes") || "[]"),
-      messages: JSON.parse(localStorage.getItem("bfc_local_messages") || "[]"),
-      orders: JSON.parse(localStorage.getItem("bfc_local_orders") || "[]"),
+      customers: [],
+      recipes: [],
+      messages: [],
+      orders: [],
       selectedCode: null
     };
 
@@ -276,13 +270,6 @@
       el.classList.remove("hidden");
       clearTimeout(window._t);
       window._t = setTimeout(() => el.classList.add("hidden"), 2800);
-    };
-
-    const saveLocal = () => {
-      localStorage.setItem("bfc_local_customers", JSON.stringify(state.customers));
-      localStorage.setItem("bfc_local_recipes", JSON.stringify(state.recipes));
-      localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
-      localStorage.setItem("bfc_local_orders", JSON.stringify(state.orders));
     };
 
     window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
@@ -320,7 +307,6 @@
     async function uploadCompressedPhoto(prefix, file) {
       const webpBlob = await compressImageToWebP(file);
       if (!webpBlob) return null;
-      if (!sb) return URL.createObjectURL(webpBlob);
       const path = `${prefix}_${Date.now()}.webp`;
       const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, webpBlob, {
         contentType: "image/webp",
@@ -372,13 +358,6 @@
     });
 
     async function fetchAllData() {
-      if (!sb) {
-        renderDirectory();
-        renderAdminRecipes();
-        renderChat();
-        renderOrders();
-        return;
-      }
       const [c, r, m, o] = await Promise.all([
         sb.from("cart_customers").select("*").order("created_at", { ascending: false }),
         sb.from("cart_recipes").select("*").order("created_at", { ascending: false }),
@@ -406,19 +385,27 @@
     });
 
     function subscribeLive() {
-      if (!sb) return;
       sb.channel("admin-all-live")
         .on("postgres_changes", { event: "*", schema: "public", table: "cart_customers" }, () => fetchAllData())
         .on("postgres_changes", { event: "*", schema: "public", table: "cart_recipes" }, () => fetchAllData())
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "cart_messages" }, (p) => {
-          state.messages.push(p.new);
+          if (!state.messages.some((m) => String(m.id) === String(p.new.id))) {
+            state.messages.push(p.new);
+            renderChat();
+          }
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "cart_messages" }, (p) => {
+          const oldRow = p.old || {};
+          state.messages = state.messages.filter((m) => {
+            if (oldRow.id && m.id) return String(m.id) !== String(oldRow.id);
+            return m.created_at !== oldRow.created_at;
+          });
           renderChat();
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "cart_orders" }, () => fetchAllData())
         .subscribe();
     }
 
-    // Create Customer
     document.getElementById("createCustomerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("createCustBtn");
@@ -440,18 +427,10 @@
           created_at: new Date().toISOString()
         };
 
-        if (sb) {
-          const { error } = await sb.from("cart_customers").insert([cust]);
-          if (error) return toast("Create error: " + error.message);
-          await sb.from("cart_messages").insert([welcome]);
-          await fetchAllData();
-        } else {
-          state.customers.unshift(cust);
-          state.messages.push(welcome);
-          saveLocal();
-          renderDirectory();
-          renderChat();
-        }
+        const { error } = await sb.from("cart_customers").insert([cust]);
+        if (error) return toast("Create error: " + error.message);
+        await sb.from("cart_messages").insert([welcome]);
+        await fetchAllData();
 
         state.selectedCode = customer_code;
         document.getElementById("newPhotoInfo").textContent = "";
@@ -557,17 +536,9 @@
           if (uploaded) photo_url = uploaded;
         }
 
-        const updates = { name, phone, access_pin, photo_url };
-        if (sb) {
-          const { error } = await sb.from("cart_customers").update(updates).eq("customer_code", code);
-          if (error) return toast("Update error: " + error.message);
-          await fetchAllData();
-        } else {
-          state.customers = state.customers.map((x) => (x.customer_code === code ? { ...x, ...updates } : x));
-          saveLocal();
-          renderDirectory();
-        }
-
+        const { error } = await sb.from("cart_customers").update({ name, phone, access_pin, photo_url }).eq("customer_code", code);
+        if (error) return toast("Update error: " + error.message);
+        await fetchAllData();
         closeModal("editModal");
         toast(`Updated ${code}`);
       } finally {
@@ -579,28 +550,18 @@
       if (!confirm(`Delete customer ${code}? Unki chat messages bhi hat jayenge.`)) return;
 
       const target = state.customers.find((x) => x.customer_code === code);
-      if (sb && target && target.photo_url && target.photo_url.includes(`/storage/v1/object/public/${STORAGE_BUCKET}/`)) {
+      if (target && target.photo_url && target.photo_url.includes(`/storage/v1/object/public/${STORAGE_BUCKET}/`)) {
         const objPath = target.photo_url.split(`/storage/v1/object/public/${STORAGE_BUCKET}/`)[1];
         if (objPath) await sb.storage.from(STORAGE_BUCKET).remove([decodeURIComponent(objPath)]);
       }
 
-      if (sb) {
-        const { error } = await sb.from("cart_customers").delete().eq("customer_code", code);
-        if (error) return toast("Delete error: " + error.message);
-        await fetchAllData();
-      } else {
-        state.customers = state.customers.filter((x) => x.customer_code !== code);
-        state.messages = state.messages.filter((m) => m.customer_code !== code);
-        saveLocal();
-        renderDirectory();
-        renderChat();
-      }
-
+      const { error } = await sb.from("cart_customers").delete().eq("customer_code", code);
+      if (error) return toast("Delete error: " + error.message);
       if (state.selectedCode === code) state.selectedCode = null;
+      await fetchAllData();
       toast(`Deleted ${code}`);
     };
 
-    // Create Recipe & Add to Menu/Catalog
     document.getElementById("recipeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("saveRecipeBtn");
@@ -616,30 +577,10 @@
         const photoFile = document.getElementById("recPhoto").files[0] || null;
 
         const photo_url = photoFile ? await uploadCompressedPhoto("RECIPE", photoFile) : null;
-        const recipeObj = {
-          id: "rec_" + Date.now(),
-          title,
-          category,
-          price,
-          prep_time,
-          ingredients,
-          steps,
-          photo_url,
-          add_to_menu,
-          created_at: new Date().toISOString()
-        };
+        const { error } = await sb.from("cart_recipes").insert([{ title, category, price, prep_time, ingredients, steps, photo_url, add_to_menu }]);
+        if (error) return toast("Recipe error: " + error.message);
 
-        if (sb) {
-          const insertPayload = { title, category, price, prep_time, ingredients, steps, photo_url, add_to_menu };
-          const { error } = await sb.from("cart_recipes").insert([insertPayload]);
-          if (error) return toast("Recipe error: " + error.message);
-          await fetchAllData();
-        } else {
-          state.recipes.unshift(recipeObj);
-          saveLocal();
-          renderAdminRecipes();
-        }
-
+        await fetchAllData();
         document.getElementById("recPhotoInfo").textContent = "";
         e.target.reset();
         document.getElementById("recAddToMenu").checked = true;
@@ -668,18 +609,11 @@
     }
 
     window.deleteRecipe = async (id) => {
-      if (sb) {
-        await sb.from("cart_recipes").delete().eq("id", id);
-        await fetchAllData();
-      } else {
-        state.recipes = state.recipes.filter((r) => String(r.id) !== String(id));
-        saveLocal();
-        renderAdminRecipes();
-      }
+      await sb.from("cart_recipes").delete().eq("id", id);
+      await fetchAllData();
       toast("Recipe deleted");
     };
 
-    // Live Chat
     document.getElementById("chatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!state.selectedCode) return toast("Select a customer first");
@@ -696,15 +630,22 @@
         created_at: new Date().toISOString()
       };
 
-      if (sb) {
-        const { error } = await sb.from("cart_messages").insert([msg]);
-        if (error) return toast("Chat error: " + error.message);
-      } else {
-        state.messages.push(msg);
-        saveLocal();
+      const { data, error } = await sb.from("cart_messages").insert([msg]).select().single();
+      if (error) return toast("Chat error: " + error.message);
+      if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
+        state.messages.push(data);
         renderChat();
       }
     });
+
+    window.deleteMessage = async (msgId) => {
+      if (!confirm("Is message ko delete karna hai?")) return;
+      const { error } = await sb.from("cart_messages").delete().eq("id", msgId);
+      if (error) return toast("Delete error: " + error.message);
+      state.messages = state.messages.filter((m) => String(m.id) !== String(msgId));
+      renderChat();
+      toast("Message deleted");
+    };
 
     function renderChat() {
       const box = document.getElementById("chatMessages");
@@ -721,7 +662,10 @@
       const list = state.messages.filter((m) => m.customer_code === state.selectedCode);
       box.innerHTML = list.map((m) => `
         <div class="msg ${m.sender_role}">
-          <div>${m.message}</div>
+          <div class="msg-top">
+            <div>${m.message}</div>
+            <button class="msg-del-btn" title="Delete message" onclick="deleteMessage('${m.id}')">🗑️</button>
+          </div>
           <div class="msg-meta">${m.sender_name}</div>
         </div>
       `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
@@ -729,15 +673,8 @@
     }
 
     window.setStatus = async (orderNo, status) => {
-      if (sb) {
-        await sb.from("cart_orders").update({ status }).eq("order_no", orderNo);
-        await fetchAllData();
-      } else {
-        const o = state.orders.find((x) => x.order_no === orderNo);
-        if (o) o.status = status;
-        saveLocal();
-        renderOrders();
-      }
+      await sb.from("cart_orders").update({ status }).eq("order_no", orderNo);
+      await fetchAllData();
       toast(`${orderNo} → ${status}`);
     };
 
@@ -765,7 +702,7 @@
     }
 
     applyLockState();
-    if (hasSupabase) subscribeLive();
+    subscribeLive();
   </script>
 </body>
 </html>
