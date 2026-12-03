@@ -616,25 +616,36 @@
 
     document.getElementById("chatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!state.selectedCode) return toast("Select a customer first");
+      if (!state.selectedCode) return toast("Pehle customer select kijiye");
       const input = document.getElementById("chatInput");
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = "";
+      const button = e.currentTarget.querySelector('button[type="submit"]');
+      const messageText = input.value.trim();
+      if (!messageText) return;
 
+      button.disabled = true;
+      button.textContent = "Sending...";
       const msg = {
         customer_code: state.selectedCode,
         sender_role: "admin",
         sender_name: "Babita Food Cart Admin",
-        message: text,
+        message: messageText,
         created_at: new Date().toISOString()
       };
 
-      const { data, error } = await sb.from("cart_messages").insert([msg]).select().single();
-      if (error) return toast("Chat error: " + error.message);
-      if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
-        state.messages.push(data);
-        renderChat();
+      try {
+        const { error } = await sb.from("cart_messages").insert([msg]);
+        if (error) {
+          toast("Message nahi gaya: " + error.message);
+          return;
+        }
+        input.value = "";
+        await fetchAllData();
+        toast("Message sent");
+      } catch (err) {
+        toast("Network error: " + (err.message || "Dobara try kijiye"));
+      } finally {
+        button.disabled = false;
+        button.textContent = "Send";
       }
     });
 
