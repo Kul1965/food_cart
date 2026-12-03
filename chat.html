@@ -151,20 +151,15 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
-    const SUPABASE_ANON_KEY = "YOUR-SUPABASE-ANON-KEY";
+    const SUPABASE_URL = "https://qztxvucjyjygmhhgomiz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
 
-    const hasSupabase =
-      SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("YOUR-PROJECT-ID") &&
-      !SUPABASE_ANON_KEY.includes("YOUR-SUPABASE-ANON-KEY");
-
-    const sb = hasSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let state = {
       customer: JSON.parse(sessionStorage.getItem("bfc_cust_session") || "null"),
-      messages: JSON.parse(localStorage.getItem("bfc_local_messages") || "[]"),
-      orders: JSON.parse(localStorage.getItem("bfc_local_orders") || "[]")
+      messages: [],
+      orders: []
     };
 
     const toast = (msg) => {
@@ -186,7 +181,7 @@
     }
 
     async function syncData() {
-      if (!sb || !state.customer) return;
+      if (!state.customer) return;
       const code = state.customer.customer_code;
       const [cRes, mRes, oRes] = await Promise.all([
         sb.from("cart_customers").select("*").eq("customer_code", code).maybeSingle(),
@@ -205,12 +200,14 @@
     }
 
     function subscribeLive() {
-      if (!sb || !state.customer) return;
+      if (!state.customer) return;
       const code = state.customer.customer_code;
       sb.channel("cust-chat-" + code)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "cart_messages", filter: `customer_code=eq.${code}` }, (p) => {
-          state.messages.push(p.new);
-          renderMessages();
+          if (!state.messages.some((m) => String(m.id) === String(p.new.id))) {
+            state.messages.push(p.new);
+            renderMessages();
+          }
         })
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "cart_messages" }, (p) => {
           const oldRow = p.old || {};
@@ -229,22 +226,15 @@
       const code = document.getElementById("custCodeInput").value.trim().toUpperCase();
       const pin = document.getElementById("custPinInput").value.trim();
 
-      if (sb) {
-        const { data, error } = await sb
-          .from("cart_customers")
-          .select("*")
-          .eq("customer_code", code)
-          .eq("access_pin", pin)
-          .maybeSingle();
-        if (error || !data) return toast("Invalid Customer ID or PIN");
-        state.customer = data;
-      } else {
-        const localCusts = JSON.parse(localStorage.getItem("bfc_local_customers") || "[]");
-        const found = localCusts.find((x) => x.customer_code === code && String(x.access_pin) === pin);
-        if (!found) return toast("Invalid Customer ID or PIN");
-        state.customer = found;
-      }
+      const { data, error } = await sb
+        .from("cart_customers")
+        .select("*")
+        .eq("customer_code", code)
+        .eq("access_pin", pin)
+        .maybeSingle();
 
+      if (error || !data) return toast("Invalid Customer ID or PIN");
+      state.customer = data;
       sessionStorage.setItem("bfc_cust_session", JSON.stringify(state.customer));
       showWorkspace();
       await syncData();
@@ -275,38 +265,20 @@
         created_at: new Date().toISOString()
       };
 
-      if (sb) {
-        const { data, error } = await sb.from("cart_messages").insert([msg]).select().single();
-        if (error) return toast("Send error: " + error.message);
-        if (data) {
-          state.messages.push(data);
-          renderMessages();
-        }
-      } else {
-        msg.id = "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        state.messages.push(msg);
-        localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
+      const { data, error } = await sb.from("cart_messages").insert([msg]).select().single();
+      if (error) return toast("Send error: " + error.message);
+      if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
+        state.messages.push(data);
         renderMessages();
       }
     });
 
-    window.deleteMessage = async (msgId, createdAt, text) => {
+    window.deleteMessage = async (msgId) => {
       if (!confirm("Is message ko delete karna hai?")) return;
-      if (sb) {
-        let q = sb.from("cart_messages").delete();
-        if (msgId) q = q.eq("id", msgId);
-        else if (createdAt) q = q.eq("created_at", createdAt).eq("message", text);
-        const { error } = await q;
-        if (error) return toast("Delete error: " + error.message);
-        await syncData();
-      } else {
-        state.messages = state.messages.filter((m) => {
-          if (msgId && m.id) return String(m.id) !== String(msgId);
-          return !(m.created_at === createdAt && m.message === text);
-        });
-        localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
-        renderMessages();
-      }
+      const { error } = await sb.from("cart_messages").delete().eq("id", msgId);
+      if (error) return toast("Delete error: " + error.message);
+      state.messages = state.messages.filter((m) => String(m.id) !== String(msgId));
+      renderMessages();
       toast("Message deleted");
     };
 
@@ -314,20 +286,15 @@
       if (!state.customer) return;
       const box = document.getElementById("chatMessages");
       const list = state.messages.filter((m) => m.customer_code === state.customer.customer_code);
-      box.innerHTML = list.map((m) => {
-        const safeId = encodeURIComponent(m.id || "");
-        const safeTime = encodeURIComponent(m.created_at || "");
-        const safeText = encodeURIComponent(m.message || "");
-        return `
-          <div class="msg ${m.sender_role}">
-            <div class="msg-top">
-              <div>${m.message}</div>
-              <button class="msg-del-btn" title="Delete message" onclick="deleteMessage(decodeURIComponent('${safeId}'), decodeURIComponent('${safeTime}'), decodeURIComponent('${safeText}'))">🗑️</button>
-            </div>
-            <div class="msg-meta">${m.sender_name}</div>
+      box.innerHTML = list.map((m) => `
+        <div class="msg ${m.sender_role}">
+          <div class="msg-top">
+            <div>${m.message}</div>
+            <button class="msg-del-btn" title="Delete message" onclick="deleteMessage('${m.id}')">🗑️</button>
           </div>
-        `;
-      }).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
+          <div class="msg-meta">${m.sender_name}</div>
+        </div>
+      `).join("") || `<p style="color:var(--text-muted); font-size:0.85rem;">No messages yet.</p>`;
       box.scrollTop = box.scrollHeight;
     }
 
@@ -358,10 +325,8 @@
 
     if (state.customer) {
       showWorkspace();
-      if (hasSupabase) {
-        syncData();
-        subscribeLive();
-      }
+      syncData();
+      subscribeLive();
     }
   </script>
 </body>
