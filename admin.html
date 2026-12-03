@@ -37,7 +37,7 @@
     .topbar p { font-size: 0.86rem; color: var(--text-muted); margin-top: 3px; }
     .btn {
       border: none; border-radius: 12px; padding: 10px 15px; font-weight: 600;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-primary { background: linear-gradient(135deg, var(--accent), #16a34a); color: #fff; }
     .btn-ghost { background: rgba(255,255,255,0.08); color: var(--text-main); border: 1px solid var(--border); }
@@ -51,8 +51,8 @@
       border: 1px solid var(--border); background: rgba(0,0,0,0.22);
       color: var(--text-main); outline: none; font-size: 0.92rem;
     }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-    .chat-layout { display: grid; grid-template-columns: 270px 1fr; gap: 16px; min-height: 400px; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; min-height: 400px; }
     @media (max-width: 760px) { .chat-layout { grid-template-columns: 1fr; } }
     .customer-list {
       border: 1px solid var(--border); border-radius: 14px; padding: 10px;
@@ -60,10 +60,18 @@
     }
     .cust-item {
       padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 6px;
-      border: 1px solid transparent;
+      border: 1px solid transparent; display: flex; align-items: center; gap: 10px;
     }
     .cust-item:hover { background: rgba(255,255,255,0.06); }
     .cust-item.active { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.45); }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+      background: rgba(255,255,255,0.1); flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .avatar-placeholder {
+      width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+      background: rgba(34, 197, 94, 0.2); font-weight: 700; flex-shrink: 0;
+    }
     .chat-box {
       display: flex; flex-direction: column; justify-content: space-between;
       border: 1px solid var(--border); border-radius: 14px; background: rgba(0,0,0,0.16);
@@ -102,7 +110,7 @@
     <header class="topbar">
       <div>
         <h1>🛡️ Babita Food Cart — Admin Dashboard</h1>
-        <p>Customer ID / PIN Creation • Live Customer Chat • Order Status Control</p>
+        <p>Customer Login & Compressed Photo Upload (~50 KB WebP) • Live Chat • Orders</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <a href="index.html" class="btn btn-ghost">← Back to Store</a>
@@ -110,7 +118,6 @@
       </div>
     </header>
 
-    <!-- Admin Passcode Lock Box -->
     <div class="panel" id="lockScreen" style="max-width:420px; margin:40px auto;">
       <h3 style="margin-bottom:8px;">🔐 Admin Login Required</h3>
       <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Enter your Admin Passcode to open the dashboard.</p>
@@ -120,17 +127,18 @@
       </form>
     </div>
 
-    <!-- Main Admin Dashboard -->
     <div id="dashboardContent" class="hidden">
       <div class="panel">
-        <h3 style="margin-bottom:12px;">➕ Create Customer Login & Start Live Chat</h3>
-        <form id="createCustomerForm" class="grid-4">
+        <h3 style="margin-bottom:12px;">➕ Create Customer Login + Compressed Photo (~50 KB WebP)</h3>
+        <form id="createCustomerForm" class="grid-form">
           <input type="text" id="newCustCode" class="input" placeholder="Customer ID (e.g. CUST101)" required />
           <input type="text" id="newCustName" class="input" placeholder="Customer Name" required />
           <input type="tel" id="newCustPhone" class="input" placeholder="Phone Number" required />
           <input type="text" id="newCustPin" class="input" placeholder="Set Password / PIN" required />
-          <button type="submit" class="btn btn-primary">Create & Open Chat</button>
+          <input type="file" id="newCustPhoto" class="input" accept="image/*" />
+          <button type="submit" class="btn btn-primary" id="createCustBtn">Create & Open Chat</button>
         </form>
+        <div id="photoSizeInfo" style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;"></div>
       </div>
 
       <div class="panel">
@@ -167,6 +175,7 @@
     const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
     const SUPABASE_ANON_KEY = "YOUR-SUPABASE-ANON-KEY";
     const ADMIN_PASSCODE = "1234";
+    const STORAGE_BUCKET = "customer-photos";
 
     const hasSupabase =
       SUPABASE_URL.startsWith("https://") &&
@@ -188,7 +197,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add("hidden"), 2600);
+      window._t = setTimeout(() => el.classList.add("hidden"), 2800);
     };
 
     const saveLocal = () => {
@@ -196,6 +205,56 @@
       localStorage.setItem("bfc_local_messages", JSON.stringify(state.messages));
       localStorage.setItem("bfc_local_orders", JSON.stringify(state.orders));
     };
+
+    // Compress any selected image to WebP (~50 KB target)
+    async function compressImageToWebP(file, maxBytes = 52000, maxWidth = 800) {
+      const bitmap = await createImageBitmap(file);
+      let width = bitmap.width;
+      let height = bitmap.height;
+
+      if (width > maxWidth) {
+        height = Math.max(1, Math.round((height * maxWidth) / width));
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      for (let step = 0; step < 3; step++) {
+        canvas.width = width;
+        canvas.height = height;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(bitmap, 0, 0, width, height);
+
+        let quality = 0.85;
+        let blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+        while (blob && blob.size > maxBytes && quality > 0.2) {
+          quality -= 0.1;
+          blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+        }
+
+        if (blob && (blob.size <= maxBytes || step === 2)) {
+          return blob;
+        }
+
+        width = Math.max(1, Math.round(width * 0.75));
+        height = Math.max(1, Math.round(height * 0.75));
+      }
+      return null;
+    }
+
+    document.getElementById("newCustPhoto").addEventListener("change", async (e) => {
+      const info = document.getElementById("photoSizeInfo");
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        info.textContent = "";
+        return;
+      }
+      const compressed = await compressImageToWebP(file);
+      if (compressed) {
+        info.textContent = `Original: ${(file.size / 1024).toFixed(1)} KB → Compressed WebP: ${(compressed.size / 1024).toFixed(1)} KB`;
+      }
+    });
 
     function applyLockState() {
       document.getElementById("lockScreen").classList.toggle("hidden", state.unlocked);
@@ -255,36 +314,66 @@
 
     document.getElementById("createCustomerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const customer_code = document.getElementById("newCustCode").value.trim().toUpperCase();
-      const name = document.getElementById("newCustName").value.trim();
-      const phone = document.getElementById("newCustPhone").value.trim();
-      const access_pin = document.getElementById("newCustPin").value.trim();
+      const btn = document.getElementById("createCustBtn");
+      btn.disabled = true;
 
-      const cust = { customer_code, name, phone, access_pin };
-      const welcome = {
-        customer_code,
-        sender_role: "admin",
-        sender_name: "Babita Food Cart Admin",
-        message: `Namaste ${name}! Aapka chat login (${customer_code} / PIN: ${access_pin}) ready hai. Yahan aap message kar sakte hain.`,
-        created_at: new Date().toISOString()
-      };
+      try {
+        const customer_code = document.getElementById("newCustCode").value.trim().toUpperCase();
+        const name = document.getElementById("newCustName").value.trim();
+        const phone = document.getElementById("newCustPhone").value.trim();
+        const access_pin = document.getElementById("newCustPin").value.trim();
+        const photoFile = document.getElementById("newCustPhoto").files[0] || null;
 
-      if (sb) {
-        const { error } = await sb.from("cart_customers").insert([cust]);
-        if (error) return toast("Error: " + error.message);
-        await sb.from("cart_messages").insert([welcome]);
-        await syncSupabase();
-      } else {
-        state.customers.unshift(cust);
-        state.messages.push(welcome);
-        saveLocal();
+        let photo_url = null;
+        if (photoFile) {
+          const webpBlob = await compressImageToWebP(photoFile);
+          if (webpBlob) {
+            if (sb) {
+              const filePath = `${customer_code}_${Date.now()}.webp`;
+              const { error: upErr } = await sb.storage
+                .from(STORAGE_BUCKET)
+                .upload(filePath, webpBlob, { contentType: "image/webp", upsert: true });
+              if (upErr) {
+                toast("Photo upload warning: " + upErr.message);
+              } else {
+                const { data: pub } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+                photo_url = pub.publicUrl;
+              }
+            } else {
+              photo_url = URL.createObjectURL(webpBlob);
+            }
+          }
+        }
+
+        const cust = { customer_code, name, phone, access_pin, photo_url };
+        const welcome = {
+          customer_code,
+          sender_role: "admin",
+          sender_name: "Babita Food Cart Admin",
+          message: `Namaste ${name}! Aapka chat login (${customer_code} / PIN: ${access_pin}) ready hai. Yahan aap message kar sakte hain.`,
+          created_at: new Date().toISOString()
+        };
+
+        if (sb) {
+          const { error } = await sb.from("cart_customers").insert([cust]);
+          if (error) return toast("Error: " + error.message);
+          await sb.from("cart_messages").insert([welcome]);
+          await syncSupabase();
+        } else {
+          state.customers.unshift(cust);
+          state.messages.push(welcome);
+          saveLocal();
+        }
+
+        state.selectedCode = customer_code;
+        document.getElementById("photoSizeInfo").textContent = "";
+        e.target.reset();
+        renderCustomers();
+        renderChat();
+        toast(`Customer ${customer_code} created & chat started!`);
+      } finally {
+        btn.disabled = false;
       }
-
-      state.selectedCode = customer_code;
-      e.target.reset();
-      renderCustomers();
-      renderChat();
-      toast(`Customer ${customer_code} created & chat started!`);
     });
 
     function renderCustomers() {
@@ -293,12 +382,20 @@
         box.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">No customers added yet.</p>`;
         return;
       }
-      box.innerHTML = state.customers.map((c) => `
-        <div class="cust-item ${state.selectedCode === c.customer_code ? "active" : ""}" onclick="selectCust('${c.customer_code}')">
-          <div style="font-weight:700; font-size:0.9rem;">${c.name} <span style="color:#86efac;">(${c.customer_code})</span></div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">📞 ${c.phone} • PIN: <b>${c.access_pin}</b></div>
-        </div>
-      `).join("");
+      box.innerHTML = state.customers.map((c) => {
+        const avatarHtml = c.photo_url
+          ? `<img src="${c.photo_url}" alt="${c.name}" class="avatar" />`
+          : `<div class="avatar-placeholder">${(c.name || "C").charAt(0).toUpperCase()}</div>`;
+        return `
+          <div class="cust-item ${state.selectedCode === c.customer_code ? "active" : ""}" onclick="selectCust('${c.customer_code}')">
+            ${avatarHtml}
+            <div>
+              <div style="font-weight:700; font-size:0.9rem;">${c.name} <span style="color:#86efac;">(${c.customer_code})</span></div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">📞 ${c.phone} • PIN: <b>${c.access_pin}</b></div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     window.selectCust = (code) => {
