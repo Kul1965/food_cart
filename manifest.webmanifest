@@ -2,6 +2,7 @@
   "name": "Babita Food Cart",
   "short_name": "Food Cart",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#fffaf0",
   "theme_color": "#176b3a",
