@@ -251,25 +251,36 @@
 
     document.getElementById("chatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!state.customer) return;
+      if (!state.customer) return toast("Pehle customer login kijiye");
       const input = document.getElementById("chatInput");
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = "";
+      const button = e.currentTarget.querySelector('button[type="submit"]');
+      const messageText = input.value.trim();
+      if (!messageText) return;
 
+      button.disabled = true;
+      button.textContent = "Sending...";
       const msg = {
         customer_code: state.customer.customer_code,
         sender_role: "customer",
         sender_name: state.customer.name,
-        message: text,
+        message: messageText,
         created_at: new Date().toISOString()
       };
 
-      const { data, error } = await sb.from("cart_messages").insert([msg]).select().single();
-      if (error) return toast("Send error: " + error.message);
-      if (data && !state.messages.some((m) => String(m.id) === String(data.id))) {
-        state.messages.push(data);
-        renderMessages();
+      try {
+        const { error } = await sb.from("cart_messages").insert([msg]);
+        if (error) {
+          toast("Message nahi gaya: " + error.message);
+          return;
+        }
+        input.value = "";
+        await syncData();
+        toast("Message sent");
+      } catch (err) {
+        toast("Network error: " + (err.message || "Dobara try kijiye"));
+      } finally {
+        button.disabled = false;
+        button.textContent = "Send";
       }
     });
 
