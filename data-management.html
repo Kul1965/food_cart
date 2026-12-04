@@ -38,11 +38,11 @@ window.unlockAdmin=function(){
  if(typeof window.load==="function") window.load();
  else msg.textContent="Page opened, but data connection is still loading. Tap Refresh in a moment.";
 };
-const URL="https://qztxvucjyjygmhhgomiz.supabase.co";
+const SUPABASE_URL="https://qztxvucjyjygmhhgomiz.supabase.co/";
 const KEY="sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
 let sb=null;
 function makeSupabaseClient(){
- if(!sb && window.supabase?.createClient) sb=window.supabase.createClient(URL,KEY);
+ if(!sb && window.supabase?.createClient) sb=window.supabase.createClient(SUPABASE_URL.trim().replace(/\/$/, ""),KEY.trim());
  return sb;
 }
 async function ensureSupabase(){
