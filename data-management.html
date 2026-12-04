@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Babita Food Cart — Data Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#061b15;--panel:#0d3024;--line:#24634a;--mint:#a7f3d0;--gold:#facc15}
+*{box-sizing:border-box}body{margin:0;padding:16px 14px 90px;background:linear-gradient(145deg,#04130f,#0b2d21);color:#ecfdf5;font:15px system-ui,Arial}
+main{max-width:900px;margin:auto}.top,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 8px 24px #0003}
+h1{font-size:1.35rem;margin:0 0 5px}h2{font-size:1.05rem;margin:8px 0 12px;color:var(--mint)}
+p,.muted{color:#b6d5c6;font-size:.86rem}.row{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,a.btn{border:1px solid #3b8060;border-radius:10px;padding:9px 12px;background:#14543c;color:white;font-weight:700;text-decoration:none;cursor:pointer}
+button.danger{background:#7f1d1d;border-color:#b91c1c}button.gold{background:#765b08;border-color:#b68b10}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #39765a;background:#061b15;color:white;margin:8px 0}
+.item{border-top:1px solid #28543f;padding:11px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.item small{display:block;color:#b6d5c6;margin-top:4px}.actions{display:flex;gap:6px;flex-wrap:wrap}
+#app{display:none}.warn{border-color:#8a6b16;color:#fde68a}.count{color:var(--gold);font-weight:800}
+@media print{body{background:white;color:#111;padding:0}.top button,.actions,#login{display:none!important}.card{background:white;color:#111;box-shadow:none;border:1px solid #aaa}.muted,.item small{color:#444}}
+</style></head>
+<body><main>
+<div class="top row"><div><h1>🗂️ Babita Food Cart — Data Management</h1><p>Archive first, restore when needed, export a report to PDF.</p></div><a class="btn" href="admin.html">← Admin Dashboard</a></div>
+<section id="login" class="card"><h2>Admin access</h2><p>This is the current dashboard passcode gate. It is not a substitute for Supabase Auth/RLS security.</p><input id="pin" type="password" placeholder="Admin passcode"><button id="unlock">Unlock</button><p id="loginMsg"></p></section>
+<div id="app">
+<div class="card warn"><b>Important security note</b><p>Admin passcode is currently checked in the browser, so it cannot securely enforce admin-only permissions. Permanent deletion remains unavailable until Supabase Auth and RLS are configured. Archive/restore below depends on the table permissions.</p></div>
+<div class="card"><div class="row"><div><h2>Active records</h2><p class="muted">Archive a record to move its full JSON copy into the archive.</p></div><div class="actions"><button id="refresh">↻ Refresh</button><button class="gold" onclick="window.print()">📄 Save PDF / Print</button></div></div><div id="counts" class="muted"></div><div id="active"></div></div>
+<div class="card"><h2>Archived records</h2><p class="muted">Restore returns a record to its original table. Permanent deletion is intentionally locked until secure Admin Auth/RLS is installed.</p><div id="archived"></div></div>
+</div></main>
+<script>
+const URL="https://qztxvucjyjygmhhgomiz.supabase.co";
+const KEY="sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
+const sb=window.supabase.createClient(URL,KEY);
+const PASS="1234";
+const types=[["cart_customers","Customers"],["cart_orders","Orders"],["cart_recipes","Recipes"],["cart_messages","Messages"]];
+let rows={},archives=[];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function title(table,r){if(table==="cart_customers")return (r.name||"Customer")+" · "+(r.customer_code||"");if(table==="cart_orders")return "Order "+(r.order_no||r.id)+" · "+(r.customer_name||"");if(table==="cart_recipes")return r.title||"Recipe";return (r.sender_name||"Message")+": "+String(r.message||"").slice(0,90)}
+$("unlock").onclick=()=>{if($("pin").value===PASS){$("login").style.display="none";$("app").style.display="block";load()}else $("loginMsg").textContent="Wrong passcode"};
+$("refresh").onclick=load;
+async function load(){
+ $("active").innerHTML="Loading…";$("archived").innerHTML="Loading…";
+ const results=await Promise.all(types.map(t=>sb.from(t[0]).select("*").order("created_at",{ascending:false}).limit(500)));
+ rows={};types.forEach((t,i)=>rows[t[0]]=results[i].data||[]);
+ const ar=await sb.from("cart_data_archive").select("*").order("archived_at",{ascending:false}).limit(500);
+ if(ar.error){$("archived").textContent="Archive table unavailable: "+ar.error.message+" — run supabase_food_cart_data_archive.sql first.";archives=[]}else archives=ar.data||[];
+ $("counts").textContent=types.map(t=>t[1]+": "+rows[t[0]].length).join("  •  ")+"  •  Archived: "+archives.length;
+ $("active").innerHTML=types.map(t=>'<h3>'+t[1]+'</h3>'+rows[t[0]].map(r=>'<div class="item"><span>'+esc(title(t[0],r))+'<small>ID: '+esc(r.id)+'</small></span><button class="gold" onclick="archiveRow(\''+t[0]+'\',\''+esc(r.id)+'\')">🗂 Archive</button></div>').join("")||'<p class="muted">No records</p>').join("");
+ $("archived").innerHTML=archives.map(a=>'<div class="item"><span>'+esc((types.find(t=>t[0]===a.source_table)||[a.source_table])[1])+' · '+esc(title(a.source_table,a.record_data||{}))+'<small>Archived: '+esc(new Date(a.archived_at).toLocaleString())+'</small></span><div class="actions"><button onclick="restoreRow(\''+a.id+'\')">↩ Restore</button><button class="danger" disabled title="Enable after secure Auth/RLS">Delete forever</button></div></div>').join("")||'<p class="muted">Archive is empty</p>';
+}
+window.archiveRow=async(table,id)=>{
+ const r=(rows[table]||[]).find(x=>String(x.id)===String(id));if(!r)return;
+ if(!confirm("Archive this record? It can be restored later."))return;
+ const saved=await sb.from("cart_data_archive").insert({source_table:table,source_id:String(id),record_data:r}).select("id").single();
+ if(saved.error){alert("Archive failed: "+saved.error.message);return}
+ const del=await sb.from(table).delete().eq("id",id);
+ if(del.error){await sb.from("cart_data_archive").delete().eq("id",saved.data.id);alert("Could not move record: "+del.error.message);return}
+ await load();
+};
+window.restoreRow=async(id)=>{
+ const a=archives.find(x=>String(x.id)===String(id));if(!a)return;
+ if(!confirm("Restore this record to its original table?"))return;
+ const ins=await sb.from(a.source_table).insert(a.record_data);
+ if(ins.error){alert("Restore failed: "+ins.error.message);return}
+ const del=await sb.from("cart_data_archive").delete().eq("id",id);
+ if(del.error){alert("Record restored, but archive copy remains: "+del.error.message);return}
+ await load();
+};
+</script></body></html>
