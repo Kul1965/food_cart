@@ -52,13 +52,16 @@ function renderOrders(){
  const items=Array.isArray(o.items)?o.items.map(x=>esc(x.name||x.title||"Item")+" × "+esc(x.qty||x.quantity||1)).join(", "):esc(o.items||"Order items");
  const map=(o.latitude!=null&&o.longitude!=null)?'https://www.google.com/maps?q='+encodeURIComponent(o.latitude+","+o.longitude):"";
  const isPickup=String(o.order_type||"").toLowerCase().includes("pickup")||String(o.order_type||"").toLowerCase().includes("collect"); let next=staff.role==="cook"?({Received:"Accepted",Accepted:"Preparing",Preparing:"Ready"}[o.status]):(isPickup?({Ready:"Picked Up"}[o.status]):({Ready:"Picked Up","Picked Up":"Delivered"}[o.status])); const nextLabel=isPickup&&next==="Picked Up"?"Collected by customer":next;
- return '<article class="order"><div class="row"><strong>📦 '+esc(o.order_no)+'</strong><span class="status">'+esc(o.status||"Received")+'</span></div><p><b>Customer:</b> '+esc(o.customer_name)+'<br><b>Items:</b> '+items+'<br><b>Total:</b> ₹'+esc(o.total_amount)+'<br><b>Phone:</b> '+esc(o.phone)+'<br><b>Address:</b> '+esc(o.address)+'<br><b>Order type:</b> '+esc(o.order_type)+(o.delivery_notes?'<br><b>Note:</b> '+esc(o.delivery_notes):"")+'</p>'+(map?'<p><a style="color:#a7f3d0" target="_blank" rel="noopener" href="'+map+'">🗺️ Open customer location</a></p>':"")+(next?'<div class="actions"><button onclick="advanceOrder(\''+esc(o.order_no).replace(/'/g,"&#39;")+'\',\''+next+'\')">Mark '+next+'</button></div>':'')+'</article>'
+ return '<article class="order"><div class="row"><strong>📦 '+esc(o.order_no)+'</strong><span class="status">'+esc(o.status||"Received")+'</span></div><p><b>Customer:</b> '+esc(o.customer_name)+'<br><b>Items:</b> '+items+' × '+''+'<br><b>Total:</b> ₹'+esc(o.total_amount)+'<br><b>Phone:</b> '+esc(o.phone)+'<br><b>Address:</b> '+esc(o.address)+'<br><b>Order type:</b> '+esc(o.order_type)+(o.delivery_notes?'<br><b>Note:</b> '+esc(o.delivery_notes):"")+'</p>'+(map?'<p><a style="color:#a7f3d0" target="_blank" rel="noopener" href="'+map+'">🗺️ Open customer location</a></p>':"")+(next?'<div class="actions"><button onclick="advanceOrder(\''+esc(o.order_no).replace(/'/g,"&#39;")+'\',\''+next+'\')">'+(isPickup&&next==="Picked Up"?"Collected by customer":"Mark "+next)+'</button></div>':'')+'</article>'
  }).join("");
 }
 window.advanceOrder=async(orderNo,status)=>{
  if(!staff)return;
- const allowed=staff.role==="cook"?["Accepted","Preparing","Ready"]:["Picked Up","Delivered"];
- if(!allowed.includes(status))return;
+ const order=orders.find(o=>String(o.order_no)===String(orderNo));
+ if(!order)return alert("Order not found. Refresh and try again.");
+ const isPickup=String(order.order_type||"").toLowerCase().includes("pickup")||String(order.order_type||"").toLowerCase().includes("collect");
+ const allowed=staff.role==="cook"?["Accepted","Preparing","Ready"]:(isPickup?["Picked Up"]:["Picked Up","Delivered"]);
+ if(!allowed.includes(status))return alert("This status is not valid for this order type.");
  const stamp={Accepted:"accepted_at",Preparing:"preparing_at",Ready:"ready_at","Picked Up":"picked_up_at",Delivered:"delivered_at"}[status];
  const {error}=await sb.from("cart_orders").update({status,[stamp]:new Date().toISOString()}).eq("order_no",orderNo);
  if(error){alert("Update failed: "+error.message);return}
