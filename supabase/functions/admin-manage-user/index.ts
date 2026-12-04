@@ -8,9 +8,27 @@ Deno.serve(async (req)=>{
   const caller=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:{user},error:ue}=await caller.auth.getUser(); if(ue||!user) throw new Error("Invalid session");
   const admin=createClient(url,service);
+  const body=await req.json(), action=body.action;
+  if(action==="bootstrap_admin"){
+   const {count,error:countError}=await admin.from("profiles").select("id",{count:"exact",head:true}).eq("role","admin");
+   if(countError) throw countError;
+   if((count||0)>0) throw new Error("An administrator is already configured. Ask the existing admin to create accounts.");
+   const username=String(body.username||"").toLowerCase().trim(), full_name=String(body.full_name||"").trim();
+   if(!/^[a-z0-9._-]{3,32}$/.test(username)) throw new Error("Username must be 3–32 letters, numbers, dots, _ or -");
+   if(!full_name) throw new Error("Enter your full name");
+   const {data:created,error}=await admin.from("profiles").upsert({id:user.id,username,full_name,role:"admin",is_active:true},{onConflict:"id"}).select().single();
+   if(error) throw error;
+   return Response.json({success:true,profile:created},{headers:cors});
+  }
+  if(action==="update_my_account"){
+   const username=String(body.username||"").toLowerCase().trim(), password=String(body.password||"");
+   if(!/^[a-z0-9._-]{3,32}$/.test(username)) throw new Error("Username must be 3–32 letters, numbers, dots, _ or -");
+   const {error:pe}=await admin.from("profiles").update({username}).eq("id",user.id); if(pe) throw pe;
+   if(password){if(password.length<10) throw new Error("Password must be at least 10 characters");const {error}=await admin.auth.admin.updateUserById(user.id,{password});if(error) throw error;}
+   return Response.json({success:true},{headers:cors});
+  }
   const {data:actor}=await admin.from("profiles").select("role,is_active").eq("id",user.id).single();
   if(actor?.role!=="admin"||!actor.is_active) return new Response(JSON.stringify({error:"Admin permission required"}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
-  const body=await req.json(), action=body.action;
   if(action==="create"){
    const username=String(body.username||"").toLowerCase().trim();
    const password=String(body.password||"");
