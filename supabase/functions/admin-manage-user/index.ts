@@ -4,11 +4,24 @@ Deno.serve(async (req)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  try{
   const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const body=await req.json(), action=body.action;
+  if(action==="login_by_username"){
+   const username=String(body.username||"").toLowerCase().trim(), password=String(body.password||"");
+   if(!/^[a-z0-9._-]{3,32}$/.test(username)||!password) throw new Error("Invalid username or password");
+   const admin=createClient(url,service);
+   const {data:profile,error:profileError}=await admin.from("profiles").select("id,is_active").eq("username",username).maybeSingle();
+   if(profileError||!profile||profile.is_active===false) throw new Error("Invalid username or password");
+   const {data:userData,error:userError}=await admin.auth.admin.getUserById(profile.id);
+   if(userError||!userData.user?.email) throw new Error("Invalid username or password");
+   const loginClient=createClient(url,anon);
+   const {data:loginData,error:loginError}=await loginClient.auth.signInWithPassword({email:userData.user.email,password});
+   if(loginError||!loginData.session) throw new Error("Invalid username or password");
+   return Response.json({session:loginData.session},{headers:cors});
+  }
   const auth=req.headers.get("Authorization"); if(!auth) throw new Error("Authentication required");
   const caller=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:{user},error:ue}=await caller.auth.getUser(); if(ue||!user) throw new Error("Invalid session");
   const admin=createClient(url,service);
-  const body=await req.json(), action=body.action;
   if(action==="bootstrap_admin"){
    const {count,error:countError}=await admin.from("profiles").select("id",{count:"exact",head:true}).eq("role","admin");
    if(countError) throw countError;
