@@ -40,6 +40,6 @@ async function deleteArchived(id){if(!confirm("PERMANENTLY DELETE this archived 
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").textContent="Signing in…";const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){$("loginMsg").textContent=error.message;return;}const {data:{user}}=await sb.auth.getUser();if(user?.app_metadata?.role!=="admin"){await sb.auth.signOut();$("loginMsg").textContent="This account is not assigned the Admin role. Ask the project owner to set app_metadata.role = admin.";return;}showApp();await load();});
 $("refresh").addEventListener("click",load);
 $("logout").addEventListener("click",async()=>{await sb.auth.signOut();showLogin("Signed out.");});
-sb.auth.onAuthStateChange(async(_event,session)=>{if(session){const {data:{user}}=await sb.auth.getUser();if(user?.app_metadata?.role==="admin"){showApp();}else{await sb.auth.signOut();showLogin("Admin role required.");}}else{showLogin();}});
+sb.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin();});
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(session){const {data:{user}}=await sb.auth.getUser();if(user?.app_metadata?.role==="admin"){showApp();await load();}else await sb.auth.signOut();}})();
 </script></body></html>
