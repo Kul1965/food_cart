@@ -385,15 +385,6 @@
       }
     });
 
-    window.deleteMessage = async (msgId) => {
-      if (!confirm("Is message ko delete karna hai?")) return;
-      const { error } = await sb.from("cart_messages").delete().eq("id", msgId);
-      if (error) return toast("Delete error: " + error.message);
-      state.messages = state.messages.filter((m) => String(m.id) !== String(msgId));
-      renderMessages();
-      toast("Message deleted");
-    };
-
     function renderMessages() {
       if (!state.customer) return;
       const box = document.getElementById("chatMessages");
@@ -404,7 +395,6 @@
         <div class="msg ${m.sender_role}">
           <div class="msg-top">
             <div>${m.message}</div>
-            <button class="msg-del-btn" title="Delete message" onclick="deleteMessage('${m.id}')">🗑️</button>
           </div>
           <div class="msg-meta">${m.sender_name}</div>
         </div>
