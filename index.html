@@ -14,7 +14,7 @@
 <div id="app" class="app hidden"><header class="top"><div class="brand"><div class="logo">🍔</div>FOOD CART</div><div class="topright"><div class="userpill"><div id="topAvatar" class="avatar">F</div><span id="topName">Food Cart</span><span id="topRole">ADMIN</span></div><button class="btn small gold" id="logout">Logout</button></div></header><div class="layout"><aside><div class="navlabel">WORKSPACE</div><div id="sideNav"></div><div class="navlabel">ACCOUNT</div><button class="navbtn" data-page="profile"><span class="ico">👤</span>My Profile</button></aside><main class="main"><div class="welcome"><div><div class="eyebrow" id="roleEyebrow">ADMIN WORKSPACE</div><div class="h1" id="pageTitle">Dashboard</div><div class="sub" id="pageSub">Your business at a glance</div></div><div class="toolbar"><span class="pill" id="today"></span><button class="btn light small" id="refresh">↻ Refresh</button></div></div><div id="content"></div></main></div><nav class="mobilebar" id="mobileNav"></nav></div><div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 /* Add the NEW, separate Food Cart Supabase URL and anon key here after creating its project. Never put service_role keys in this file. */
-const FC_CONFIG={supabaseUrl:"",supabaseAnonKey:""};
+const FC_CONFIG={supabaseUrl:"https://kbxpgdpqinwrkjhfafys.supabase.co",supabaseAnonKey:"sb_publishable_xmLCfzw3k3sX-EJsEREDiQ_QM-ZId5E"};
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let sb=null,session=null,profile=null,currentPage="dashboard",activeConversation=null,menuCache=[];
 const menus={
