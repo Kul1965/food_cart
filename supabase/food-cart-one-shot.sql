@@ -116,29 +116,22 @@ create policy "notifications own update" on public.notifications for update to a
 -- Never expose the service_role key in GitHub Pages JavaScript.
 
 
--- ============================================================
--- ADMIN ARCHIVE-FIRST DELETE + RESTORE CONTROLS
--- ============================================================
+-- FOOD CART ADMIN SECURITY + ARCHIVE-FIRST DELETE
+-- Run only in the NEW FOOD_CART_DB project. Fresh project only.
+-- This script never drops schema, deletes auth users, or touches Babita.
 
--- FOOD CART ADMIN DATA MANAGEMENT — additive migration
--- Run ONLY in the new FOOD_CART_DB project, after supabase/schema.sql.
--- This adds a recoverable archive + admin-only deletion RPC. It never drops tables,
--- never deletes auth.users, never deletes admin profiles, and never touches Babita.
-
-create table if not exists public.fc_archived_records (
+create table public.fc_archived_records (
   id bigint generated always as identity primary key,
-  source_table text not null,
-  source_id text not null,
+  source_table text not null check (source_table in ('menu_items','messages','expenses','notifications')),
+  source_id uuid not null,
   record_data jsonb not null,
   archived_by uuid references auth.users(id),
   archived_at timestamptz not null default now()
 );
 alter table public.fc_archived_records enable row level security;
-drop policy if exists "admin read archived records" on public.fc_archived_records;
-create policy "admin read archived records" on public.fc_archived_records
-  for select to authenticated using (public.fc_is_admin());
+create policy "admin read archive" on public.fc_archived_records
+for select to authenticated using (public.fc_is_admin());
 
--- Prevent a user from promoting themselves or changing protected account controls.
 create or replace function public.fc_protect_profile_privileges()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
@@ -147,19 +140,17 @@ begin
        or new.is_active is distinct from old.is_active
        or new.username is distinct from old.username
        or new.is_on_duty is distinct from old.is_on_duty then
-      raise exception 'Only an administrator can change role, account status or username';
+      raise exception 'Only an administrator can change role, username, account status or duty';
     end if;
   end if;
   return new;
 end;
 $$;
-drop trigger if exists fc_profile_privilege_guard on public.profiles;
 create trigger fc_profile_privilege_guard
 before update on public.profiles
 for each row execute function public.fc_protect_profile_privileges();
 
--- Replace the broad self-update policy with a constrained self-profile policy.
-drop policy if exists "profiles update self or admin" on public.profiles;
+drop policy "profiles update self or admin" on public.profiles;
 create policy "profiles update safe fields" on public.profiles
 for update to authenticated
 using (id=auth.uid() or public.fc_is_admin())
@@ -167,91 +158,84 @@ with check (id=auth.uid() or public.fc_is_admin());
 
 create or replace function public.fc_admin_archive_delete(
   p_table text,
-  p_ids uuid[] default null,
-  p_confirm text default ''
+  p_ids uuid[],
+  p_confirm text
 ) returns integer
 language plpgsql security definer set search_path=public as $$
 declare
-  v_count integer := 0;
-  v_allowed constant text[] := array[
-    'orders','order_items','menu_items','inventory_items','stock_movements',
-    'messages','conversations','conversation_members','expenses','notifications'
-  ];
-  v_sql text;
+  v_count integer;
 begin
   if auth.uid() is null or not public.fc_is_admin() then
     raise exception 'Administrator permission required';
   end if;
   if p_confirm <> 'ARCHIVE_AND_DELETE' then
-    raise exception 'Confirmation phrase does not match';
+    raise exception 'Type ARCHIVE_AND_DELETE to confirm';
   end if;
-  if not (p_table = any(v_allowed)) then
-    raise exception 'This table is protected or not eligible for bulk deletion';
+  if p_table not in ('menu_items','messages','expenses','notifications') then
+    raise exception 'This record type is protected from bulk deletion';
   end if;
-
   if p_ids is null or cardinality(p_ids)=0 then
-    v_sql := format(
-      'with moved as (delete from public.%I returning *) '
-      'insert into public.fc_archived_records(source_table,source_id,record_data,archived_by) '
-      'select %L, (to_jsonb(moved)->>''id''), to_jsonb(moved), auth.uid() from moved',
-      p_table, p_table
-    );
-  else
-    v_sql := format(
-      'with moved as (delete from public.%I where id = any($1) returning *) '
-      'insert into public.fc_archived_records(source_table,source_id,record_data,archived_by) '
-      'select %L, (to_jsonb(moved)->>''id''), to_jsonb(moved), auth.uid() from moved',
-      p_table, p_table
-    );
+    raise exception 'Select at least one record; empty selection never means delete all';
   end if;
-  execute v_sql using p_ids;
-  get diagnostics v_count = row_count;
 
+  if p_table='menu_items' then
+    with moved as (delete from public.menu_items where id=any(p_ids) returning *)
+    insert into public.fc_archived_records(source_table,source_id,record_data,archived_by)
+    select 'menu_items',id,to_jsonb(moved),auth.uid() from moved;
+  elsif p_table='messages' then
+    with moved as (delete from public.messages where id=any(p_ids) returning *)
+    insert into public.fc_archived_records(source_table,source_id,record_data,archived_by)
+    select 'messages',id,to_jsonb(moved),auth.uid() from moved;
+  elsif p_table='expenses' then
+    with moved as (delete from public.expenses where id=any(p_ids) returning *)
+    insert into public.fc_archived_records(source_table,source_id,record_data,archived_by)
+    select 'expenses',id,to_jsonb(moved),auth.uid() from moved;
+  elsif p_table='notifications' then
+    with moved as (delete from public.notifications where id=any(p_ids) returning *)
+    insert into public.fc_archived_records(source_table,source_id,record_data,archived_by)
+    select 'notifications',id,to_jsonb(moved),auth.uid() from moved;
+  end if;
+  get diagnostics v_count = row_count;
   insert into public.audit_logs(actor_id,action,entity,details)
-  values(auth.uid(),'archive_delete',p_table,
-    jsonb_build_object('deleted_and_archived',v_count,'selected_ids',p_ids));
+  values(auth.uid(),'archive_delete',p_table,jsonb_build_object('count',v_count,'ids',p_ids));
   return v_count;
 end;
 $$;
-
 revoke all on function public.fc_admin_archive_delete(text,uuid[],text) from public;
 grant execute on function public.fc_admin_archive_delete(text,uuid[],text) to authenticated;
 
--- Restore one archived row only when its source table is on the safe allowlist.
 create or replace function public.fc_admin_restore_record(p_archive_id bigint)
 returns boolean
 language plpgsql security definer set search_path=public as $$
-declare
-  a public.fc_archived_records%rowtype;
-  v_allowed constant text[] := array[
-    'orders','order_items','menu_items','inventory_items','stock_movements',
-    'messages','conversations','conversation_members','expenses','notifications'
-  ];
-  v_cols text;
-  v_vals text;
+declare a public.fc_archived_records%rowtype;
 begin
   if auth.uid() is null or not public.fc_is_admin() then
     raise exception 'Administrator permission required';
   end if;
   select * into a from public.fc_archived_records where id=p_archive_id for update;
-  if not found then raise exception 'Archived record not found'; end if;
-  if not (a.source_table = any(v_allowed)) then raise exception 'Protected archive type'; end if;
+  if not found then raise exception 'Archive record not found'; end if;
 
-  -- Restore JSON keys/values dynamically, excluding generated identity fields if present.
-  select string_agg(format('%I',key),','), string_agg(format('($1->>%L)::' || pg_typeof(null::text)::text, key),',')
-    into v_cols, v_vals from jsonb_each(a.record_data);
-  -- JSON record restoration with jsonb_populate_record preserves target column types.
-  execute format('insert into public.%I select (jsonb_populate_record(null::public.%I,$1)).*',
-                 a.source_table,a.source_table)
-    using a.record_data;
+  if a.source_table='menu_items' then
+    insert into public.menu_items select (jsonb_populate_record(null::public.menu_items,a.record_data)).*;
+  elsif a.source_table='messages' then
+    insert into public.messages select (jsonb_populate_record(null::public.messages,a.record_data)).*;
+  elsif a.source_table='expenses' then
+    insert into public.expenses select (jsonb_populate_record(null::public.expenses,a.record_data)).*;
+  elsif a.source_table='notifications' then
+    insert into public.notifications select (jsonb_populate_record(null::public.notifications,a.record_data)).*;
+  else
+    raise exception 'Unsupported archive type';
+  end if;
   delete from public.fc_archived_records where id=p_archive_id;
   insert into public.audit_logs(actor_id,action,entity,entity_id)
-  values(auth.uid(),'restore',a.source_table,a.source_id);
+  values(auth.uid(),'restore',a.source_table,a.source_id::text);
   return true;
 end;
 $$;
 revoke all on function public.fc_admin_restore_record(bigint) from public;
 grant execute on function public.fc_admin_restore_record(bigint) to authenticated;
 
-comment on table public.fc_archived_records is
-'Recoverable archive for administrator-approved application record deletion. Protected from client writes.';
+-- Admin deletion is intentionally selected-record-only. It does NOT clear whole tables.
+-- Protected: profiles/auth accounts, orders/order_items, stock, conversations,
+-- audit logs, archive records, project settings and security policies.
+-- First admin must be created through Supabase Auth + trusted server-side provisioning.
