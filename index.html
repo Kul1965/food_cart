@@ -519,6 +519,7 @@
       document.getElementById("deliveryText").textContent = `₹${fee}`;
       document.getElementById("discountText").textContent = `−₹${discount}`;
       document.getElementById("grandTotalText").textContent = `₹${total}`;
+      updateCartNavCount();
 
       const qrBox = document.getElementById("upiQrBox");
       if (total > 0) {
@@ -671,6 +672,8 @@
     renderRecipes();
     renderCart();
     renderReviews();
+    const firstScreen = location.hash.replace("#", "") || "home";
+    showAppScreen(firstScreen);
     syncSupabase();
     listenRealtime();
   </script>
