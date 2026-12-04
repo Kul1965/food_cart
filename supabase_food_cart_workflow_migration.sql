@@ -4,6 +4,9 @@
 begin;
 
 alter table public.cart_customers
+  alter column access_pin drop not null;
+
+alter table public.cart_customers
   add column if not exists auth_user_id uuid,
   add column if not exists address text,
   add column if not exists latitude double precision,
