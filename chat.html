@@ -84,6 +84,18 @@
     .chat-input-row { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.03); }
     .order-card { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.15); margin-bottom: 10px; }
     .badge { padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.1); font-size: 0.76rem; }
+    .order-progress{margin-top:13px;padding:12px;border-radius:13px;background:rgba(0,0,0,.18);border:1px solid var(--border)}
+    .progress-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.82rem;margin-bottom:10px}
+    .progress-track{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+    .progress-step{text-align:center;min-width:0}
+    .progress-dot{width:17px;height:17px;border-radius:50%;margin:0 auto 6px;background:#64748b;border:2px solid rgba(255,255,255,.25)}
+    .progress-step.done .progress-dot{background:#22c55e;border-color:#bbf7d0;box-shadow:0 0 9px rgba(34,197,94,.35)}
+    .progress-step.current .progress-dot{background:#f59e0b;border-color:#fde68a;box-shadow:0 0 0 4px rgba(245,158,11,.15)}
+    .progress-step small{display:block;font-size:.61rem;line-height:1.25;color:var(--text-muted);overflow-wrap:anywhere}
+    .progress-step.done small,.progress-step.current small{color:#dcfce7;font-weight:700}
+    .progress-note{font-size:.76rem;color:var(--text-muted);margin-top:9px;line-height:1.4}
+    .progress-cancelled{color:#fca5a5;font-weight:700}
+    @media(max-width:520px){.order-progress{padding:9px 6px}.progress-track{gap:1px}.progress-dot{width:14px;height:14px}.progress-step small{font-size:.54rem}}
     .hidden { display: none !important; }
     .toast {
       position: fixed;
@@ -386,21 +398,31 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    function orderEsc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+    function renderOrderProgress(order) {
+      const stages=["Received","Accepted","Preparing","Ready","Picked Up","Delivered"];
+      const labels=["Received","Accepted","Cooking","Ready","Picked up","Delivered"];
+      const status=order.status||"Received";
+      if(status==="Cancelled") return '<div class="order-progress"><div class="progress-head"><strong>📍 Order progress</strong><span class="progress-cancelled">✕ Cancelled</span></div><div class="progress-note">This order was cancelled. Please contact Babita Food Cart if you need help.</div></div>';
+      let current=stages.indexOf(status);if(status==="Completed")current=5;if(current<0)current=0;
+      const done=status==="Completed"?5:current;
+      const steps=stages.map((stage,i)=>'<div class="progress-step '+(i<done?'done':i===current?'current':'')+'"><div class="progress-dot"></div><small>'+labels[i]+'</small></div>').join("");
+      const message=status==="Completed"?"Order completed. Thank you for choosing us! ❤️":
+        status==="Delivered"?"Your order has been delivered. Enjoy your meal! ❤️":
+        status==="Picked Up"?"Your order has been picked up and is on its way.":
+        status==="Ready"?"Your order is ready for pickup / delivery.":
+        status==="Preparing"?"Our kitchen is preparing your order now.":
+        status==="Accepted"?"Your order has been accepted by the team.":
+        "We have received your order. Waiting for the team to accept it.";
+      return '<div class="order-progress"><div class="progress-head"><strong>📍 Order progress</strong><b>'+orderEsc(status)+'</b></div><div class="progress-track">'+steps+'</div><div class="progress-note">'+message+'</div></div>';
+    }
     function renderOrders() {
-      if (!state.customer) return;
-      const box = document.getElementById("myOrdersList");
-      const mine = state.orders.filter(
-        (o) => o.customer_code === state.customer.customer_code || o.phone === state.customer.phone
-      );
-      box.innerHTML = mine.length
-        ? mine.map((o) => `
-          <div class="order-card">
-            <strong>${o.order_no} — ₹${o.total_amount}</strong>
-            <span class="badge" style="margin-left:8px;">${o.status}</span>
-            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">${o.order_type} • ${o.address}</div>
-          </div>
-        `).join("")
-        : `<p style="color:var(--text-muted); font-size:0.85rem;">No orders linked yet.</p>`;
+      if(!state.customer)return;
+      const box=document.getElementById("myOrdersList");
+      const mine=state.orders.filter(o=>o.customer_code===state.customer.customer_code||o.phone===state.customer.phone);
+      box.innerHTML=mine.length?mine.map(o=>'<div class="order-card"><strong>'+orderEsc(o.order_no)+' — ₹'+orderEsc(o.total_amount)+'</strong><div style="font-size:.8rem;color:var(--text-muted);margin-top:5px;">'+orderEsc(o.order_type)+' • '+orderEsc(o.address)+'</div>'+renderOrderProgress(o)+'</div>').join(""):'<p style="color:var(--text-muted);font-size:.85rem;">No orders linked yet.</p>';
     }
 
     function showWorkspace() {
