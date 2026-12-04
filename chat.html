@@ -416,21 +416,39 @@
       return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     }
     function renderOrderProgress(order) {
-      const stages=["Received","Accepted","Preparing","Ready","Picked Up","Delivered"];
-      const labels=["Received","Accepted","Cooking","Ready","Picked up","Delivered"];
-      const status=order.status||"Received";
+      const status=String(order.status||"Received");
+      const rawType=String(order.order_type||"").toLowerCase();
+      const isPickup=rawType.includes("pickup") || rawType.includes("collect");
+      const typeLabel=isPickup?"🏪 Self Pickup":"🛵 Home Delivery";
       if(status==="Cancelled") return '<div class="order-progress"><div class="progress-head"><strong>📍 Order progress</strong><span class="progress-cancelled">✕ Cancelled</span></div><div class="progress-note">This order was cancelled. Please contact Babita Food Cart if you need help.</div></div>';
-      let current=stages.indexOf(status);if(status==="Completed")current=5;if(current<0)current=0;
-      const done=status==="Completed"?5:current;
-      const steps=stages.map((stage,i)=>'<div class="progress-step '+(i<done?'done':i===current?'current':'')+'"><div class="progress-dot"></div><small>'+labels[i]+'</small></div>').join("");
-      const message=status==="Completed"?"Order completed. Thank you for choosing us! ❤️":
-        status==="Delivered"?"Your order has been delivered. Enjoy your meal! ❤️":
-        status==="Picked Up"?"Your order has been picked up and is on its way.":
-        status==="Ready"?"Your order is ready for pickup / delivery.":
-        status==="Preparing"?"Our kitchen is preparing your order now.":
-        status==="Accepted"?"Your order has been accepted by the team.":
-        "We have received your order. Waiting for the team to accept it.";
-      return '<div class="order-progress"><div class="progress-head"><strong>📍 Order progress</strong><b>'+orderEsc(status)+'</b></div><div class="progress-track">'+steps+'</div><div class="progress-note">'+message+'</div></div>';
+
+      const stages=isPickup
+        ? ["Received","Accepted","Preparing","Ready","Picked Up"]
+        : ["Received","Accepted","Preparing","Ready","Picked Up","Delivered"];
+      const labels=isPickup
+        ? ["Received","Accepted","Cooking","Ready to collect","Collected"]
+        : ["Received","Accepted","Cooking","Ready","Picked up","Delivered"];
+      let current=stages.indexOf(status);
+      if(status==="Completed" || (isPickup && status==="Delivered")) current=stages.length-1;
+      if(current<0) current=0;
+      const steps=stages.map((stage,i)=>'<div class="progress-step '+(i<current?'done':i===current?'current':'')+'"><div class="progress-dot"></div><small>'+labels[i]+'</small></div>').join("");
+      let message;
+      if(isPickup){
+        message=status==="Completed"||status==="Picked Up"||status==="Delivered"?"Your order has been collected. Thank you! ❤️":
+          status==="Ready"?"Your food is ready. Please come to the cart and collect your order.":
+          status==="Preparing"?"Our kitchen is preparing your pickup order now.":
+          status==="Accepted"?"Your pickup order has been accepted by the team.":
+          "We have received your pickup order. Waiting for the team to accept it.";
+      } else {
+        message=status==="Completed"?"Order completed. Thank you for choosing us! ❤️":
+          status==="Delivered"?"Your order has been delivered. Enjoy your meal! ❤️":
+          status==="Picked Up"?"Your order has been picked up and is on its way.":
+          status==="Ready"?"Your order is ready for delivery.":
+          status==="Preparing"?"Our kitchen is preparing your order now.":
+          status==="Accepted"?"Your order has been accepted by the team.":
+          "We have received your order. Waiting for the team to accept it.";
+      }
+      return '<div class="order-progress"><div class="progress-head"><strong>📍 '+typeLabel+'</strong><b>'+orderEsc(status)+'</b></div><div class="progress-track" style="grid-template-columns:repeat('+stages.length+',minmax(0,1fr))">'+steps+'</div><div class="progress-note">'+message+'</div></div>';
     }
     function renderOrders() {
       if(!state.customer)return;
