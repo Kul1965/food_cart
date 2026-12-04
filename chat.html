@@ -214,11 +214,25 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let state = {
-      customer: JSON.parse(sessionStorage.getItem("bfc_cust_session") || "null"),
-      messages: [],
-      orders: []
-    };
+    function safeCustomerSession(customer) {
+      if (!customer || !customer.customer_code) return null;
+      return { customer_code: customer.customer_code, name: customer.name || "", phone: customer.phone || "", photo_url: customer.photo_url || "" };
+    }
+    function readCustomerSession() {
+      try {
+        const saved = localStorage.getItem("bfc_cust_session") || sessionStorage.getItem("bfc_cust_session");
+        const customer = safeCustomerSession(saved ? JSON.parse(saved) : null);
+        if (customer) localStorage.setItem("bfc_cust_session", JSON.stringify(customer));
+        return customer;
+      } catch (_) { return null; }
+    }
+    function saveCustomerSession(customer) {
+      const safe = safeCustomerSession(customer);
+      if (!safe) return;
+      localStorage.setItem("bfc_cust_session", JSON.stringify(safe));
+      sessionStorage.setItem("bfc_cust_session", JSON.stringify(safe));
+    }
+    let state = { customer: readCustomerSession(), messages: [], orders: [] };
 
     const toast = (msg) => {
       const el = document.getElementById("toast");
@@ -248,7 +262,7 @@
       ]);
       if (!cRes.error && cRes.data) {
         state.customer = cRes.data;
-        sessionStorage.setItem("bfc_cust_session", JSON.stringify(state.customer));
+        saveCustomerSession(state.customer);
         renderProfile();
       }
       if (!mRes.error && mRes.data) state.messages = mRes.data;
@@ -305,6 +319,7 @@
     document.getElementById("logoutBtn").addEventListener("click", () => {
       state.customer = null;
       sessionStorage.removeItem("bfc_cust_session");
+      localStorage.removeItem("bfc_cust_session");
       document.getElementById("chatWorkspace").classList.add("hidden");
       document.getElementById("loginCard").classList.remove("hidden");
     });
