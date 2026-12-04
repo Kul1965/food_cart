@@ -23,3 +23,13 @@ This repository is the new Food Cart app, separate from Babita Smart Food Cart.
 
 ## Important current limitations
 The UI shell and initial schema are committed, but the site is not production-ready until the separate Supabase project, first admin, Edge Function, RLS review, online payment provider, and end-to-end testing are completed. Map links are accepted as customer-provided location references; turn-by-turn maps and continuous location tracking require a map provider and explicit location permission.
+
+
+## Administrator archive and deletion controls
+- After running `supabase/schema.sql`, run `supabase/admin-data-management.sql` in the same NEW Food Cart project.
+- The migration adds an archive-first, administrator-only deletion function for eligible application records.
+- Supported tables: orders, order_items, menu_items, inventory_items, stock_movements, messages, conversations, conversation_members, expenses and notifications.
+- Call `fc_admin_archive_delete(table_name, selected_uuid_array, 'ARCHIVE_AND_DELETE')`. Pass NULL for selected IDs to archive and clear all rows in that one eligible table.
+- Restore an archived record with `fc_admin_restore_record(archive_id)`.
+- It deliberately protects profiles/auth accounts, admin identities, audit logs, archive records, schema and project settings. User account deletion must go through the secured Edge Function.
+- This is not a whole-database wipe. It is designed to prevent accidental loss of administrator access and security history.
