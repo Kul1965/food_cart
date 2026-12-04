@@ -256,9 +256,9 @@
       if (!state.customer) return;
       const code = state.customer.customer_code;
       const [cRes, mRes, oRes] = await Promise.all([
-        sb.from("cart_customers").select("*").eq("customer_code", code).maybeSingle(),
+        sb.from("cart_customers").select("id,customer_code,name,phone,photo_url,address,is_active").eq("customer_code", code).maybeSingle(),
         sb.from("cart_messages").select("*").eq("customer_code", code).order("created_at", { ascending: true }),
-        sb.from("cart_orders").select("*").order("created_at", { ascending: false })
+        sb.from("cart_orders").select("*").eq("customer_code", code).order("created_at", { ascending: false })
       ]);
       if (!cRes.error && cRes.data) {
         state.customer = cRes.data;
