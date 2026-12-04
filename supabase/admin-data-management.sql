@@ -23,7 +23,8 @@ begin
   if auth.uid() is not null and not public.fc_is_admin() then
     if new.role is distinct from old.role
        or new.is_active is distinct from old.is_active
-       or new.username is distinct from old.username then
+       or new.username is distinct from old.username
+       or new.is_on_duty is distinct from old.is_on_duty then
       raise exception 'Only an administrator can change role, account status or username';
     end if;
   end if;
