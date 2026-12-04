@@ -51,14 +51,24 @@ function title(table,r){if(table==="cart_customers")return (r.name||"Customer")+
 $("refresh").onclick=load;
 window.load=async function load(){
  if(!sb){$("active").textContent="Supabase library did not load. Check internet and refresh this page.";return}
- $("active").innerHTML="Loading…";$("archived").innerHTML="Loading…";
- const results=await Promise.all(types.map(t=>sb.from(t[0]).select("*").order("created_at",{ascending:false}).limit(500)));
- rows={};types.forEach((t,i)=>rows[t[0]]=results[i].data||[]);
- const ar=await sb.from("cart_data_archive").select("*").order("archived_at",{ascending:false}).limit(500);
- if(ar.error){$("archived").textContent="Archive table unavailable: "+ar.error.message+" — run supabase_food_cart_data_archive.sql first.";archives=[]}else archives=ar.data||[];
- $("counts").textContent=types.map(t=>t[1]+": "+rows[t[0]].length).join("  •  ")+"  •  Archived: "+archives.length;
- $("active").innerHTML=types.map(t=>'<h3>'+t[1]+'</h3>'+rows[t[0]].map(r=>'<div class="item"><span>'+esc(title(t[0],r))+'<small>ID: '+esc(r.id)+'</small></span><button class="gold" onclick="archiveRow(\''+t[0]+'\',\''+esc(r.id)+'\')">🗂 Archive</button></div>').join("")||'<p class="muted">No records</p>').join("");
- $("archived").innerHTML=archives.map(a=>'<div class="item"><span>'+esc((types.find(t=>t[0]===a.source_table)||[a.source_table])[1])+' · '+esc(title(a.source_table,a.record_data||{}))+'<small>Archived: '+esc(new Date(a.archived_at).toLocaleString())+'</small></span><div class="actions"><button onclick="restoreRow(\''+a.id+'\')">↩ Restore</button><button class="danger" disabled title="Enable after secure Auth/RLS">Delete forever</button></div></div>').join("")||'<p class="muted">Archive is empty</p>';
+ $("active").innerHTML="Loading records…";$("archived").innerHTML="Loading archive…";
+ try {
+  const results=await Promise.all(types.map(t=>sb.from(t[0]).select("*").order("created_at",{ascending:false}).limit(500)));
+  rows={};let errors=[];
+  types.forEach((t,i)=>{
+   const res=results[i]; rows[t[0]]=res.data||[];
+   if(res.error) errors.push(t[1]+": "+res.error.message);
+  });
+  const ar=await sb.from("cart_data_archive").select("*").order("archived_at",{ascending:false}).limit(500);
+  if(ar.error){archives=[];errors.push("Archive: "+ar.error.message)}else archives=ar.data||[];
+  $("counts").textContent=types.map(t=>t[1]+": "+rows[t[0]].length).join("  •  ")+"  •  Archived: "+archives.length;
+  $("active").innerHTML=types.map(t=>'<h3>'+t[1]+'</h3>'+rows[t[0]].map(r=>'<div class="item"><span>'+esc(title(t[0],r))+'<small>ID: '+esc(r.id)+'</small></span><button class="gold" onclick="archiveRow(\\''+t[0]+'\\',\\''+esc(r.id)+'\\')">🗂 Archive</button></div>').join("")||'<p class="muted">No records</p>').join("");
+  $("archived").innerHTML=archives.map(a=>'<div class="item"><span>'+esc((types.find(t=>t[0]===a.source_table)||[a.source_table])[1])+' · '+esc(title(a.source_table,a.record_data||{}))+'<small>Archived: '+esc(new Date(a.archived_at).toLocaleString())+'</small></span><div class="actions"><button onclick="restoreRow(\\''+a.id+'\\')">↩ Restore</button><button class="danger" disabled title="Enable after secure Auth/RLS">Delete forever</button></div></div>').join("")||'<p class="muted">Archive is empty</p>';
+  if(errors.length) $("active").insertAdjacentHTML("afterbegin",'<div class="warn card"><b>Supabase permission / loading errors</b><p>'+errors.map(esc).join("<br>")+'</p><p>Records are not being changed. Send this error to support before trying Archive.</p></div>');
+ } catch(e) {
+  $("active").innerHTML='<div class="warn card"><b>Could not load records</b><p>'+esc(e.message||e)+'</p></div>';
+  $("archived").textContent="Could not load archive.";
+ }
 }
 window.archiveRow=async(table,id)=>{
  const r=(rows[table]||[]).find(x=>String(x.id)===String(id));if(!r)return;
