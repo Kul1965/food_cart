@@ -48,7 +48,6 @@ let rows={},archives=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function title(table,r){if(table==="cart_customers")return (r.name||"Customer")+" · "+(r.customer_code||"");if(table==="cart_orders")return "Order "+(r.order_no||r.id)+" · "+(r.customer_name||"");if(table==="cart_recipes")return r.title||"Recipe";return (r.sender_name||"Message")+": "+String(r.message||"").slice(0,90)}
-$("refresh").onclick=load;
 window.load=async function load(){
  if(!sb){$("active").textContent="Supabase library did not load. Check internet and refresh this page.";return}
  $("active").innerHTML="Loading records…";$("archived").innerHTML="Loading archive…";
@@ -72,6 +71,7 @@ window.load=async function load(){
   $("archived").textContent="Could not load archive.";
  }
 }
+$("refresh").addEventListener("click",()=>window.load());
 window.archiveRow=async(table,id)=>{
  const r=(rows[table]||[]).find(x=>String(x.id)===String(id));if(!r)return;
  if(!confirm("Archive this record? It can be restored later."))return;
