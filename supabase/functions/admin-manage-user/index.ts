@@ -1,0 +1,40 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+Deno.serve(async (req)=>{
+ if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
+ try{
+  const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const auth=req.headers.get("Authorization"); if(!auth) throw new Error("Authentication required");
+  const caller=createClient(url,anon,{global:{headers:{Authorization:auth}}});
+  const {data:{user},error:ue}=await caller.auth.getUser(); if(ue||!user) throw new Error("Invalid session");
+  const admin=createClient(url,service);
+  const {data:actor}=await admin.from("profiles").select("role,is_active").eq("id",user.id).single();
+  if(actor?.role!=="admin"||!actor.is_active) return new Response(JSON.stringify({error:"Admin permission required"}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
+  const body=await req.json(), action=body.action;
+  if(action==="create"){
+   const username=String(body.username||"").toLowerCase().trim();
+   const password=String(body.password||"");
+   const role=String(body.role||"customer");
+   if(!/^[a-z0-9._-]{3,32}$/.test(username)) throw new Error("Username must be 3–32 letters, numbers, dots, _ or -");
+   if(password.length<10) throw new Error("Password must be at least 10 characters");
+   if(!["customer","cook","porter","store_keeper"].includes(role)) throw new Error("Invalid role");
+   const email=username+"@foodcart.local";
+   const {data:created,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{username}});
+   if(error) throw error;
+   const {error:pe}=await admin.from("profiles").insert({id:created.user.id,username,full_name:String(body.full_name||username),phone:String(body.phone||""),role});
+   if(pe){await admin.auth.admin.deleteUser(created.user.id);throw pe}
+   return Response.json({success:true,user_id:created.user.id,username},{headers:cors});
+  }
+  if(action==="update_password"){
+   const password=String(body.password||""); if(password.length<10) throw new Error("Password must be at least 10 characters");
+   const {error}=await admin.auth.admin.updateUserById(body.user_id,{password}); if(error) throw error;
+   return Response.json({success:true},{headers:cors});
+  }
+  if(action==="delete"){
+   if(body.user_id===user.id) throw new Error("You cannot delete your own admin account");
+   const {error}=await admin.auth.admin.deleteUser(body.user_id); if(error) throw error;
+   return Response.json({success:true},{headers:cors});
+  }
+  throw new Error("Unsupported action");
+ }catch(e){return new Response(JSON.stringify({error:e.message||"Request failed"}),{status:400,headers:{...cors,"Content-Type":"application/json"}})}
+});
