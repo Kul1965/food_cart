@@ -283,10 +283,21 @@
       renderOrders();
     }
 
+    let liveChannel = null;
+    let orderRefreshTimer = null;
+
+    function startOrderRefreshFallback() {
+      if (orderRefreshTimer) clearInterval(orderRefreshTimer);
+      orderRefreshTimer = setInterval(() => {
+        if (state.customer && document.visibilityState === "visible") syncData();
+      }, 20000);
+    }
+
     function subscribeLive() {
       if (!state.customer) return;
       const code = state.customer.customer_code;
-      sb.channel("cust-chat-" + code)
+      if (liveChannel) sb.removeChannel(liveChannel);
+      liveChannel = sb.channel("cust-chat-" + code)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "cart_messages", filter: `customer_code=eq.${code}` }, (p) => {
           if (!state.messages.some((m) => String(m.id) === String(p.new.id))) {
             state.messages.push(p.new);
@@ -303,6 +314,7 @@
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "cart_orders" }, () => syncData())
         .subscribe();
+      startOrderRefreshFallback();
     }
 
     document.getElementById("chatSearchInput").addEventListener("input", renderMessages);
@@ -330,6 +342,8 @@
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
       state.customer = null;
+      if (orderRefreshTimer) { clearInterval(orderRefreshTimer); orderRefreshTimer = null; }
+      if (liveChannel) { sb.removeChannel(liveChannel); liveChannel = null; }
       sessionStorage.removeItem("bfc_cust_session");
       localStorage.removeItem("bfc_cust_session");
       document.getElementById("chatWorkspace").classList.add("hidden");
