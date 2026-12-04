@@ -191,10 +191,11 @@
 
     <div class="panel" id="lockScreen" style="max-width:420px; margin:40px auto;">
       <h3 style="margin-bottom:8px;">🔐 Admin Login Required</h3>
-      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Enter Admin Passcode (default: 1234) to unlock.</p>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">Sign in with your Supabase Admin email and password.</p>
       <form id="unlockForm" style="display:grid; gap:10px;">
-        <input type="password" id="passcodeInput" class="input" placeholder="Enter Admin Passcode" required />
-        <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
+        <input type="email" id="adminEmailInput" class="input" placeholder="Admin email" autocomplete="username" required />
+        <input type="password" id="passcodeInput" class="input" placeholder="Supabase Admin password" autocomplete="current-password" required />
+        <button type="submit" class="btn btn-primary">Sign in securely</button>
       </form>
     </div>
 
@@ -332,13 +333,12 @@
   <script>
     const SUPABASE_URL = "https://qztxvucjyjygmhhgomiz.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
-    const ADMIN_PASSCODE = "1234";
     const STORAGE_BUCKET = "customer-photos";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let state = {
-      unlocked: sessionStorage.getItem("bfc_admin_unlocked") === "1",
+      unlocked: false,
       search: "",
       customers: [],
       recipes: [],
@@ -436,22 +436,34 @@
       if (state.unlocked) { showAdminPage(location.hash.slice(1) || "customers"); fetchAllData(); }
     }
 
-    document.getElementById("unlockForm").addEventListener("submit", (e) => {
+    document.getElementById("unlockForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (document.getElementById("passcodeInput").value.trim() === ADMIN_PASSCODE) {
+      const email = document.getElementById("adminEmailInput").value.trim();
+      const password = document.getElementById("passcodeInput").value;
+      const button = e.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (data.user?.app_metadata?.role !== "admin") {
+          await sb.auth.signOut();
+          throw new Error("This Supabase account does not have the Admin role.");
+        }
         state.unlocked = true;
-        sessionStorage.setItem("bfc_admin_unlocked", "1");
         applyLockState();
-        toast("Admin Dashboard unlocked");
-      } else toast("Wrong Admin Passcode");
+        toast("Admin signed in successfully");
+      } catch (error) {
+        toast(error.message || "Admin sign-in failed");
+      } finally {
+        button.disabled = false;
+      }
     });
 
-    document.getElementById("lockBtn").addEventListener("click", () => {
+    document.getElementById("lockBtn").addEventListener("click", async () => {
       state.unlocked = false;
-      sessionStorage.removeItem("bfc_admin_unlocked");
+      await sb.auth.signOut();
       applyLockState();
     });
-
     async function fetchAllData() {
       const [c, r, m, o, st] = await Promise.all([
         sb.from("cart_customers").select("*").order("created_at", { ascending: false }),
@@ -886,7 +898,18 @@
       }).join(""));
     }
 
-    applyLockState();
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return applyLockState();
+      const { data: { user }, error } = await sb.auth.getUser();
+      if (!error && user?.app_metadata?.role === "admin") {
+        state.unlocked = true;
+      } else {
+        await sb.auth.signOut();
+        state.unlocked = false;
+      }
+      applyLockState();
+    })();
     subscribeLive();
   </script>
 </body>
