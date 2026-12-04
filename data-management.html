@@ -41,17 +41,36 @@ window.unlockAdmin=function(){
 const URL="https://qztxvucjyjygmhhgomiz.supabase.co";
 const KEY="sb_publishable_gHc2S55bPpBKH9Ak_4-0ag_GV6hXoYG";
 let sb=null;
-try { if(window.supabase?.createClient) sb=window.supabase.createClient(URL,KEY); }
-catch(e){console.error("Supabase setup:",e);}
+function makeSupabaseClient(){
+ if(!sb && window.supabase?.createClient) sb=window.supabase.createClient(URL,KEY);
+ return sb;
+}
+async function ensureSupabase(){
+ if(makeSupabaseClient()) return sb;
+ const urls=[
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"
+ ];
+ for(const src of urls){
+  try{
+   await new Promise((resolve,reject)=>{
+    const tag=document.createElement("script");tag.src=src;tag.onload=resolve;tag.onerror=()=>reject(new Error("Could not load "+src));document.head.appendChild(tag);
+   });
+   if(makeSupabaseClient()) return sb;
+  }catch(e){console.warn(e.message)}
+ }
+ throw new Error("Supabase JavaScript library could not load from either CDN. Check internet / content blocker and try again.");
+}
 const types=[["cart_customers","Customers"],["cart_orders","Orders"],["cart_recipes","Recipes"],["cart_messages","Messages"]];
 let rows={},archives=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function title(table,r){if(table==="cart_customers")return (r.name||"Customer")+" · "+(r.customer_code||"");if(table==="cart_orders")return "Order "+(r.order_no||r.id)+" · "+(r.customer_name||"");if(table==="cart_recipes")return r.title||"Recipe";return (r.sender_name||"Message")+": "+String(r.message||"").slice(0,90)}
 window.load=async function load(){
- if(!sb){$("active").textContent="Supabase library did not load. Check internet and refresh this page.";return}
- $("active").innerHTML="Loading records…";$("archived").innerHTML="Loading archive…";
+ $("active").innerHTML="Connecting to Supabase…";$("archived").innerHTML="Connecting…";
  try {
+  await ensureSupabase();
+  $("active").innerHTML="Loading records…";$("archived").innerHTML="Loading archive…";
   const results=await Promise.all(types.map(t=>sb.from(t[0]).select("*").order("created_at",{ascending:false}).limit(500)));
   rows={};let errors=[];
   types.forEach((t,i)=>{
