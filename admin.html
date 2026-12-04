@@ -793,9 +793,18 @@
     });
 
     window.setStatus = async (orderNo, status) => {
-      await sb.from("cart_orders").update({ status }).eq("order_no", orderNo);
+      const allowed = ["Received", "Accepted", "Preparing", "Ready", "Picked Up", "Delivered", "Completed", "Cancelled"];
+      if (!allowed.includes(status)) return toast("Invalid order status");
+      const stampByStatus = {
+        Accepted: "accepted_at", Preparing: "preparing_at", Ready: "ready_at",
+        "Picked Up": "picked_up_at", Delivered: "delivered_at", Cancelled: "cancelled_at"
+      };
+      const update = { status };
+      if (stampByStatus[status]) update[stampByStatus[status]] = new Date().toISOString();
+      const { error } = await sb.from("cart_orders").update(update).eq("order_no", orderNo);
+      if (error) return toast("Status update failed: " + error.message);
       await fetchAllData();
-      toast(`${orderNo} → ${status}`);
+      toast(orderNo + " → " + status);
     };
 
     function renderOrders() {
