@@ -798,8 +798,13 @@
     });
 
     window.setStatus = async (orderNo, status) => {
-      const allowed = ["Received", "Accepted", "Preparing", "Ready", "Picked Up", "Delivered", "Completed", "Cancelled"];
-      if (!allowed.includes(status)) return toast("Invalid order status");
+      const order = state.orders.find(o => String(o.order_no) === String(orderNo));
+      if (!order) return toast("Order not found. Refresh and try again.");
+      const isPickup = /pickup|collect/i.test(String(order.order_type || ""));
+      const allowed = isPickup
+        ? ["Received", "Accepted", "Preparing", "Ready", "Picked Up", "Completed", "Cancelled"]
+        : ["Received", "Accepted", "Preparing", "Ready", "Picked Up", "Delivered", "Completed", "Cancelled"];
+      if (!allowed.includes(status)) return toast(isPickup ? "Pickup orders cannot be marked Delivered" : "Invalid order status");
       const stampByStatus = {
         Accepted: "accepted_at", Preparing: "preparing_at", Ready: "ready_at",
         "Picked Up": "picked_up_at", Delivered: "delivered_at", Cancelled: "cancelled_at"
@@ -857,10 +862,14 @@
       box.insertAdjacentHTML("beforeend", state.orders.map(o => {
         const orderId = adminEsc(o.id);
         const orderNo = adminEsc(o.order_no);
-        const statusOptions = ["Received","Accepted","Preparing","Ready","Picked Up","Delivered","Completed","Cancelled"];
+        const isPickup = /pickup|collect/i.test(String(o.order_type || ""));
+        const statusOptions = isPickup
+          ? ["Received","Accepted","Preparing","Ready","Picked Up","Completed","Cancelled"]
+          : ["Received","Accepted","Preparing","Ready","Picked Up","Delivered","Completed","Cancelled"];
         const statusSelect = '<select class="select" style="width:auto;min-width:130px;padding:7px 10px;" onchange="setStatus(\'' +
           adminEsc(o.order_no).replace(/&#39;/g, "\\'") + '\',this.value)">' +
-          statusOptions.map(st => '<option value="' + st + '"' + (o.status === st ? " selected" : "") + '>' + st + '</option>').join("") + '</select>';
+          statusOptions.map(st => '<option value="' + st + '"' + (o.status === st ? " selected" : "") + '>' +
+            (isPickup && st === "Picked Up" ? "Collected" : st) + '</option>').join("") + '</select>';
         const staffDisabled = !!state.staffLoadError;
         return '<article class="order-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px;"><strong>📦 ' +
           orderNo + ' • ' + adminEsc(o.customer_name) + ' (₹' + adminEsc(o.total_amount) + ')</strong>' + statusSelect +
