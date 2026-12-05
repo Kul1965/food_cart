@@ -18,22 +18,17 @@ const FC_CONFIG={supabaseUrl:"https://kbxpgdpqinwrkjhfafys.supabase.co",supabase
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let sb=null,session=null,profile=null,currentPage="dashboard",activeConversation=null,menuCache=[];
 const ADMIN_FUNCTION_NAME="admin-manage-user";
-async function adminFunction(body){
- const options={body};
+async function adminFunction(input){
+ const body=input?.body??input;
+ const options=input?.body?{...input}:{body};
  if(body?.action!=="login_by_username"){
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
   const token=data?.session?.access_token;
   if(!token)throw new Error("Admin login session missing. Please sign in again.");
-  options.headers={Authorization:"Bearer "+token};
+  options.headers={...(options.headers||{}),Authorization:"Bearer "+token};
  }
- const result=await sb.functions.invoke(ADMIN_FUNCTION_NAME,options);
- if(result.error){
-  let message=result.error.message||"Admin request failed";
-  try{const detail=await result.error.context?.clone?.().json();if(detail?.error)message=detail.error}catch(_){}
-  throw new Error(message);
- }
- return result;
+ return await sb.functions.invoke(ADMIN_FUNCTION_NAME,options);
 }
 const menus={
 admin:[["dashboard","▦","Overview"],["orders","🧾","Orders"],["customers","👥","Customers"],["staff","🧑‍🍳","Staff & Duty"],["menu","🍲","Menu & Recipes"],["inventory","📦","Inventory"],["finance","💰","Finance"],["messenger","💬","Messenger"],["reports","📊","Reports"],["settings","⚙️","Settings"]],
