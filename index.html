@@ -251,6 +251,29 @@ aside{background:linear-gradient(180deg,#064331,#032f26);border-right:1px solid 
 .fc-customer-card .customer-card-actions .btn{min-height:37px;padding:7px 5px;font-size:11px;border-radius:12px;white-space:nowrap}
 .fc-customer-card[hidden]{display:none!important}
 @media(max-width:680px){.fc-customer-toolbar{align-items:stretch}.fc-customer-tools{width:100%;min-width:0}.fc-customer-search{height:42px;min-width:0}#fcCustomerStatus{min-width:108px;height:42px}.fc-customer-toolbar>.btn{width:100%;justify-content:center}.fc-customer-card{padding:13px 12px 12px}.fc-customer-card .customer-card-avatar{flex-basis:68px;width:68px;height:68px}.fc-customer-card .customer-card-avatar .table-avatar,.fc-customer-card .customer-card-avatar .table-avatar-fallback{width:60px;height:60px}.fc-customer-card .customer-card-info b{font-size:15px}.fc-customer-card .fc-customer-line{font-size:12px}.fc-customer-card>.status{position:absolute;right:39px;top:0}.fc-customer-card .customer-card-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fc-customer-card .customer-card-actions .btn{font-size:10px;min-height:35px;padding:6px 3px}}
+
+/* High-contrast, mobile-safe account form */
+#accountModal .account-modal{width:min(540px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:20px;background:linear-gradient(155deg,#f8fff9 0%,#e7f5ec 100%);color:#123d2c;border:1px solid #b8d9c5;box-shadow:0 24px 70px #001b1280}
+#accountModal .modal-head{position:sticky;top:-20px;z-index:4;margin:-2px -2px 16px;padding:8px 2px 12px;background:linear-gradient(155deg,#f8fff9,#edf8f1)}
+#accountModal .modal-head .eyebrow{color:#39735a!important;font-weight:800;letter-spacing:1.2px}
+#accountModal .modal-head h3{color:#103f2d!important;font-size:22px}
+#accountModal .modal-close{background:#dcefe3;color:#103f2d;box-shadow:0 3px 0 #bdd8c7}
+#accountModal .account-photo-row{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:14px;padding:14px;margin:0 0 18px;background:#e5f4e9;border:1px solid #b8d9c5;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 4px 12px #153d2b10}
+#accountModal .account-photo-frame{width:78px;height:78px;flex-basis:78px;background:#d4eadb;border:4px solid #fff;color:#12623e;box-shadow:0 4px 12px #153d2b25}
+#accountModal .account-photo-row>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+#accountModal .account-photo-row b{color:#174b36!important;font-size:14px}
+#accountModal .account-photo-row .smallmuted{color:#476b58!important;font-size:12px;line-height:1.45;margin:0}
+#accountModal .account-photo-row .upload-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin:0;padding:8px 14px;background:linear-gradient(145deg,#176b49,#0b4a34);color:#fff!important;border:1px solid #2b805c;border-radius:12px;box-shadow:0 4px 0 #083b2a,0 7px 12px #173d3220;font-weight:800}
+#accountModal #accountPhotoSize{color:#476b58!important;font-size:11px;line-height:1.4;margin:0}
+#accountModal .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#accountModal .field{display:flex;flex-direction:column;gap:7px;margin:0 0 14px;min-width:0}
+#accountModal .field label{display:block;color:#174b36!important;font-size:13px;font-weight:800;line-height:1.35;opacity:1!important}
+#accountModal .field input,#accountModal .field select,#accountModal .field textarea{width:100%;min-width:0;min-height:48px;padding:12px 14px;background:#fff!important;color:#173d2e!important;border:1px solid #a9cbb7!important;border-radius:13px;font-size:15px;opacity:1!important;box-shadow:inset 0 1px 2px #123d2c0b,0 2px 4px #123d2c0a}
+#accountModal .field input::placeholder,#accountModal .field textarea::placeholder{color:#71877a!important;opacity:1}
+#accountModal .field input:focus,#accountModal .field select:focus,#accountModal .field textarea:focus{outline:none;border-color:#168052!important;box-shadow:0 0 0 3px #bde8ce!important}
+#accountModal .save-profile-btn{width:100%;min-height:48px;margin:5px 0 0;padding:11px 16px;border:1px solid #c9a83c;border-radius:14px;background:linear-gradient(145deg,#f8dc78,#d9ae35);color:#153d2c!important;font-size:15px;font-weight:900;box-shadow:0 5px 0 #98772a,0 9px 16px #163d2b20}
+#accountModal .notice{color:#654b16!important}
+@media(max-width:560px){#accountModal.modal-backdrop{padding:10px;align-items:center}#accountModal .account-modal{padding:16px;border-radius:20px;max-height:calc(100dvh - 20px)}#accountModal .modal-head{top:-16px;margin-top:-1px}#accountModal .account-photo-row{grid-template-columns:68px minmax(0,1fr);gap:11px;padding:11px}#accountModal .account-photo-frame{width:66px;height:66px;flex-basis:66px}#accountModal .account-photo-row .smallmuted{font-size:11px}#accountModal .formgrid{grid-template-columns:1fr;gap:0}#accountModal .field{margin-bottom:12px}#accountModal .field input,#accountModal .field select{min-height:46px}}
 </style></head>
 <body>
 <div id="login" class="loginwrap"><div class="loginbox"><div class="brand"><div class="logo">🍔</div><div>FOOD CART<div class="smallmuted">SMART FOOD MANAGEMENT</div></div></div><h2 style="font-family:Manrope;margin:0 0 5px">Welcome back</h2><p class="sub">Sign in to your Food Cart account</p><div id="loginNotice" class="notice">Connect your Food Cart Supabase project to activate secure sign-in.</div><form id="loginForm"><div class="field"><label>Username</label><input id="username" autocomplete="username" placeholder="Your username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password" required></div><button class="btn" style="width:100%;margin-top:8px">Sign in securely</button></form><p class="smallmuted" style="margin-top:18px">Accounts are created and managed by your Food Cart administrator.</p></div></div>
