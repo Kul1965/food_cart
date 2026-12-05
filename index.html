@@ -312,16 +312,16 @@ aside{background:linear-gradient(180deg,#064331,#032f26);border-right:1px solid 
 @media(max-width:680px){.fc-contact-strip{gap:9px;padding:8px 5px 13px}.fc-contact{flex-basis:76px;width:76px;min-height:96px;padding:7px 4px}.fc-contact .fc-chat-avatar{width:48px;height:48px;flex-basis:48px}.fc-contact-count{top:1px;right:1px;min-width:19px;height:19px}.fc-selected-contact-photo{width:42px;height:42px;flex-basis:42px}}
 
 /* One consistent three-line action dropdown for customer and staff cards */
-.fc-customer-menu-wrap,.fc-staff-menu-wrap{position:absolute;right:10px;top:10px;z-index:20}
+.fc-customer-menu-wrap,.fc-staff-menu-wrap{position:absolute;left:10px;right:auto;top:10px;z-index:20}
 .fc-customer-more{width:38px;height:38px;display:grid;place-items:center;border:1px solid #d7bd59;border-radius:12px;background:linear-gradient(145deg,#f9e28a,#d8ad3e);color:#123d2c;font-size:20px;font-weight:900;line-height:1;letter-spacing:-2px;box-shadow:0 3px 0 #9a7628,0 6px 12px #001b1545}
 .fc-customer-more:active{transform:translateY(2px);box-shadow:0 1px 0 #9a7628}
-.fc-customer-menu,.fc-staff-dropdown{position:absolute;right:0;top:44px;left:auto;width:196px;max-width:min(78vw,220px);padding:6px;border:1px solid #d6b94c;border-radius:15px;background:linear-gradient(155deg,#f8fff9,#e4f4e9);box-shadow:0 5px 0 #9a792d,0 13px 28px #001a1370;overflow:hidden}
+.fc-customer-menu,.fc-staff-dropdown{position:absolute;left:0;right:auto;top:44px;width:196px;max-width:min(78vw,220px);padding:6px;border:1px solid #d6b94c;border-radius:15px;background:linear-gradient(155deg,#f8fff9,#e4f4e9);box-shadow:0 5px 0 #9a792d,0 13px 28px #001a1370;overflow:hidden}
 .fc-customer-menu button,.fc-staff-dropdown button{display:flex;align-items:center;gap:9px;width:100%;min-height:41px;padding:10px 11px;border:0;border-bottom:1px solid #d6e9dc;border-radius:8px;background:transparent;color:#123f2e;text-align:left;font-size:13px;font-weight:800}
 .fc-customer-menu button:last-child,.fc-staff-dropdown button:last-child{border-bottom:0}
 .fc-customer-menu button:hover,.fc-staff-dropdown button:hover{background:#d9f0e2}
 .fc-customer-menu .fc-delete-action,.fc-staff-dropdown .fc-delete-action{color:#b52d3b}
 .fc-customer-menu.hidden,.fc-staff-dropdown.hidden{display:none!important}
-@media(max-width:680px){.fc-customer-menu-wrap,.fc-staff-menu-wrap{right:8px;top:8px}.fc-customer-more{width:36px;height:36px}.fc-customer-menu,.fc-staff-dropdown{top:42px;width:188px}}
+@media(max-width:680px){.fc-customer-menu-wrap,.fc-staff-menu-wrap{left:8px;right:auto;top:8px}.fc-customer-more{width:36px;height:36px}.fc-customer-menu,.fc-staff-dropdown{top:42px;width:188px}}
 </style></head>
 <body>
 <div id="login" class="loginwrap"><div class="loginbox"><div class="brand"><div class="logo">🍔</div><div>FOOD CART<div class="smallmuted">SMART FOOD MANAGEMENT</div></div></div><h2 style="font-family:Manrope;margin:0 0 5px">Welcome back</h2><p class="sub">Sign in to your Food Cart account</p><div id="loginNotice" class="notice">Connect your Food Cart Supabase project to activate secure sign-in.</div><form id="loginForm"><div class="field"><label>Username</label><input id="username" autocomplete="username" placeholder="Your username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password" required></div><button class="btn" style="width:100%;margin-top:8px">Sign in securely</button></form><p class="smallmuted" style="margin-top:18px">Accounts are created and managed by your Food Cart administrator.</p></div></div>
