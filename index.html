@@ -161,6 +161,66 @@
  .mobilebar{gap:4px;padding:6px 5px calc(6px + env(safe-area-inset-bottom))}
  .mobilebar button{min-width:65px;padding:5px 7px;font-size:10px}
 }
+
+/* Reference-inspired Food Cart visual system */
+:root{--green:#064632;--mint:#d9f4e5;--gold:#e4bd4e;--bg:#063d30;--ink:#123e2e;--muted:#6b8277;--line:#b9d8c8;--white:#f7fff9;--shadow:0 9px 0 #032f24,0 16px 30px #001a1345}
+body{background:radial-gradient(ellipse at 50% 0%,#126b4c 0%,#064632 46%,#032f26 100%);color:#f4fff8}
+.top{height:76px;padding:0 clamp(12px,3vw,34px);background:linear-gradient(100deg,#032f25,#07583e 55%,#063a2d);border-bottom:1px solid #d8b64d80;box-shadow:0 5px 18px #001b1650}
+.brand{font-size:clamp(17px,2vw,22px);letter-spacing:.4px}
+.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#f5d879,#c79a2c);box-shadow:0 4px 0 #9d7620,0 8px 15px #001b1650}
+.topright{gap:10px}.userpill{background:#ffffff12;border:1px solid #ffffff28}.avatar{border:2px solid var(--gold)}
+.layout{background:transparent;grid-template-columns:220px minmax(0,1fr)}
+aside{background:linear-gradient(180deg,#064331,#032f26);border-right:1px solid #c4a44370;top:76px;height:calc(100vh - 76px)}
+.navlabel{color:#a9cbb9}.navbtn{color:#e0f3e8;border:1px solid transparent;padding:11px 12px}.navbtn:hover,.navbtn.active{background:linear-gradient(100deg,#f3d56e,#d8b448);color:#173d2d;box-shadow:0 4px 0 #94721e}
+.main{max-width:1500px;padding:25px clamp(14px,2.5vw,34px) 40px}
+.welcome{padding:4px 2px 20px;align-items:flex-end}.eyebrow{color:#b9d8c9;letter-spacing:1.8px}.h1{color:#fff;font-size:clamp(27px,4vw,39px);font-weight:900}.sub{color:#c6dfd2}
+.pill{background:#0b6749;color:#e8fff1;border:1px solid #c5a342}
+.btn{border:1px solid #ffffff20;border-radius:12px;padding:8px 13px;min-height:36px;font-size:12px;font-weight:800;box-shadow:0 3px 0 #032f25,0 6px 12px #001a1330}
+.btn.gold,.btn:not(.light):not(.ghost):not(.danger){background:linear-gradient(145deg,#f4d777,#d7ad3d);color:#153d2c}
+.btn.light{background:linear-gradient(145deg,#eafff1,#c9efd9);color:#124b36}
+.btn.ghost{background:#0a6045;color:#f1fff6;border:1px solid #a6d5bd}
+.btn.danger{background:linear-gradient(145deg,#fff0ed,#f5d7d2);color:#a33c32;box-shadow:0 3px 0 #c9a29b}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #032f25}
+.panel{background:linear-gradient(145deg,#0b6045,#06412f);border:1px solid #b99a3c;border-radius:23px;box-shadow:0 7px 0 #032c22,0 15px 28px #001a1345;color:#f4fff8}
+.panel h3,.panelhead h3{color:#fff}
+.panelhead{border-bottom:1px solid #ffffff25}
+.toolbar{gap:8px}
+.customer-card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px;margin-top:18px}
+.customer-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:17px;border:2px solid #d7b94f;border-radius:22px;background:linear-gradient(145deg,#fbfff9,#e8f6ed);box-shadow:0 6px 0 #a8872c,0 13px 24px #001a1345,inset 0 2px 0 #fff;color:#173f2e}
+.customer-card-main{align-items:center;gap:15px}
+.customer-card-avatar{flex-basis:86px;width:86px;height:86px;padding:4px;background:linear-gradient(145deg,#f6d978,#b88d25);box-shadow:0 5px 13px #173c2c40}
+.customer-card-avatar .table-avatar,.customer-card-avatar .table-avatar-fallback{width:78px;height:78px;border:3px solid #fff;object-fit:cover}
+.customer-card-info{gap:6px}
+.customer-card-info b{font-size:clamp(16px,2vw,20px);font-weight:900;color:#075137!important}
+.customer-card-info span:not(.status){font-size:13px;color:#536f60!important}
+.customer-card-info .status{font-size:11px;padding:5px 12px;border-radius:30px}
+.customer-card-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.customer-card-actions .btn{min-height:38px;padding:7px 6px;border-radius:12px;font-size:11px;white-space:normal;overflow-wrap:anywhere;box-shadow:0 4px 0 #0b5139,0 7px 12px #174b3624}
+.customer-card-actions .btn.danger{box-shadow:0 4px 0 #dfc1bd}
+.empty{background:#f1fff5;color:#315d48;border-radius:18px;padding:25px}
+.tablewrap{background:#f5fff8;border-radius:16px;color:#183f30}
+.mobilebar{background:linear-gradient(100deg,#032f25,#07563e);border-top:1px solid #d6b34a;color:#eafff1}
+.mobilebar button{color:#d6eee0}
+.mobilebar button.active{color:#f5d46b}
+.mobile-menu-panel{background:linear-gradient(155deg,#fbfff9,#e5f5eb);border:1px solid #d6b34a;box-shadow:0 9px 0 #032f25,0 20px 38px #001a1360}
+.mobile-menu-links .navbtn{color:#174b36}.mobile-menu-links .navbtn.active{color:#173d2d}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{display:none}.main{padding:19px 15px 100px}.welcome{align-items:flex-start;flex-direction:column;gap:10px}.welcome .toolbar{display:flex;flex-wrap:wrap}}
+@media(max-width:680px){
+ .top{height:64px;padding:0 10px}.brand{font-size:16px;gap:7px}.logo{width:38px;height:38px}
+ .topright{gap:5px}.avatar{width:36px;height:36px}
+ #logout{min-height:32px;padding:5px 9px;font-size:11px}
+ .main{padding:17px 12px 100px}
+ .customer-card-grid{grid-template-columns:1fr;gap:15px}
+ .customer-card{padding:13px;border-radius:18px}
+ .customer-card-avatar{flex-basis:68px;width:68px;height:68px}
+ .customer-card-avatar .table-avatar,.customer-card-avatar .table-avatar-fallback{width:60px;height:60px}
+ .customer-card-info b{font-size:16px}
+ .customer-card-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px}
+ .customer-card-actions .btn{min-height:35px;font-size:11px;padding:7px 5px}
+ .panel{border-radius:18px;padding:14px}
+ .mobilebar{gap:3px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .mobilebar button{min-width:60px;padding:5px 5px;font-size:10px}
+}
 </style></head>
 <body>
 <div id="login" class="loginwrap"><div class="loginbox"><div class="brand"><div class="logo">🍔</div><div>FOOD CART<div class="smallmuted">SMART FOOD MANAGEMENT</div></div></div><h2 style="font-family:Manrope;margin:0 0 5px">Welcome back</h2><p class="sub">Sign in to your Food Cart account</p><div id="loginNotice" class="notice">Connect your Food Cart Supabase project to activate secure sign-in.</div><form id="loginForm"><div class="field"><label>Username</label><input id="username" autocomplete="username" placeholder="Your username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password" required></div><button class="btn" style="width:100%;margin-top:8px">Sign in securely</button></form><p class="smallmuted" style="margin-top:18px">Accounts are created and managed by your Food Cart administrator.</p></div></div>
