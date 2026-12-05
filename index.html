@@ -20,15 +20,24 @@ let sb=null,session=null,profile=null,currentPage="dashboard",activeConversation
 const ADMIN_FUNCTION_NAME="admin-manage-user";
 async function adminFunction(input){
  const body=input?.body??input;
- const options=input?.body?{...input}:{body};
- if(body?.action!=="login_by_username"){
-  const {data,error}=await sb.auth.getSession();
-  if(error)throw error;
-  const token=data?.session?.access_token;
-  if(!token)throw new Error("Admin login session missing. Please sign in again.");
-  options.headers={...(options.headers||{}),Authorization:"Bearer "+token};
+ const {data,error:sessionError}=await sb.auth.getSession();
+ if(sessionError)throw sessionError;
+ const accessToken=data?.session?.access_token;
+ const headers={"Content-Type":"application/json","apikey":FC_CONFIG.supabaseAnonKey};
+ if(accessToken)headers.Authorization="Bearer "+accessToken;
+ else headers.Authorization="Bearer "+FC_CONFIG.supabaseAnonKey;
+ let response;
+ try{
+  response=await fetch(FC_CONFIG.supabaseUrl+"/functions/v1/"+ADMIN_FUNCTION_NAME,{
+   method:"POST",mode:"cors",headers,body:JSON.stringify(body)
+  });
+ }catch(networkError){
+  throw new Error("Supabase request could not connect to "+ADMIN_FUNCTION_NAME+". Check the deployed function URL and CORS. "+(networkError?.message||"Network error"));
  }
- return await sb.functions.invoke(ADMIN_FUNCTION_NAME,options);
+ const raw=await response.text();
+ let result={};try{result=raw?JSON.parse(raw):{}}catch(_){result={error:raw||"Invalid response from Edge Function"}}
+ if(!response.ok)throw new Error(result.error||result.message||("Edge Function HTTP "+response.status));
+ return {data:result,error:null};
 }
 const menus={
 admin:[["dashboard","▦","Overview"],["orders","🧾","Orders"],["customers","👥","Customers"],["staff","🧑‍🍳","Staff & Duty"],["menu","🍲","Menu & Recipes"],["inventory","📦","Inventory"],["finance","💰","Finance"],["messenger","💬","Messenger"],["reports","📊","Reports"],["settings","⚙️","Settings"]],
