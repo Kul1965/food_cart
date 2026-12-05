@@ -103,7 +103,7 @@ begin
   if p_payment_method not in ('cash','online') then
     raise exception 'Invalid payment method';
   end if;
-  if jsonb_typeof(p_items) <> 'array'
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 50 then
     raise exception 'Cart must contain between 1 and 50 items';
@@ -112,7 +112,7 @@ begin
   with requested as (
     select (item->>'id')::uuid as menu_item_id,
            (item->>'qty')::numeric as quantity
-    from jsonb_array_elements(p_items) as item
+    from jsonb_array_elements(p_items) as items(item)
   ),
   priced as (
     select mi.id, mi.name, mi.price, mi.currency, r.quantity,
@@ -146,7 +146,7 @@ begin
 
   insert into public.order_items(order_id,menu_item_id,item_name,quantity,unit_price,line_total)
   select v_order_id, mi.id, mi.name, r.quantity, mi.price, mi.price*r.quantity
-  from jsonb_array_elements(p_items) as item
+  from jsonb_array_elements(p_items) as items(item)
   cross join lateral (
     select (item->>'id')::uuid as menu_item_id,
            (item->>'qty')::numeric as quantity
