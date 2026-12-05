@@ -17,7 +17,7 @@
 const FC_CONFIG={supabaseUrl:"https://kbxpgdpqinwrkjhfafys.supabase.co",supabaseAnonKey:"sb_publishable_xmLCfzw3k3sX-EJsEREDiQ_QM-ZId5E"};
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let sb=null,session=null,profile=null,currentPage="dashboard",activeConversation=null,menuCache=[],realtimeChannel=null;
-const ADMIN_FUNCTION_NAME="admin-manage-user";
+const ADMIN_FUNCTION_NAME="admin-manage-user-";
 async function adminFunction(input){
  const body=input?.body??input;
  const {data,error:sessionError}=await sb.auth.getSession();
