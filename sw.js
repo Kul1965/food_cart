@@ -1,4 +1,4 @@
-const CACHE = "food-cart-shell-v2";
+const CACHE = "food-cart-shell-v3";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
