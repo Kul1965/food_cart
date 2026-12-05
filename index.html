@@ -384,12 +384,16 @@ async function messengerPage(){
  if(own.error)throw new Error("Messenger contacts: "+own.error.message);
  const ids=[...new Set((own.data||[]).map(x=>x.conversation_id))];let convs=[];
  if(ids.length){const q=await sb.from("conversations").select("id,title,created_at").in("id",ids).order("created_at",{ascending:false});if(q.error)throw new Error("Messenger chats: "+q.error.message);convs=q.data||[]}
- const otherRows=await sb.from("conversation_members").select("conversation_id,user_id").in("conversation_id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).neq("user_id",session.user.id);
+ const [otherRows]=await Promise.all([sb.from("conversation_members").select("conversation_id,user_id").in("conversation_id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).neq("user_id",session.user.id)]);
  if(otherRows.error)throw new Error("Messenger members: "+otherRows.error.message);
  const otherIds=[...new Set((otherRows.data||[]).map(x=>x.user_id))];let profs=[];
- if(otherIds.length){const q=await sb.from("fc_messenger_profiles").select("id,full_name,username,role,avatar_url").in("id",otherIds);if(!q.error)profs=q.data||[]}
- const byId=Object.fromEntries(profs.map(p=>[p.id,p]));const otherByConv=Object.fromEntries((otherRows.data||[]).map(x=>[x.conversation_id,x.user_id]));
- let incomingCounts={};if(ids.length){const cq=await sb.from("messages").select("conversation_id,sender_id").in("conversation_id",ids);if(!cq.error){for(const m of(cq.data||[])){if(m.sender_id!==session.user.id)incomingCounts[m.conversation_id]=(incomingCounts[m.conversation_id]||0)+1}}}
+ const byId=Object.create(null);const otherByConv=Object.fromEntries((otherRows.data||[]).map(x=>[x.conversation_id,x.user_id]));
+ const [profileResult,countResults]=await Promise.all([
+   otherIds.length?sb.from("fc_messenger_profiles").select("id,full_name,username,role,avatar_url").in("id",otherIds):Promise.resolve({data:[]}),
+   Promise.all(ids.map(id=>sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id).neq("sender_id",session.user.id)))
+ ]);
+ profs=profileResult.data||[];profs.forEach(p=>byId[p.id]=p);
+ const incomingCounts={};ids.forEach((id,i)=>incomingCounts[id]=countResults[i]?.count||0);
  const people=convs.map(c=>{const p=byId[otherByConv[c.id]]||{};return{id:c.id,name:isAdmin()?(p.full_name||p.username||c.title||"Customer"):(p.full_name||"Food Cart Admin"),role:isAdmin()?(p.role||"Customer"):(p.role||"Admin"),avatar:p.avatar_url||"",messageCount:incomingCounts[c.id]||0}});
  if(!people.some(x=>x.id===activeConversation))activeConversation=people[0]?.id||null;
  let msgs=[];if(activeConversation){const q=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(100);if(q.error)throw new Error("Messenger messages: "+q.error.message);msgs=q.data||[]}
