@@ -73,7 +73,7 @@ Deno.serve(async (req)=>{
    const email=username+"@foodcart.local";
    const {data:created,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{username}});
    if(error) throw error;
-   const {error:pe}=await admin.from("profiles").insert({id:created.user.id,username,full_name:String(body.full_name||username),phone:String(body.phone||""),role});
+   const {error:pe}=await admin.from("profiles").insert({id:created.user.id,username,full_name:String(body.full_name||username),phone:String(body.phone||""),role,avatar_url:body.avatar_url||null});
    if(pe){await admin.auth.admin.deleteUser(created.user.id);throw pe}
    const {data:conv,error:ce}=await admin.from("conversations").insert({title:String(body.full_name||username)+" • "+role}).select("id").single();
    if(ce){await admin.from("profiles").delete().eq("id",created.user.id);await admin.auth.admin.deleteUser(created.user.id);throw ce;}
