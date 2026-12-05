@@ -20,9 +20,13 @@ let sb=null,session=null,profile=null,currentPage="dashboard",activeConversation
 const ADMIN_FUNCTION_NAME="admin-manage-user-";
 async function adminFunction(input){
  const body=input?.body??input;
- const {data,error:sessionError}=await sb.auth.getSession();
- if(sessionError)throw sessionError;
- const accessToken=data?.session?.access_token;
+ let accessToken=null;
+ if(body.action!=="login_by_username"){
+  const {data:refreshData,error:refreshError}=await sb.auth.refreshSession();
+  if(refreshError||!refreshData?.session?.access_token)throw new Error("Login session expire ho gaya hai. Dobara sign in karein.");
+  session=refreshData.session;
+  accessToken=refreshData.session.access_token;
+ }
  const headers={"Content-Type":"application/json","apikey":FC_CONFIG.supabaseAnonKey};
  if(accessToken)headers.Authorization="Bearer "+accessToken;
  else headers.Authorization="Bearer "+FC_CONFIG.supabaseAnonKey;
