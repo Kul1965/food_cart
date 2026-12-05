@@ -114,6 +114,53 @@
 .fc-form-field{display:grid;gap:6px;color:#315f4b;font-size:13px;font-weight:800}
 .fc-form-field input{width:100%;min-height:48px;padding:11px 13px;border:2px solid #a9cdb8;border-radius:13px;background:#fff;color:#153d2e;font-size:15px;outline:none}
 .fc-form-field input:focus{border-color:#16845d;box-shadow:0 0 0 3px #16845d20}
+
+/* Food Cart shell refresh: slimmer controls, premium header, side dropdown */
+.top{height:72px;padding:0 clamp(12px,2.6vw,30px);background:linear-gradient(110deg,#063d30 0%,#0b5740 58%,#07392d 100%);border-bottom:1px solid #d4b34c55;box-shadow:0 5px 18px #001b1640}
+.brand{font-size:clamp(17px,2vw,21px);letter-spacing:.35px;gap:10px}
+.logo{width:42px;height:42px;border-radius:14px;box-shadow:0 3px 0 #9b7828,0 6px 12px #001b1640}
+.topright{gap:9px}
+.userpill{padding:4px 10px 4px 5px;border:1px solid #ffffff24;background:#ffffff12;gap:8px}
+.userpill #topName{font-weight:750;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userpill #topRole{font-size:10px;letter-spacing:.7px;color:#d9c16b;font-weight:800}
+.avatar{width:36px;height:36px;border:2px solid #d9b84e;box-shadow:0 2px 8px #001b1650}
+.btn{padding:8px 13px;border-radius:10px;font-size:13px;min-height:36px;box-shadow:0 2px 0 #001b1625;transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translateY(2px);box-shadow:0 0 0 transparent}
+.btn.small{padding:6px 10px;min-height:31px;font-size:11px;border-radius:9px}
+.btn.gold{background:linear-gradient(145deg,#f1d477,#d6ad3d);color:#193b2d}
+.btn.light{background:linear-gradient(145deg,#e8f8ef,#ccebd9);color:#124b37}
+.mobile-menu-toggle{display:inline-flex;align-items:center;gap:7px}
+.mobile-menu-panel{display:block;position:fixed;top:80px;right:16px;left:auto;width:min(290px,calc(100vw - 28px));z-index:1001;padding:13px;border:1px solid #d2b24d;border-radius:18px;background:linear-gradient(155deg,#fbfffc,#e7f5ec);box-shadow:0 12px 0 #063525,0 22px 45px #001b1660;max-height:min(72vh,620px);overflow-y:auto}
+.mobile-menu-panel.hidden{display:none!important}
+.mobile-menu-title{padding:5px 8px 10px;color:#6a8477;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.mobile-menu-links{display:grid;grid-template-columns:1fr;gap:5px}
+.mobile-menu-links .navbtn{margin:0;padding:10px 12px;border-radius:11px;color:#244b39;font-size:13px}
+.mobile-menu-links .navbtn.active{background:linear-gradient(110deg,#f4dc8a,#e4c45e);color:#183b2c;box-shadow:inset 0 1px #fff,0 3px 7px #153c2b22}
+.main{padding-top:24px}
+.welcome{align-items:center}
+.toolbar{gap:7px}
+.toolbar .btn{min-height:33px;padding:6px 10px;font-size:11px}
+.navbtn{border-radius:11px;padding:10px 12px}
+@media(max-width:950px){.top{height:66px}.mobile-menu-panel{top:73px}}
+@media(max-width:680px){
+ .top{height:62px;padding:0 10px;gap:8px}
+ .brand{font-size:16px;gap:7px}
+ .logo{width:38px;height:38px;border-radius:12px;font-size:20px}
+ .topright{gap:6px}
+ .mobile-menu-toggle{display:inline-flex!important;min-height:34px;padding:6px 9px;font-size:11px}
+ .userpill{padding:3px;border:0;background:transparent;gap:0}
+ .userpill #topName,.userpill #topRole{display:none}
+ .avatar{width:38px;height:38px}
+ #logout{padding:6px 10px;min-height:33px;font-size:11px}
+ .mobile-menu-panel{top:70px;right:10px;width:min(270px,calc(100vw - 20px));border-radius:16px}
+ .main{padding:16px 12px 94px}
+ .welcome{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .welcome .toolbar{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px}
+ .toolbar .pill{font-size:10px;padding:5px 8px}
+ .toolbar .btn{min-height:31px;padding:5px 8px;font-size:10px}
+ .mobilebar{gap:4px;padding:6px 5px calc(6px + env(safe-area-inset-bottom))}
+ .mobilebar button{min-width:65px;padding:5px 7px;font-size:10px}
+}
 </style></head>
 <body>
 <div id="login" class="loginwrap"><div class="loginbox"><div class="brand"><div class="logo">🍔</div><div>FOOD CART<div class="smallmuted">SMART FOOD MANAGEMENT</div></div></div><h2 style="font-family:Manrope;margin:0 0 5px">Welcome back</h2><p class="sub">Sign in to your Food Cart account</p><div id="loginNotice" class="notice">Connect your Food Cart Supabase project to activate secure sign-in.</div><form id="loginForm"><div class="field"><label>Username</label><input id="username" autocomplete="username" placeholder="Your username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password" required></div><button class="btn" style="width:100%;margin-top:8px">Sign in securely</button></form><p class="smallmuted" style="margin-top:18px">Accounts are created and managed by your Food Cart administrator.</p></div></div>
