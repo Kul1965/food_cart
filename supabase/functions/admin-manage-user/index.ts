@@ -40,8 +40,11 @@ Deno.serve(async (req)=>{
    if(password){if(password.length<5) throw new Error("Password must be at least 5 characters");const {error}=await admin.auth.admin.updateUserById(user.id,{password});if(error) throw error;}
    return Response.json({success:true},{headers:cors});
   }
-  const {data:actor}=await admin.from("profiles").select("role,is_active").eq("id",user.id).single();
-  if(actor?.role!=="admin"||!actor.is_active) return new Response(JSON.stringify({error:"Admin permission required"}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
+  const {data:actor,error:actorError}=await admin.from("profiles").select("id,role,is_active").eq("id",user.id).maybeSingle();
+  if(actorError) throw new Error("Admin profile lookup failed: "+actorError.message);
+  if(!actor) return new Response(JSON.stringify({error:"No FOOD_CART profile found for the signed-in account. Auth user ID: "+user.id}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
+  if(String(actor.role||"").toLowerCase()!=="admin") return new Response(JSON.stringify({error:"This account profile role is '"+String(actor.role)+"', not 'admin'. Sign in with the FOOD_CART admin account."}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
+  if(actor.is_active===false) return new Response(JSON.stringify({error:"This admin account is inactive. Enable is_active for this profile."}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
   if(action==="ensure_messenger"){
    const {data:members,error:me}=await admin.from("conversation_members").select("conversation_id,user_id");
    if(me) throw me;
