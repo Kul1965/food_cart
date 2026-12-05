@@ -51,7 +51,14 @@ function inventoryTable(d){return '<div class="tablewrap"><table><thead><tr><th>
 async function financePage(){const o=await rows("orders",q=>q.order("created_at",{ascending:false}).limit(500));const paid=o.filter(x=>x.payment_status==="paid"),sales=paid.reduce((a,x)=>a+Number(x.total||0),0);return '<div class="cards">'+stat("Paid sales",sales.toFixed(2),"💰")+stat("Paid orders",paid.length,"✓")+stat("Unpaid",o.filter(x=>x.payment_status!=="paid").length,"⏳")+stat("Currency","NPR","💱","Project setting")+'</div>'+panel("Payment register",orderTable(o,true))+'<div class="notice">Profit is only accurate after purchase costs, staff payments and operating expenses are entered. Payment status must be verified by the payment gateway or an authorized cash receiver.</div>'}
 function cartPage(){const cart=JSON.parse(localStorage.getItem("fc_cart")||"[]");return panel("Your cart",cart.length?cart.map(x=>'<div class="toolbar" style="justify-content:space-between;padding:9px;border-bottom:1px solid var(--line)"><span>'+esc(x.name)+' × '+x.qty+'</span><b>NPR '+(x.price*x.qty).toFixed(2)+'</b><button class="btn danger small" data-removecart="'+x.id+'">Remove</button></div>').join("")+'<div class="field"><label>Delivery method</label><select id="deliveryMethod"><option value="delivery">Porter delivery</option><option value="pickup">Customer pickup</option></select></div><div class="field"><label>Payment</label><select id="payMethod"><option value="cash">Cash</option><option value="online">Online</option></select></div><div class="field"><label>Delivery address (required for delivery)</label><textarea id="orderAddress" placeholder="Enter address and delivery instructions"></textarea></div><div class="field"><label>Map location URL (optional)</label><input id="orderLocation" placeholder="Paste map pin link"></div><button class="btn" data-action="place-order">Submit order for Admin approval</button>':empty("Your cart is empty. Browse the food menu."))}
 async function messengerPage(){
- if(isAdmin()){const ensured=await sb.functions.invoke("admin-manage-user",{body:{action:"ensure_messenger"}});if(ensured.error)throw new Error("Messenger setup: "+ensured.error.message)}
+ if(isAdmin()){
+  const {data:authData,error:authError}=await sb.auth.getSession();
+  const authSession=authData?.session;
+  if(authError||!authSession?.access_token)throw new Error("Messenger setup: Admin login session missing. Please sign out and sign in again.");
+  session=authSession;
+  const ensured=await sb.functions.invoke("admin-manage-user",{headers:{Authorization:"Bearer "+authSession.access_token},body:{action:"ensure_messenger"}});
+  if(ensured.error)throw new Error("Messenger setup: "+ensured.error.message);
+ }
  const {data:members,error:memberError}=await sb.from("conversation_members").select("conversation_id,user_id");
  if(memberError)throw new Error("Messenger members: "+memberError.message);
  const grouped={};(members||[]).forEach(m=>(grouped[m.conversation_id]??=[]).push(m.user_id));
