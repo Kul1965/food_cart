@@ -42,6 +42,27 @@ Deno.serve(async (req)=>{
   }
   const {data:actor}=await admin.from("profiles").select("role,is_active").eq("id",user.id).single();
   if(actor?.role!=="admin"||!actor.is_active) return new Response(JSON.stringify({error:"Admin permission required"}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
+  if(action==="ensure_messenger"){
+   const {data:members,error:me}=await admin.from("conversation_members").select("conversation_id,user_id");
+   if(me) throw me;
+   const existing={};(members||[]).forEach(m=>(existing[m.user_id]??=[]).push(m.conversation_id));
+   const {data:people,error:pe}=await admin.from("profiles").select("id,full_name,username,role").in("role",["customer","cook","porter","store_keeper"]);
+   if(pe) throw pe;
+   let created=0;
+   for(const person of people||[]){
+    if((existing[person.id]||[]).length) continue;
+    const title=(person.full_name||person.username||"Member")+" • "+person.role;
+    const {data:conv,error:ce}=await admin.from("conversations").insert({title}).select("id").single();
+    if(ce) throw ce;
+    const {error:cm}=await admin.from("conversation_members").insert([{conversation_id:conv.id,user_id:user.id},{conversation_id:conv.id,user_id:person.id}]);
+    if(cm){await admin.from("conversations").delete().eq("id",conv.id);throw cm;}
+    const welcome=person.role==="customer" ? "Namaste! Food Cart mein aapka swagat hai. 🍽️ Order ya menu ki madad ke liye yahin Admin ko message karein." : "Namaste! Food Cart team mein aapka swagat hai. 🙏 Duty ya kaam ki madad ke liye yahin Admin se baat karein.";
+    const {error:wm}=await admin.from("messages").insert({conversation_id:conv.id,sender_id:user.id,body:welcome});
+    if(wm){await admin.from("conversations").delete().eq("id",conv.id);throw wm;}
+    created++;
+   }
+   return Response.json({success:true,created},{headers:cors});
+  }
   if(action==="create"){
    const username=String(body.username||"").toLowerCase().trim();
    const password=String(body.password||"");
@@ -54,7 +75,14 @@ Deno.serve(async (req)=>{
    if(error) throw error;
    const {error:pe}=await admin.from("profiles").insert({id:created.user.id,username,full_name:String(body.full_name||username),phone:String(body.phone||""),role});
    if(pe){await admin.auth.admin.deleteUser(created.user.id);throw pe}
-   return Response.json({success:true,user_id:created.user.id,username},{headers:cors});
+   const {data:conv,error:ce}=await admin.from("conversations").insert({title:String(body.full_name||username)+" • "+role}).select("id").single();
+   if(ce){await admin.from("profiles").delete().eq("id",created.user.id);await admin.auth.admin.deleteUser(created.user.id);throw ce;}
+   const {error:cm}=await admin.from("conversation_members").insert([{conversation_id:conv.id,user_id:user.id},{conversation_id:conv.id,user_id:created.user.id}]);
+   if(cm){await admin.from("conversations").delete().eq("id",conv.id);await admin.from("profiles").delete().eq("id",created.user.id);await admin.auth.admin.deleteUser(created.user.id);throw cm;}
+   const welcome=role==="customer" ? "Namaste! Food Cart mein aapka swagat hai. 🍽️ Order ya menu ki madad ke liye yahin Admin ko message karein." : "Namaste! Food Cart team mein aapka swagat hai. 🙏 Duty ya kaam ki madad ke liye yahin Admin se baat karein.";
+   const {error:wm}=await admin.from("messages").insert({conversation_id:conv.id,sender_id:user.id,body:welcome});
+   if(wm){await admin.from("conversations").delete().eq("id",conv.id);await admin.from("profiles").delete().eq("id",created.user.id);await admin.auth.admin.deleteUser(created.user.id);throw wm;}
+   return Response.json({success:true,user_id:created.user.id,username,messenger_created:true},{headers:cors});
   }
   if(action==="update_password"){
    const password=String(body.password||""); if(password.length<5) throw new Error("Password must be at least 5 characters");
