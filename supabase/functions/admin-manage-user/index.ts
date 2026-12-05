@@ -37,7 +37,7 @@ Deno.serve(async (req)=>{
    const username=String(body.username||"").toLowerCase().trim(), password=String(body.password||"");
    if(!/^[a-z0-9._-]{3,32}$/.test(username)) throw new Error("Username must be 3–32 letters, numbers, dots, _ or -");
    const {error:pe}=await admin.from("profiles").update({username}).eq("id",user.id); if(pe) throw pe;
-   if(password){if(password.length<10) throw new Error("Password must be at least 10 characters");const {error}=await admin.auth.admin.updateUserById(user.id,{password});if(error) throw error;}
+   if(password){if(password.length<5) throw new Error("Password must be at least 5 characters");const {error}=await admin.auth.admin.updateUserById(user.id,{password});if(error) throw error;}
    return Response.json({success:true},{headers:cors});
   }
   const {data:actor}=await admin.from("profiles").select("role,is_active").eq("id",user.id).single();
@@ -47,7 +47,7 @@ Deno.serve(async (req)=>{
    const password=String(body.password||"");
    const role=String(body.role||"customer");
    if(!/^[a-z0-9._-]{3,32}$/.test(username)) throw new Error("Username must be 3–32 letters, numbers, dots, _ or -");
-   if(password.length<10) throw new Error("Password must be at least 10 characters");
+   if(password.length<5) throw new Error("Password must be at least 5 characters");
    if(!["customer","cook","porter","store_keeper"].includes(role)) throw new Error("Invalid role");
    const email=username+"@foodcart.local";
    const {data:created,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{username}});
@@ -57,7 +57,7 @@ Deno.serve(async (req)=>{
    return Response.json({success:true,user_id:created.user.id,username},{headers:cors});
   }
   if(action==="update_password"){
-   const password=String(body.password||""); if(password.length<10) throw new Error("Password must be at least 10 characters");
+   const password=String(body.password||""); if(password.length<5) throw new Error("Password must be at least 5 characters");
    const {error}=await admin.auth.admin.updateUserById(body.user_id,{password}); if(error) throw error;
    return Response.json({success:true},{headers:cors});
   }
