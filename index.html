@@ -73,6 +73,31 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 .recovery-card button{width:100%;padding:14px;border:1px solid var(--gold);border-radius:13px;background:linear-gradient(180deg,#f5d34f,#b8891c);color:#171000;font-weight:900}
 .recovery-error{min-height:20px;color:#ff777e;font-size:13px;margin:10px 0}
 
+
+.member-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 18px}
+.member-card{min-width:0;padding:11px;border:1px solid #88712a;border-radius:15px;background:linear-gradient(145deg,#14140d,#070907);box-shadow:0 3px 0 #30240a,0 0 10px #d2a92114}
+.member-card.inactive{opacity:.62;border-color:#7d3438}
+.member-head{display:flex;align-items:center;gap:8px;min-width:0}
+.member-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #b18c21;border-radius:50%;background:#171204;font-size:18px}
+.member-name{min-width:0;font-size:13px;font-weight:900;line-height:1.25;overflow-wrap:anywhere;color:#fff}
+.member-role{font-size:10px;color:#e6cc68;margin-top:3px}
+.member-user{font-size:11px;color:#bbb;margin:8px 0}
+.member-status{font-size:10px;color:#23e968;font-weight:800}
+.member-card.inactive .member-status{color:#ff777e}
+.member-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px}
+.member-actions button,.member-detail button{min-width:0;padding:7px 5px;border:1px solid #806a25;border-radius:8px;background:#11130c;color:#f6dc75;font-size:10px;font-weight:850}
+.member-actions button[data-action="view"]{border-color:#16a84a;color:#7bffa4}
+.member-actions button[data-action="delete"]{border-color:#9d343a;color:#ff858b}
+.member-loading{grid-column:1/-1;padding:15px;border:1px dashed #766126;border-radius:12px;color:#cfcfcf;font-size:12px}
+.member-detail{margin:10px 0 18px;padding:13px;border:1px solid #18c653;border-radius:15px;background:linear-gradient(145deg,#0b1c10,#080908);box-shadow:0 3px 0 #075321,0 0 14px #16e65a22}
+.member-detail h3{margin:0 0 10px;color:#ffe477;font-size:16px}
+.member-detail p{margin:6px 0;color:#eee;font-size:12px}
+.member-edit-form{display:grid;gap:8px;margin-top:10px}
+.member-edit-form label{font-size:11px;color:#d9c778}
+.member-edit-form input,.member-edit-form select{width:100%;padding:9px;border:1px solid #776329;border-radius:8px;background:#050505;color:#fff;font-size:13px}
+.member-detail-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.member-detail-actions button{font-size:11px;padding:8px 11px}
+@media(max-width:370px){.member-grid{grid-template-columns:1fr}.member-card{padding:12px}.member-actions button{font-size:11px}}
 </style>
 </head>
 <body>
@@ -106,6 +131,10 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
   <article class="metric" data-panel="menu"><div class="metric-top"><div class="metric-label">Menu & Recipe Maker</div><div class="metric-icon">🍛</div></div><div class="hint">Photo, ingredients aur pricing</div></article>
   <article class="metric" data-panel="inventory"><div class="metric-top"><div class="metric-label">Inventory Store</div><div class="metric-icon">📦</div></div><div class="hint">Stock in, out aur returns</div></article>
  </section>
+
+ <div class="section-title" id="membersHeading">Community Members <small>Store Keeper & Customers</small></div>
+ <section class="member-grid" id="memberCards" aria-live="polite"><div class="member-loading">Members load ho rahe hain…</div></section>
+ <div class="member-detail" id="memberDetail" hidden></div>
  <div class="notice" id="dashboardNotice">🔐 Secure Admin session active. Summary mein sirf connected records dikhaye jayenge; jinka module abhi nahi bana unke numbers blank rahenge.</div>
 </main>
 </div>
@@ -131,7 +160,55 @@ updateClock();setInterval(updateClock,1000);
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
 function showLogin(message=""){ $("#recoveryScreen").style.display="none";$("#appShell").style.display="none";$("#loginScreen").style.display="grid";$("#loginError").textContent=message; }
 function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display="none";$("#loginScreen").style.display="none";$("#recoveryScreen").style.display="grid";$("#recoveryError").textContent=message;}
-function showApp(profile){$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";if(profile.role!=="admin"){$(".heading").textContent=(profile.role||"User").replace("_"," ")+" Dashboard";$("#dashboardNotice").textContent="Aapka login sahi hai. Is role ka alag dashboard agle module mein banega.";document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");}else{loadAdminSummary();}}
+function showApp(profile){$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";if(profile.role!=="admin"){$(".heading").textContent=(profile.role||"User").replace("_"," ")+" Dashboard";$("#dashboardNotice").textContent="Aapka login sahi hai. Is role ka alag dashboard agle module mein banega.";document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");}else{loadAdminSummary();loadMembers();}}
+let memberCache=[];
+const roleNames={customer:"Customer",store_keeper:"Store Keeper",cook:"Cook",porter:"Porter",admin:"Admin"};
+function renderMemberCards(){
+ const root=$("#memberCards");if(!root)return;
+ if(!memberCache.length){root.innerHTML='<div class="member-loading">Abhi koi member record nahi mila.</div>';return;}
+ root.innerHTML=memberCache.map(m=>{const inactive=!m.is_active;const icon=m.role==="store_keeper"?"📦":"👤";return `<article class="member-card ${inactive?"inactive":""}" data-member-id="${m.id}">
+ <div class="member-head"><div class="member-avatar">${icon}</div><div style="min-width:0"><div class="member-name">${escapeMember(m.full_name||"Name not set")}</div><div class="member-role">${roleNames[m.role]||m.role}</div></div></div>
+ <div class="member-user">Username: <b>${escapeMember(m.username||"—")}</b></div>
+ <div class="member-status">${inactive?"● INACTIVE":"● ACTIVE"}</div>
+ <div class="member-actions"><button data-action="view">View</button><button data-action="statement">Full Statement</button><button data-action="edit">Edit</button><button data-action="delete">${inactive?"Activate":"Delete"}</button></div>
+ </article>`;}).join("");
+}
+function escapeMember(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadMembers(){
+ const root=$("#memberCards");if(!root)return;
+ root.innerHTML='<div class="member-loading">Members load ho rahe hain…</div>';
+ const {data,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url,created_at").in("role",["customer","store_keeper"]).order("full_name");
+ if(error){root.innerHTML='<div class="member-loading">Members load nahi hue: '+escapeMember(error.message)+'</div>';return;}
+ memberCache=data||[];renderMemberCards();
+}
+function showMemberDetail(m,editing=false){
+ const box=$("#memberDetail");box.hidden=false;
+ box.innerHTML=editing?`<h3>✏️ Edit Member</h3><form class="member-edit-form" id="memberEditForm"><label>Full Name<input name="full_name" required value="${escapeMember(m.full_name||"")}"></label><label>Username<input name="username" required value="${escapeMember(m.username||"")}"></label><label>Role<select name="role"><option value="customer" ${m.role==="customer"?"selected":""}>Customer</option><option value="store_keeper" ${m.role==="store_keeper"?"selected":""}>Store Keeper</option></select></label><div class="member-detail-actions"><button type="submit">Save Changes</button><button type="button" data-close-detail>Cancel</button></div></form>`:`<h3>📋 ${escapeMember(m.full_name||"Member")} — ${m.role==="store_keeper"?"Store Keeper":"Customer"}</h3><p><b>Username:</b> ${escapeMember(m.username||"—")}</p><p><b>Role:</b> ${roleNames[m.role]||m.role}</p><p><b>Account:</b> ${m.is_active?"Active":"Inactive"}</p><p><b>Profile ID:</b> ${escapeMember(m.id)}</p><p><b>Joined:</b> ${m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—"}</p><div class="member-detail-actions"><button data-action="edit" data-id="${m.id}">Edit</button><button data-close-detail>Close</button></div>`;
+ box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("#memberCards").addEventListener("click",async e=>{
+ const btn=e.target.closest("button[data-action]");if(!btn)return;
+ const card=btn.closest("[data-member-id]"),m=memberCache.find(x=>x.id===(card?.dataset.memberId||btn.dataset.id));if(!m)return;
+ if(btn.dataset.action==="view"||btn.dataset.action==="statement"){showMemberDetail(m);return;}
+ if(btn.dataset.action==="edit"){showMemberDetail(m,true);return;}
+ if(btn.dataset.action==="delete"){
+  const activate=!m.is_active;
+  if(!activate&&!confirm("Is member ko deactivate karna hai? Account login band hoga; record safe rahega."))return;
+  const {error}=await sb.from("profiles").update({is_active:activate}).eq("id",m.id);
+  if(error){toast("Update nahi hua: "+error.message);return;}
+  toast(activate?"Member activate ho gaya":"Member deactivate ho gaya");await loadMembers();
+ }
+});
+$("#memberDetail").addEventListener("click",e=>{if(e.target.closest("[data-close-detail]")){$("#memberDetail").hidden=true;return;}const edit=e.target.closest('[data-action="edit"]');if(edit){const m=memberCache.find(x=>x.id===edit.dataset.id);if(m)showMemberDetail(m,true);}});
+$("#memberDetail").addEventListener("submit",async e=>{
+ if(e.target.id!=="memberEditForm")return;e.preventDefault();
+ const m=memberCache.find(x=>x.id===$("#memberDetail").dataset.editId)||memberCache.find(x=>x.id===$("#memberDetail").querySelector('[data-action="edit"]')?.dataset.id);
+ const form=new FormData(e.target);const target=m||memberCache.find(x=>x.id===window.fcEditingMemberId);if(!target){toast("Member select nahi hua");return;}
+ const patch={full_name:String(form.get("full_name")).trim(),username:String(form.get("username")).trim().toLowerCase(),role:String(form.get("role"))};
+ const {error}=await sb.from("profiles").update(patch).eq("id",target.id);
+ if(error){toast("Save nahi hua: "+error.message);return;}
+ toast("Member details save ho gaye");$("#memberDetail").hidden=true;await loadMembers();
+});
 async function loadAdminSummary(){
  const {data:ps,error}=await sb.from("profiles").select("role,is_active");
  if(error){toast("Dashboard data load nahi hua: "+error.message);return;}
