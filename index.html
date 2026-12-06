@@ -280,6 +280,20 @@ main > [hidden]{display:none!important}
   <section id="memberEditPage" hidden></section>
   <section id="memberStatementPage" hidden></section>
  </section>
+ <section id="recipeSettingsModule" hidden>
+  <div class="eyebrow">FOOD CART · RECIPE CONTROL</div><h1 class="heading">⚙️ Recipe Settings</h1><p class="sub">Nayi recipes ke liye default values yahan set karein. Purani recipes par asar nahi padega.</p>
+  <button class="member-back" type="button" id="recipeSettingsBack">← Dashboard</button>
+  <section class="settings-panel"><h2>🍲 New Recipe Defaults</h2><p class="settings-help">Ye values Add New Recipe kholne par apne-aap bharengi. Recipe save karte waqt aap badal bhi sakte hain.</p>
+   <form id="recipeSettingsForm" class="member-edit-form">
+    <label>Default Servings<input id="rsDefaultServings" type="number" min="1" max="100" value="1" required></label>
+    <label>Default Preparation Time<input id="rsDefaultPrep" maxlength="60" placeholder="15–20 minutes"></label>
+    <label>Default Chef Recommendation<input id="rsDefaultChef" maxlength="160" placeholder="Fresh, ghar jaisa swaad…"></label>
+    <label class="recipe-publish"><input id="rsDefaultPublish" type="checkbox"> New recipes ko default mein Customer Menu par Publish karein</label>
+    <button class="settings-save" id="saveRecipeSettings" type="submit">💾 Save Recipe Settings</button>
+   </form><div id="recipeSettingsStatus" class="settings-help" aria-live="polite">Settings load ho rahi hain…</div>
+  </section>
+  <section class="settings-panel"><h2>ℹ️ Recipe System</h2><p class="settings-help">Ingredient costing Ration Store ke purchase rate se calculate hoti hai. Recipe ka stock deduction abhi Order Management mein order complete karne par hota hai. Is screen ke defaults sirf nayi recipe form par lagu honge.</p></section>
+ </section>
  <section id="settingsModule" hidden>
   <div class="eyebrow">FOOD CART ACCOUNT</div><h1 class="heading">My Account & Settings</h1><p class="sub">Apni profile aur login details manage karein</p>
   <button class="member-back" type="button" id="settingsBackBtn">← Dashboard</button>
@@ -423,6 +437,34 @@ $("#memberModule").addEventListener("submit",async e=>{
  toast("Member profile save ho gaya");await loadMembers();const updated=memberCache.find(x=>x.id===m.id);if(updated)showMemberPage("view",updated);
 });
 
+async function loadRecipeSettings(){
+ const status=$("#recipeSettingsStatus");
+ if(status)status.textContent="Settings load ho rahi hain…";
+ const {data,error}=await sb.from("recipe_settings").select("default_servings,default_prep_time,default_chef_recommendation,default_publish").eq("id",1).maybeSingle();
+ if(error){if(status)status.textContent="Settings load nahi hui: "+error.message;toast("Recipe settings load error");return;}
+ if(data)recipeSettingsDefaults=data;
+ $("#rsDefaultServings").value=recipeSettingsDefaults.default_servings||1;
+ $("#rsDefaultPrep").value=recipeSettingsDefaults.default_prep_time||"";
+ $("#rsDefaultChef").value=recipeSettingsDefaults.default_chef_recommendation||"";
+ $("#rsDefaultPublish").checked=!!recipeSettingsDefaults.default_publish;
+ if(status)status.textContent="✓ Supabase se settings load ho gayi.";
+}
+$("#recipeSettingsForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const btn=$("#saveRecipeSettings"),status=$("#recipeSettingsStatus");
+ const servings=Number($("#rsDefaultServings").value);
+ if(!Number.isInteger(servings)||servings<1||servings>100){toast("Default servings 1 se 100 ke beech rakhein");return;}
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){toast("Session expire ho gaya. Dobara login karein.");return;}
+ const payload={id:1,default_servings:servings,default_prep_time:$("#rsDefaultPrep").value.trim(),default_chef_recommendation:$("#rsDefaultChef").value.trim(),default_publish:$("#rsDefaultPublish").checked,updated_by:session.user.id,updated_at:new Date().toISOString()};
+ btn.disabled=true;btn.textContent="Saving…";status.textContent="Supabase mein save ho raha hai…";
+ const {error}=await sb.from("recipe_settings").upsert(payload,{onConflict:"id"});
+ btn.disabled=false;btn.textContent="💾 Save Recipe Settings";
+ if(error){status.textContent="Save nahi hua: "+error.message;toast("Recipe settings save nahi hui");return;}
+ recipeSettingsDefaults={...payload};status.textContent="✓ Recipe settings Supabase mein save ho gayi.";
+ toast("Recipe Settings save ho gayi");
+});
+$("#recipeSettingsBack").onclick=()=>navigate("dashboard");
 async function openSettings(){
  const {data:{session}}=await sb.auth.getSession();if(!session)return;
  const {data:ownProfile}=await sb.from("profiles").select("full_name,username,role").eq("id",session.user.id).maybeSingle();if(ownProfile)$("#myAccountInfo").textContent="Name: "+(ownProfile.full_name||"—")+" | Username: "+(ownProfile.username||"—")+" | Role: "+(roleNames[ownProfile.role]||ownProfile.role);
@@ -473,7 +515,8 @@ document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dro
 $("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMessenger").onclick=()=>toast("Messenger module agle step mein connect karenge");
 
 let rationCache=[],recipeCache=[],customerCart=[];
-function setSectionPage(id){["dashboardModule","rationModule","recipeModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
+let recipeSettingsDefaults={default_servings:1,default_prep_time:"15–20 minutes",default_chef_recommendation:"Fresh, ghar jaisa swaad…",default_publish:false};
+function setSectionPage(id){["dashboardModule","rationModule","recipeModule","recipeSettingsModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
 async function loadRation(){
  const root=$("#rationItemsList");if(!root)return;root.innerHTML='<div class="member-loading">Ration stock loading…</div>';
  const {data,error}=await sb.from("ration_items").select("*").order("category").order("name");
@@ -521,7 +564,7 @@ $("#recipeIngredientRows").addEventListener("click",e=>{if(e.target.closest(".re
 $("#recipeServings").addEventListener("input",calcRecipeCost);$("#recipePrice").addEventListener("input",calcRecipeCost);
 $("#openRecipeForm").onclick=()=>{resetRecipeForm();$("#recipeFormModal").hidden=false;};
 document.querySelectorAll("[data-close-recipe-form]").forEach(b=>b.addEventListener("click",()=>{$("#recipeFormModal").hidden=true;}));
-function resetRecipeForm(){$("#recipeForm").reset();$("#recipeId").value="";$("#recipeFormTitle").textContent="➕ Add New Recipe";$("#recipeIngredientRows").innerHTML="";addRecipeRow();calcRecipeCost();}
+function resetRecipeForm(){$("#recipeForm").reset();$("#recipeId").value="";$("#recipeFormTitle").textContent="➕ Add New Recipe";$("#recipeServings").value=recipeSettingsDefaults.default_servings||1;$("#recipePrep").value=recipeSettingsDefaults.default_prep_time||"";$("#recipeChef").value=recipeSettingsDefaults.default_chef_recommendation||"";$("#recipePublished").checked=!!recipeSettingsDefaults.default_publish;$("#recipeIngredientRows").innerHTML="";addRecipeRow();calcRecipeCost();}
 function showRecipeDetail(r){$("#recipeStudioContent").hidden=true;const root=$("#recipeDetailPage");root.hidden=false;root.innerHTML='<button class="member-back" id="recipeDetailBack">← Recipes</button><div class="member-profile-hero"><div class="member-profile-photo">'+(r.photo_url?'<img src="'+escapeMember(r.photo_url)+'" alt="">':'🍲')+'</div><div class="member-profile-title"><h2>'+escapeMember(r.name)+'</h2><p>Rs '+Number(r.selling_price).toFixed(2)+' · '+(r.is_published?'Published':'Draft')+'</p><p>'+escapeMember(r.prep_time||'')+'</p></div></div><div class="member-statement-note">'+escapeMember(r.description||'No dish details')+'</div><p>'+escapeMember(r.chef_recommendation||'')+'</p><button class="settings-save" id="recipeDetailEdit">Edit Recipe</button>';$("#recipeDetailBack").onclick=()=>{root.hidden=true;$("#recipeStudioContent").hidden=false;};$("#recipeDetailEdit").onclick=()=>{root.hidden=true;$("#recipeStudioContent").hidden=false;$("#adminRecipeList").querySelector('[data-recipe-edit="'+r.id+'"]')?.click();};}
 async function loadAdminFoodOrders(){const root=$("#adminFoodOrders");if(!root)return;const {data,error}=await sb.from("food_orders").select("id,status,total_amount,created_at,food_order_items(recipe_name,qty,line_total)").order("created_at",{ascending:false}).limit(40);if(error){root.textContent="Orders load error: "+error.message;return;}root.innerHTML=(data||[]).map(o=>'<div class="customer-order-row"><b>Order '+o.id.slice(0,8)+'</b> · '+escapeMember(o.status)+' · Rs '+Number(o.total_amount).toFixed(2)+'<br>'+o.food_order_items.map(i=>escapeMember(i.recipe_name)+' × '+i.qty).join(", ")+(o.status!=="completed"&&o.status!=="cancelled"?' <button data-complete-order="'+o.id+'">Mark Completed & Deduct Stock</button>':"")+'</div>').join("")||'<small>No customer orders yet.</small>';}
 $("#adminFoodOrders").addEventListener("click",async e=>{const b=e.target.closest("[data-complete-order]");if(!b||!confirm("Order complete mark karke recipe ingredients ration stock se deduct karein?"))return;const {error}=await sb.rpc("fc_complete_food_order",{p_order_id:b.dataset.completeOrder});if(error){toast("Stock deduct nahi hua: "+error.message);return;}toast("Order completed · Ration stock updated");await loadAdminFoodOrders();await loadRation();});
@@ -554,10 +597,11 @@ function navigate(tab){
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
  if(tab==="ration"){setSectionPage("rationModule");loadRation();return;}
  if(tab==="orders"){setSectionPage("ordersModule");loadAdminFoodOrders();return;}
- if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes()]).then(resetRecipeForm);return;}
+ if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes(),loadRecipeSettings()]).then(resetRecipeForm);return;}
+ if(tab==="recipe-settings"){setSectionPage("recipeSettingsModule");loadRecipeSettings();return;}
  if(tab==="customer-menu"){setSectionPage("customerMenuPage");loadCustomerMenu();return;}
  const memberView=tab==="customers",settingsView=tab==="settings";
- $("#memberModule").hidden=!memberView;$("#settingsModule").hidden=!settingsView;$("#rationModule").hidden=true;$("#recipeModule").hidden=true;$("#ordersModule").hidden=true;$("#customerMenuPage").hidden=true;
+ $("#memberModule").hidden=!memberView;$("#settingsModule").hidden=!settingsView;$("#recipeSettingsModule").hidden=true;$("#rationModule").hidden=true;$("#recipeModule").hidden=true;$("#ordersModule").hidden=true;$("#customerMenuPage").hidden=true;
  document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#customerHome)").forEach(el=>el.hidden=memberView||settingsView||window.fcCurrentProfile?.role==="customer");
  if(memberView){loadMembers();$("#memberModule").scrollTop=0;}
  else if(settingsView){openSettings();$("#settingsModule").scrollTop=0;}
