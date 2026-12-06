@@ -169,6 +169,9 @@ body.mint-theme .bottom{border-top:1px solid #45e5ad!important}
 body.mint-theme .metric .value,body.mint-theme .metric-label{color:#eafff5}
 body.mint-theme .theme-switch{background:linear-gradient(145deg,#f4fff9,#8fffd0)!important;color:#03412f!important;box-shadow:0 4px 0 #03412f,0 7px 14px #0008!important}
 @media(min-width:900px){.timegrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.member-contact-lines{display:grid;gap:3px;margin:6px 0 5px;padding:6px 7px;border-radius:8px;background:#10170f;border:1px solid #38462c;min-width:0}.member-contact-line{display:flex;align-items:flex-start;gap:5px;font-size:10px;line-height:1.35;color:#c9d8cb;min-width:0}.member-contact-line span:first-child{flex:0 0 12px;color:#8fffd0;font-weight:900}.member-contact-line span:last-child{min-width:0;overflow-wrap:anywhere}.member-contact-empty{font-size:9px;color:#929b91;font-style:italic}
+body.mint-theme .member-contact-lines{background:linear-gradient(145deg,#07372d,#05251e);border-color:#238d6b;box-shadow:inset 2px 2px 5px #001a1422}
 </style>
 </head>
 <body>
@@ -283,7 +286,8 @@ function renderMemberCards(){
  const root=$("#memberCards");if(!root)return;
  if(!memberCache.length){root.innerHTML='<div class="member-loading">Abhi koi member record nahi mila.</div>';return;}
  root.innerHTML=memberCache.map(m=>{const inactive=!m.is_active;const icon=memberPhoto(m);return `<article class="member-card ${inactive?"inactive":""}" data-member-id="${m.id}">
- <div class="member-head"><div class="member-avatar">${icon}</div><div style="min-width:0"><div class="member-name">${escapeMember(m.full_name||"Name not set")}</div><div class="member-role">${roleNames[m.role]||m.role}</div></div></div>
+ <div class="member-head"><div class="member-avatar">${icon}</div><div style="min-width:0;flex:1"><div class="member-name">${escapeMember(m.full_name||"Name not set")}</div><div class="member-role">${roleNames[m.role]||m.role}</div></div></div>
+ <div class="member-contact-lines">${m.contact_number?`<div class="member-contact-line"><span>☎</span><span>${escapeMember(m.contact_number)}</span></div>`:""}${m.address?`<div class="member-contact-line"><span>⌖</span><span>${escapeMember(m.address)}</span></div>`:""}${!m.contact_number&&!m.address?`<div class="member-contact-empty">Contact aur address add nahi hai</div>`:""}</div>
  <div class="member-user">Username: <b>${escapeMember(m.username||"—")}</b></div>
  <div class="member-status">${inactive?"● INACTIVE":"● ACTIVE"}</div>
  <div class="member-actions"><button data-action="view">View</button><button data-action="statement">Statement</button><button data-action="edit">Edit</button><button data-action="delete">${inactive?"Activate":"Deactivate"}</button></div>
