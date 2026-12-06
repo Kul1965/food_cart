@@ -293,7 +293,29 @@ updateClock();setInterval(updateClock,1000);
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
 function showLogin(message=""){ $("#recoveryScreen").style.display="none";$("#appShell").style.display="none";$("#loginScreen").style.display="grid";$("#loginError").textContent=message; }
 function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display="none";$("#loginScreen").style.display="none";$("#recoveryScreen").style.display="grid";$("#recoveryError").textContent=message;}
-function showApp(profile){window.fcCurrentProfile=profile;$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";$("#adminNameInput").value=profile.full_name||"";$("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer";$("#customerHome").hidden=!isCustomer;document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#customerHome)").forEach(x=>x.hidden=!isAdmin);if(!isAdmin){document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");document.querySelectorAll('[data-tab="settings"]').forEach(x=>x.hidden=false);$("#myAccountInfo").textContent="Username: "+(profile.username||"—")+" | Name: "+(profile.full_name||"—")+" | Role: "+(roleNames[profile.role]||profile.role);$("#settingsModule").querySelectorAll("#adminProfileForm,#memberPasswordForm,#settingsDeleteMember").forEach(x=>x.closest(".settings-panel")?.setAttribute("hidden",""));}else{$("#settingsModule").querySelectorAll(".settings-panel").forEach(x=>x.removeAttribute("hidden"));loadAdminSummary();loadMembers();}if(isCustomer){document.querySelectorAll(".nav button").forEach(b=>{b.hidden=!["dashboard","settings"].includes(b.dataset.tab);});loadCustomerMenu();}}else{loadCustomerMenu();}
+function showApp(profile){
+ window.fcCurrentProfile=profile;$("#loginScreen").style.display="none";$("#appShell").style.display="block";
+ $("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";
+ $("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";
+ $("#cloudBtn").textContent="● Cloud Connected";$("#adminNameInput").value=profile.full_name||"";
+ $("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";
+ const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer";
+ $("#customerHome").hidden=!isCustomer;
+ document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#customerHome)").forEach(x=>x.hidden=!isAdmin);
+ if(!isAdmin){
+  document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");
+  document.querySelectorAll('[data-tab="settings"]').forEach(x=>x.hidden=false);
+  $("#myAccountInfo").textContent="Username: "+(profile.username||"—")+" | Name: "+(profile.full_name||"—")+" | Role: "+(roleNames[profile.role]||profile.role);
+  $("#settingsModule").querySelectorAll("#adminProfileForm,#memberPasswordForm,#settingsDeleteMember").forEach(x=>x.closest(".settings-panel")?.setAttribute("hidden",""));
+ }else{
+  $("#settingsModule").querySelectorAll(".settings-panel").forEach(x=>x.removeAttribute("hidden"));
+  loadAdminSummary();loadMembers();loadCustomerMenu();
+ }
+ if(isCustomer){
+  document.querySelectorAll(".nav button").forEach(b=>{b.hidden=!["dashboard","settings"].includes(b.dataset.tab);});
+  loadCustomerMenu();
+ }
+}
 let memberCache=[];
 const roleNames={customer:"Customer",store_keeper:"Store Keeper",cook:"Cook",porter:"Porter",admin:"Admin"};
 function memberInitials(m){return (m.full_name||"FC").split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
