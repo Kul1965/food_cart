@@ -150,6 +150,25 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
  .toolbar .tool{width:100%;min-height:46px}
 }
 @media(min-width:1400px){.shell{max-width:1800px}.top{padding-left:56px;padding-right:56px}}
+
+/* Mint Green Deep-Shadow 3D Theme */
+.timegrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.theme-switch{cursor:pointer;font-weight:900;border-color:#32e6a0;background:linear-gradient(145deg,#176c50,#073c32);color:#d7fff0;box-shadow:0 4px 0 #03251f,0 7px 14px #0009,inset 0 1px 0 #b8ffe0;text-shadow:0 1px 3px #001c15}
+body.mint-theme{--gold:#8fffd0;--gold2:#168d69;--green:#38f0a6;--red:#ff718b;--muted:#b9e9d8;--panel:#073b31;background:radial-gradient(ellipse at 50% -10%,#176f58 0%,#052b25 48%,#021713 100%);color:#eafff5}
+body.mint-theme .login-screen{background:radial-gradient(ellipse at 50% 0,#1ba77c77,transparent 60%),linear-gradient(145deg,#063a30,#021b17)}
+body.mint-theme .login-card,body.mint-theme .settings-panel,body.mint-theme .member-card,body.mint-theme .metric,body.mint-theme .customer-menu-panel,body.mint-theme .customer-message-panel,body.mint-theme .member-page-card,body.mint-theme .notice,body.mint-theme .card,body.mint-theme .panel{background:linear-gradient(145deg,#105344,#06382f 58%,#04271f)!important;border:1px solid #32dca0!important;box-shadow:7px 8px 0 #021c17,10px 14px 24px #0008,inset 2px 2px 5px #baffdf22,inset -3px -3px 8px #001a1422!important}
+body.mint-theme .top{background:linear-gradient(145deg,#0b4a3b,#04281f)!important;border-bottom:1px solid #48eab2}
+body.mint-theme .adminbar,body.mint-theme .timebox,body.mint-theme .tool,body.mint-theme .dropdown,body.mint-theme .bottom,body.mint-theme .nav,body.mint-theme .member-info-item,body.mint-theme .settings-member-info{background:linear-gradient(145deg,#12634e,#06382f)!important;border-color:#42e6ad!important;color:#eafff5!important;box-shadow:4px 5px 0 #02251e,7px 9px 16px #0008,inset 1px 1px 3px #d4ffeb22!important}
+body.mint-theme .tool.cloud{color:#9dffd7!important}
+body.mint-theme button.action,body.mint-theme .settings-save,body.mint-theme .member-back,body.mint-theme .password-toggle,body.mint-theme .nav button.active{background:linear-gradient(145deg,#28c991,#087451)!important;color:#f0fff9!important;border:1px solid #72ffd0!important;box-shadow:0 5px 0 #03412f,0 8px 13px #0008,inset 1px 1px 3px #e1fff055!important}
+body.mint-theme input,body.mint-theme textarea,body.mint-theme select,body.mint-theme .login-card input{background:linear-gradient(145deg,#03271f,#064536)!important;color:#eafff5!important;border:1px solid #37c995!important;box-shadow:inset 3px 3px 7px #001a14,inset -1px -1px 3px #baffdf18!important}
+body.mint-theme .section-title,body.mint-theme .heading,body.mint-theme h1,body.mint-theme h2,body.mint-theme .brand,body.mint-theme .admintext small{color:#a7ffda!important;text-shadow:0 2px 9px #28d89a55}
+body.mint-theme .sub,body.mint-theme .hint,body.mint-theme .settings-help,body.mint-theme .member-loading{color:#c3f4df!important}
+body.mint-theme .dropdown button{color:#eafff5!important}
+body.mint-theme .bottom{border-top:1px solid #45e5ad!important}
+body.mint-theme .metric .value,body.mint-theme .metric-label{color:#eafff5}
+body.mint-theme .theme-switch{background:linear-gradient(145deg,#f4fff9,#8fffd0)!important;color:#03412f!important;box-shadow:0 4px 0 #03412f,0 7px 14px #0008!important}
+@media(min-width:900px){.timegrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -157,7 +176,7 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 <header class="top">
  
  <div class="adminbar"><div class="admin-user-row"><div class="avatar" id="adminAvatar">👨‍💼</div><div class="admintext"><small id="roleLabel">ADMIN WORKSPACE</small><span id="profileName">ADMIN DASHBOARD</span></div><div class="brand"><span class="mark">🍔</span><span>FOOD CART</span><span class="mark">✨</span></div></div></div>
- <div class="timegrid"><div class="timebox">◷ <span id="clock">--:--:--</span></div><div class="timebox">▣ <span id="date">--</span></div></div>
+ <div class="timegrid"><div class="timebox">◷ <span id="clock">--:--:--</span></div><div class="timebox">▣ <span id="date">--</span></div><button type="button" class="timebox theme-switch" id="themeSwitch" aria-pressed="false">🌿 Mint 3D</button></div>
  <div class="toolbar"><button class="tool cloud" id="cloudBtn">● Cloud Ready</button><button class="tool" id="refreshBtn">↻ Refresh</button><div class="menu-wrap"><button class="tool" id="menuBtn" style="width:100%">☰ Menu ▾</button><div class="dropdown" id="dropdown"><button data-go="dashboard" data-icon="▦">Dashboard</button><button data-go="orders" data-icon="🧾">Orders Management</button><button data-go="menu" data-icon="🍲">Menu & Recipes</button><button data-go="recipe-settings" data-icon="⚙️">Recipe Settings</button><button data-go="ration" data-icon="🌾">Ration Management</button><button data-go="inventory" data-icon="📦">Inventory Store</button><button data-go="staff" data-icon="👨‍🍳">Staff & Duty</button><button data-go="customers" data-icon="👥">Customers / Members</button><button data-go="reports" data-icon="📊">Records & Reports</button><button data-go="messages" data-icon="💬">Messenger</button><button data-go="settings" data-icon="⚙️">My Account / Settings</button><button id="logoutMenuBtn" data-icon="↪️">Logout</button></div></div></div>
 </header>
 <main>
@@ -244,6 +263,12 @@ window.foodCartSupabase=window.supabase.createClient(FC_CONFIG.supabaseUrl,FC_CO
 const sb=window.foodCartSupabase,$=s=>document.querySelector(s);
 
 document.querySelectorAll("[data-toggle-password]").forEach(btn=>btn.addEventListener("click",()=>{const input=$("#"+btn.dataset.togglePassword);const show=input.type==="password";input.type=show?"text":"password";btn.textContent=show?"Hide":"Show";btn.setAttribute("aria-label",show?"Hide password":"Show password");btn.setAttribute("aria-pressed",String(show));}));
+
+const themeButton=$("#themeSwitch");
+function applyMintTheme(enabled){document.body.classList.toggle("mint-theme",enabled);themeButton.textContent=enabled?"🌿 Mint 3D ON":"🌿 Mint 3D";themeButton.setAttribute("aria-pressed",String(enabled));try{localStorage.setItem("foodcart-mint-theme",enabled?"on":"off");}catch(e){}}
+let mintEnabled=false;try{mintEnabled=localStorage.getItem("foodcart-mint-theme")==="on";}catch(e){}
+applyMintTheme(mintEnabled);
+themeButton.addEventListener("click",()=>applyMintTheme(!document.body.classList.contains("mint-theme")));
 function updateClock(){const d=new Date();$("#clock").textContent=d.toLocaleTimeString("en-IN");$("#date").textContent=d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})}
 updateClock();setInterval(updateClock,1000);
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
