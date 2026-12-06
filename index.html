@@ -629,35 +629,37 @@ function navigate(tab){
  toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup nahi hai");
 }
 let staffDutyCache=[];
+function fmtDutyDate(v){return v?new Date(v).toLocaleString("en-GB"): "—";}
+function dutyDuration(a,b){if(!a)return "—";const n=Math.max(0,Math.floor(((b?new Date(b):new Date())-new Date(a))/60000));return Math.floor(n/60)+"h "+(n%60)+"m";}
 function renderStaffDuty(){
- const root=$("#staffDutyList");if(!root)return;
- const on=staffDutyCache.filter(x=>x.duty_status==="on").length,off=staffDutyCache.length-on;
- $("#staffOnCount").textContent=on;$("#staffOffCount").textContent=off;$("#staffCountLabel").textContent=staffDutyCache.length+" staff members";
- if(!staffDutyCache.length){root.innerHTML='<div class="member-loading">Cook, Porter ya Store Keeper ka active profile nahi mila.</div>';return;}
- root.innerHTML=staffDutyCache.map(m=>{const isOn=m.duty_status==="on";const role=roleNames[m.role]||m.role;return '<article class="member-card '+(m.is_active?"":"inactive")+'"><div class="member-head"><div class="member-avatar">'+(m.role==="cook"?"👨‍🍳":m.role==="porter"?"🛵":"📦")+'</div><div style="min-width:0;flex:1"><div class="member-name">'+escapeMember(m.full_name||"Staff")+'</div><div class="member-role">'+escapeMember(role)+'</div></div></div><div class="member-status" style="margin-top:12px;color:'+(isOn?"#23e968":"#aaa")+'">'+(isOn?"● ON DUTY":"○ OFF DUTY")+'</div><button type="button" class="'+(isOn?"settings-delete":"settings-save")+'" style="width:100%;margin-top:10px" data-duty-id="'+m.id+'" data-duty-next="'+(isOn?"off":"on")+'" '+(!m.is_active?"disabled":"")+'>'+(isOn?"Turn Duty OFF":"Turn Duty ON")+'</button></article>';}).join("");
+ const root=$("#staffDutyList"),on=staffDutyCache.filter(x=>x.duty_status==="on").length;
+ $("#staffOnCount").textContent=on;$("#staffOffCount").textContent=staffDutyCache.length-on;$("#staffCountLabel").textContent=staffDutyCache.length+" staff members";
+ if(!staffDutyCache.length){root.innerHTML="<div class=\"member-loading\">No staff profiles found.</div>";return;}
+ root.innerHTML=staffDutyCache.map(m=>{const live=m.open_session,active=m.duty_status==="on",rate=Number(m.hourly_rate||0),mins=live?Math.floor((Date.now()-new Date(live.started_at))/60000):0,salary=live?mins/60*Number(live.hourly_rate):Number(m.last_salary||0);return '<article class="member-card staff-duty-card"><b>'+escapeMember(m.full_name)+'</b><div>'+escapeMember(roleNames[m.role]||m.role)+' · <strong style="color:'+(active?"#27ed71":"#aaa")+'">'+(active?"ON DUTY":"OFF DUTY")+'</strong></div><div class="member-info-grid"><div class="member-info-item"><small>STARTED</small><b>'+(live?fmtDutyDate(live.started_at):"—")+'</b></div><div class="member-info-item"><small>WORKED</small><b>'+(live?dutyDuration(live.started_at,null):"—")+'</b></div><div class="member-info-item"><small>HOURLY RATE (Rs)</small><input type="number" min="0" step="0.01" value="'+rate.toFixed(2)+'" data-duty-rate="'+m.id+'" style="width:100%;padding:8px;background:#090b08;color:#ffe477"></div><div class="member-info-item"><small>'+(active?"EST. SALARY":"LAST SHIFT SALARY")+'</small><b>Rs '+salary.toFixed(2)+'</b></div></div><button class="'+(active?"settings-delete":"settings-save")+'" style="width:100%;margin-top:10px" data-duty-id="'+m.id+'" data-duty-next="'+(active?"off":"on")+'">'+(active?"DUTY OFF · End Shift":"DUTY ON · Start Shift")+'</button><button class="member-back" style="width:100%" data-duty-statement="'+m.id+'">Full Statement / PDF</button></article>';}).join("");
 }
 async function loadStaffDuty(){
- const root=$("#staffDutyList");root.innerHTML='<div class="member-loading">Staff duty status load ho raha hai…</div>';
- const {data,error}=await sb.from("profiles").select("id,full_name,role,is_active,staff_duty(duty_status)").in("role",["cook","porter","store_keeper"]).order("full_name");
- if(error){root.innerHTML='<div class="member-loading">Staff load nahi hua: '+escapeMember(error.message)+'</div>';return;}
- staffDutyCache=(data||[]).map(m=>({...m,duty_status:m.staff_duty?.[0]?.duty_status||"off"}));renderStaffDuty();
+ const root=$("#staffDutyList");root.innerHTML="<div class=\"member-loading\">Loading staff attendance…</div>";
+ const {data:p,error}=await sb.from("profiles").select("id,full_name,role,is_active").in("role",["cook","porter","store_keeper"]).order("full_name");if(error){root.textContent=error.message;return;}
+ const ids=(p||[]).map(x=>x.id);if(!ids.length){staffDutyCache=[];renderStaffDuty();return;}
+ const [d,s]=await Promise.all([sb.from("staff_duty").select("profile_id,duty_status,hourly_rate").in("profile_id",ids),sb.from("staff_duty_sessions").select("id,profile_id,started_at,ended_at,hourly_rate,worked_minutes,salary_amount").in("profile_id",ids).order("started_at",{ascending:false})]);
+ if(d.error||s.error){root.textContent=(d.error||s.error).message;return;}const dm=Object.fromEntries((d.data||[]).map(x=>[x.profile_id,x])),sm={};(s.data||[]).forEach(x=>(sm[x.profile_id]??=[]).push(x));
+ staffDutyCache=(p||[]).map(m=>{const rows=sm[m.id]||[],x=dm[m.id]||{};return {...m,duty_status:x.duty_status||"off",hourly_rate:x.hourly_rate||0,open_session:rows.find(z=>!z.ended_at)||null,last_salary:rows.find(z=>z.ended_at)?.salary_amount||0};});renderStaffDuty();
 }
-async function saveStaffDuty(id,next,btn){
- const old=btn.textContent;btn.disabled=true;btn.textContent="Saving…";
- try{
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session)throw new Error("Session expire ho gaya. Dobara login karein.");
-  const {data,error}=await sb.from("staff_duty").upsert({profile_id:id,duty_status:next,updated_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"profile_id"}).select("profile_id,duty_status").single();
-  if(error)throw error;
-  if(!data||data.duty_status!==next)throw new Error("Database ne duty status confirm nahi kiya.");
-  toast("Duty "+(next==="on"?"ON":"OFF")+" save ho gayi");
-  await Promise.all([loadStaffDuty(),loadMembers(),loadAdminSummary()]);
- }catch(err){btn.disabled=false;btn.textContent=old;toast("Duty update nahi hui: "+err.message);}
+async function saveStaffDuty(id,action,btn){
+ const card=btn.closest(".staff-duty-card"),rate=Number(card?.querySelector("[data-duty-rate]")?.value||0);if(!Number.isFinite(rate)||rate<0){toast("Hourly rate sahi enter karein");return;}
+ btn.disabled=true;const old=btn.textContent;btn.textContent="Saving…";
+ const {data,error}=await sb.rpc("fc_set_staff_duty",{p_profile_id:id,p_action:action,p_hourly_rate:rate});
+ if(error||!data||data.action!==action){btn.disabled=false;btn.textContent=old;toast("Duty save nahi hui: "+(error?.message||"No database confirmation"));return;}
+ toast(action==="on"?"Duty ON · Start time saved":"Duty OFF · Hours and salary saved");await Promise.all([loadStaffDuty(),loadAdminSummary()]);
 }
-$("#staffDutyList").addEventListener("click",async e=>{
- const btn=e.target.closest("[data-duty-id]");if(!btn)return;
- await saveStaffDuty(btn.dataset.dutyId,btn.dataset.dutyNext,btn);
-});
+async function showDutyStatement(id){
+ const m=staffDutyCache.find(x=>x.id===id);if(!m)return;const {data:r,error}=await sb.from("staff_duty_sessions").select("started_at,ended_at,hourly_rate,worked_minutes,salary_amount").eq("profile_id",id).order("started_at",{ascending:false});if(error){toast(error.message);return;}
+ const rows=r||[],minutes=rows.reduce((n,x)=>n+Number(x.worked_minutes||0),0),salary=rows.reduce((n,x)=>n+Number(x.salary_amount||0),0);
+ const body=rows.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+fmtDutyDate(x.started_at)+"</td><td>"+fmtDutyDate(x.ended_at)+"</td><td>"+(x.ended_at?dutyDuration(x.started_at,x.ended_at):"Running")+"</td><td>Rs "+Number(x.hourly_rate).toFixed(2)+"</td><td>Rs "+Number(x.salary_amount||0).toFixed(2)+"</td></tr>").join("");
+ const html="<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Staff Salary Statement</title><style>body{margin:0;padding:12px;background:#050505;color:#ffe477;font:14px Arial}.sheet{max-width:900px;margin:auto;padding:14px;background:#10110c;border:1px solid #947a2d;border-radius:12px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{padding:10px;border:1px solid #69551e;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:8px;border-bottom:1px solid #66551f;text-align:left}.scroll{overflow-x:auto}.actions{padding:12px 0}.actions button{padding:10px;background:#15321c;color:white;border:1px solid #2c5;border-radius:8px}@media(max-width:560px){table{min-width:650px}}@media print{body{background:white;color:black}.sheet{background:white;color:black;border:0}.actions{display:none}}</style></head><body><main class=\"sheet\"><h2>FOOD CART · DUTY & SALARY STATEMENT</h2><p>"+escapeMember(m.full_name)+" · "+escapeMember(roleNames[m.role]||m.role)+"</p><div class=\"stats\"><div>Total Hours<br><b>"+Math.floor(minutes/60)+"h "+minutes%60+"m</b></div><div>Total Salary<br><b>Rs "+salary.toFixed(2)+"</b></div><div>Current Hourly Rate<br><b>Rs "+Number(m.hourly_rate).toFixed(2)+"</b></div><div>Total Shifts<br><b>"+rows.length+"</b></div></div><div class=\"actions\"><button onclick=\"window.print()\">Save / Print PDF</button></div><div class=\"scroll\"><table><thead><tr><th>#</th><th>Duty ON</th><th>Duty OFF</th><th>Hours</th><th>Hourly</th><th>Salary</th></tr></thead><tbody>"+body+"</tbody></table></div></main></body></html>";
+ const w=window.open("","_blank");if(!w){toast("Browser popup allow karein");return;}w.document.write(html);w.document.close();
+}
+$("#staffDutyList").addEventListener("click",async e=>{const b=e.target.closest("[data-duty-id]");if(b){await saveStaffDuty(b.dataset.dutyId,b.dataset.dutyNext,b);return;}const p=e.target.closest("[data-duty-statement]");if(p)showDutyStatement(p.dataset.dutyStatement);});
 $("#staffBackBtn").onclick=()=>navigate("dashboard");
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
