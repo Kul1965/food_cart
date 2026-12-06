@@ -282,7 +282,20 @@ main > [hidden]{display:none!important}
   <div class="eyebrow">ADMIN CONTROL CENTER</div>
   <h1 class="heading">Customer & Member Management</h1>
   <p class="sub">Customer aur Store Keeper ke member cards, profile details aur account status</p>
-  <div class="section-title">Community Members <small>2 Customers · 1 Store Keeper</small></div>
+  <div class="member-profile-actions"><button class="primary" type="button" id="addMemberBtn">＋ Add New Member</button></div>
+  <section id="memberAddPage" hidden class="settings-panel">
+   <div class="member-page-title">➕ Add Member / Staff Account</div>
+   <form id="memberAddForm" class="member-edit-form">
+    <label>Full Name<input name="full_name" required maxlength="100" placeholder="Member ka poora naam"></label>
+    <label>Username<input name="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9._-]+" placeholder="login username"></label>
+    <label>Password<input name="password" type="password" required minlength="5" autocomplete="new-password" placeholder="Minimum 5 characters"></label>
+    <label>Role<select name="role" required><option value="customer">Customer</option><option value="cook">Cook</option><option value="porter">Porter</option><option value="store_keeper">Store Keeper</option></select></label>
+    <label>Contact Number<input name="contact_number" type="tel" placeholder="Mobile number"></label>
+    <label>Address<textarea name="address" placeholder="House / street / area / city"></textarea></label>
+    <div class="member-profile-actions"><button class="primary" type="submit">Create Member Account</button><button type="button" id="cancelAddMember">Cancel</button></div>
+   </form><div id="memberAddStatus" class="member-statement-note" aria-live="polite">Account create hone par login details member ko dein.</div>
+  </section>
+  <div class="section-title">Community Members <small>Customers & Staff</small></div>
   <section id="memberListPage">
    <section class="member-grid" id="memberCards" aria-live="polite"><div class="member-loading">Members load ho rahe hain…</div></section>
    <button class="action gold" id="memberBackBtn" type="button">← Dashboard par wapas</button>
@@ -389,7 +402,7 @@ function renderMemberCards(){
 }
 function escapeMember(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function showMemberPage(which,m){
- ["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);
+ ["memberListPage","memberAddPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);
  const target=$("#"+({list:"memberListPage",view:"memberProfilePage",edit:"memberEditPage",statement:"memberStatementPage"}[which]));
  target.hidden=false;
  if(which==="list"){$("#memberModule").scrollTop=0;return;}
@@ -437,6 +450,17 @@ $("#memberCards").addEventListener("click",async e=>{
 $("#memberModule").addEventListener("click",e=>{
  if(e.target.closest("[data-member-back]")){showMemberPage("list");return;}
  const action=e.target.closest("[data-member-action]");if(action){const m=memberCache.find(x=>x.id===window.fcEditingMemberId);if(m)showMemberPage(action.dataset.memberAction,m);}
+});
+$("#addMemberBtn").onclick=()=>{["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);$("#memberAddPage").hidden=false;$("#memberAddForm").reset();$("#memberAddStatus").textContent="Account create hone par login details member ko dein.";$("#memberModule").scrollTop=0;};
+$("#cancelAddMember").onclick=()=>showMemberPage("list");
+$("#memberAddForm").addEventListener("submit",async e=>{
+ e.preventDefault();const form=new FormData(e.target),payload={action:"create",full_name:String(form.get("full_name")).trim(),username:String(form.get("username")).trim().toLowerCase(),password:String(form.get("password")),role:String(form.get("role")),contact_number:String(form.get("contact_number")||"").trim(),address:String(form.get("address")||"").trim()};
+ if(!/^[a-z0-9._-]{3,32}$/.test(payload.username)){toast("Username 3–32 valid characters ka rakhein");return;}if(payload.password.length<5){toast("Password kam se kam 5 characters ka rakhein");return;}
+ const {data:{session}}=await sb.auth.getSession();if(!session){toast("Session expire. Dobara login karein.");return;}
+ const btn=e.submitter,status=$("#memberAddStatus");btn.disabled=true;btn.textContent="Creating…";status.textContent="Supabase mein account ban raha hai…";
+ try{const res=await fetch(FC_CONFIG.supabaseUrl+"/functions/v1/admin-manage-user",{method:"POST",headers:{"Content-Type":"application/json","apikey":FC_CONFIG.supabaseAnonKey,"Authorization":"Bearer "+session.access_token},body:JSON.stringify(payload)});const result=await res.json();if(!res.ok||result.error)throw new Error(result.error||"Member create failed");status.textContent="✓ Member account create ho gaya. Username: "+result.username;toast("Naya member create ho gaya");e.target.reset();await loadMembers();showMemberPage("list");}
+ catch(err){status.textContent="Create nahi hua: "+err.message;toast("Member create nahi hua");}
+ finally{btn.disabled=false;btn.textContent="Create Member Account";}
 });
 $("#memberModule").addEventListener("submit",async e=>{
  if(e.target.id!=="memberEditForm")return;e.preventDefault();
