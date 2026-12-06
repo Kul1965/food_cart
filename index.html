@@ -98,6 +98,24 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 .member-detail-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .member-detail-actions button{font-size:11px;padding:8px 11px}
 @media(max-width:370px){.member-grid{grid-template-columns:1fr}.member-card{padding:12px}.member-actions button{font-size:11px}}
+
+.member-profile-hero{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid #c4a638;border-radius:18px;background:radial-gradient(circle at 100% 0,#71550033,transparent 48%),linear-gradient(145deg,#171509,#070907);box-shadow:0 4px 0 #392b0b,0 0 15px #d6b52a22;margin:10px 0 14px}
+.member-profile-photo{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border:2px solid #d7b83e;border-radius:50%;overflow:hidden;background:#142016;color:#ffe477;font-size:30px;font-weight:900}
+.member-profile-photo img,.member-card-photo{width:100%;height:100%;object-fit:cover}
+.member-profile-title{min-width:0;flex:1}.member-profile-title h2{font-size:19px;margin:0 0 5px;color:#ffe477;overflow-wrap:anywhere}.member-profile-title p{font-size:12px;color:#c9c9c9;margin:3px 0}
+.member-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.member-profile-actions button{padding:11px 7px;border:1px solid #9d832e;border-radius:11px;background:linear-gradient(180deg,#17190f,#080a08);color:#f8df7b;font-size:12px;font-weight:850}
+.member-profile-actions button.primary{border-color:#16c653;color:#8cffad}
+.member-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.member-info-item{padding:11px;border:1px solid #55471d;border-radius:11px;background:#0c0d09;min-width:0}
+.member-info-item small{display:block;color:#b7a66a;font-size:10px;margin-bottom:5px}.member-info-item b{font-size:12px;overflow-wrap:anywhere}
+.member-page-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 12px;color:#ffe477;font-size:18px}
+.member-back{margin:4px 0 12px;padding:9px 12px;border:1px solid #806a25;border-radius:10px;background:#10120c;color:#f6dc75;font-size:12px;font-weight:800}
+.member-edit-form .photo-picker{padding:12px;border:1px dashed #8d7629;border-radius:12px;background:#101109}
+.member-edit-form input[type=file]{font-size:11px}
+.member-statement-note{padding:12px;border:1px solid #66551f;border-radius:12px;background:#100e07;color:#d7ca93;font-size:12px;line-height:1.5}
+.member-card-photo{width:34px;height:34px;border-radius:50%}
+@media(max-width:370px){.member-profile-hero{padding:11px;gap:9px}.member-profile-photo{width:60px;height:60px;flex-basis:60px}.member-info-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -138,9 +156,13 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
   <h1 class="heading">Customer & Member Management</h1>
   <p class="sub">Customer aur Store Keeper ke member cards, profile details aur account status</p>
   <div class="section-title">Community Members <small>2 Customers · 1 Store Keeper</small></div>
-  <section class="member-grid" id="memberCards" aria-live="polite"><div class="member-loading">Members load ho rahe hain…</div></section>
-  <div class="member-detail" id="memberDetail" hidden></div>
-  <button class="action gold" id="memberBackBtn" type="button">← Dashboard par wapas</button>
+  <section id="memberListPage">
+   <section class="member-grid" id="memberCards" aria-live="polite"><div class="member-loading">Members load ho rahe hain…</div></section>
+   <button class="action gold" id="memberBackBtn" type="button">← Dashboard par wapas</button>
+  </section>
+  <section id="memberProfilePage" hidden></section>
+  <section id="memberEditPage" hidden></section>
+  <section id="memberStatementPage" hidden></section>
  </section>
  <div class="notice" id="dashboardNotice">🔐 Secure Admin session active. Summary mein sirf connected records dikhaye jayenge; jinka module abhi nahi bana unke numbers blank rahenge.</div>
 </main>
@@ -170,17 +192,38 @@ function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display
 function showApp(profile){$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";if(profile.role!=="admin"){$(".heading").textContent=(profile.role||"User").replace("_"," ")+" Dashboard";$("#dashboardNotice").textContent="Aapka login sahi hai. Is role ka alag dashboard agle module mein banega.";document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");}else{loadAdminSummary();loadMembers();}}
 let memberCache=[];
 const roleNames={customer:"Customer",store_keeper:"Store Keeper",cook:"Cook",porter:"Porter",admin:"Admin"};
+function memberInitials(m){return (m.full_name||"FC").split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
+function memberPhoto(m,large=false){return m.avatar_url?'<img class="'+(large?"":"member-card-photo")+'" src="'+escapeMember(m.avatar_url)+'" alt="Member photo">':memberInitials(m);}
 function renderMemberCards(){
  const root=$("#memberCards");if(!root)return;
  if(!memberCache.length){root.innerHTML='<div class="member-loading">Abhi koi member record nahi mila.</div>';return;}
- root.innerHTML=memberCache.map(m=>{const inactive=!m.is_active;const icon=m.role==="store_keeper"?"📦":"👤";return `<article class="member-card ${inactive?"inactive":""}" data-member-id="${m.id}">
+ root.innerHTML=memberCache.map(m=>{const inactive=!m.is_active;const icon=memberPhoto(m);return `<article class="member-card ${inactive?"inactive":""}" data-member-id="${m.id}">
  <div class="member-head"><div class="member-avatar">${icon}</div><div style="min-width:0"><div class="member-name">${escapeMember(m.full_name||"Name not set")}</div><div class="member-role">${roleNames[m.role]||m.role}</div></div></div>
  <div class="member-user">Username: <b>${escapeMember(m.username||"—")}</b></div>
  <div class="member-status">${inactive?"● INACTIVE":"● ACTIVE"}</div>
- <div class="member-actions"><button data-action="view">View</button><button data-action="statement">Full Statement</button><button data-action="edit">Edit</button><button data-action="delete">${inactive?"Activate":"Delete"}</button></div>
+ <div class="member-actions"><button data-action="view">View</button><button data-action="statement">Statement</button><button data-action="edit">Edit</button><button data-action="delete">${inactive?"Activate":"Deactivate"}</button></div>
  </article>`;}).join("");
 }
 function escapeMember(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function showMemberPage(which,m){
+ ["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);
+ const target=$("#"+({list:"memberListPage",view:"memberProfilePage",edit:"memberEditPage",statement:"memberStatementPage"}[which]));
+ target.hidden=false;
+ if(which==="list"){window.scrollTo({top:0,behavior:"smooth"});return;}
+ window.fcEditingMemberId=m.id;
+ const photo=m.avatar_url?'<img src="'+escapeMember(m.avatar_url)+'" alt="Member photo">':memberInitials(m);
+ const role=roleNames[m.role]||m.role;
+ const hero='<div class="member-profile-hero"><div class="member-profile-photo">'+photo+'</div><div class="member-profile-title"><h2>'+escapeMember(m.full_name||"Member")+'</h2><p>'+role+' · '+(m.is_active?"Active":"Inactive")+'</p><p>Username: <b>'+escapeMember(m.username||"—")+'</b></p></div></div>';
+ const back='<button class="member-back" type="button" data-member-back>← Members list</button>';
+ if(which==="view"){
+  target.innerHTML=back+hero+'<div class="member-page-title">Profile Details</div><div class="member-info-grid"><div class="member-info-item"><small>FULL NAME</small><b>'+escapeMember(m.full_name||"—")+'</b></div><div class="member-info-item"><small>USERNAME</small><b>'+escapeMember(m.username||"—")+'</b></div><div class="member-info-item"><small>ROLE</small><b>'+role+'</b></div><div class="member-info-item"><small>ACCOUNT STATUS</small><b>'+ (m.is_active?"Active":"Inactive")+'</b></div><div class="member-info-item"><small>JOINED DATE</small><b>'+(m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—")+'</b></div></div><div class="member-profile-actions"><button class="primary" data-member-action="edit">✏️ Edit Profile</button><button data-member-action="statement">📄 Full Statement</button></div>';
+ }else if(which==="edit"){
+  target.innerHTML=back+hero+'<div class="member-page-title">Edit Member Profile</div><form class="member-edit-form" id="memberEditForm"><label>Full Name<input name="full_name" required value="'+escapeMember(m.full_name||"")+'"></label><label>Username<input name="username" required value="'+escapeMember(m.username||"")+'"></label><label>Role<select name="role"><option value="customer" '+(m.role==="customer"?"selected":"")+'>Customer</option><option value="store_keeper" '+(m.role==="store_keeper"?"selected":"")+'>Store Keeper</option></select></label><label class="photo-picker">Profile Photo<input type="file" name="avatar" accept="image/*"><small style="display:block;color:#bcae78;margin-top:5px">Nayi photo select karein (optional)</small></label><div class="member-profile-actions"><button class="primary" type="submit">Save Changes</button><button type="button" data-member-back>Cancel</button></div></form>';
+ }else{
+  target.innerHTML=back+hero+'<div class="member-page-title">Full Member Statement</div><div class="member-info-grid"><div class="member-info-item"><small>MEMBER NAME</small><b>'+escapeMember(m.full_name||"—")+'</b></div><div class="member-info-item"><small>USERNAME</small><b>'+escapeMember(m.username||"—")+'</b></div><div class="member-info-item"><small>MEMBER TYPE</small><b>'+role+'</b></div><div class="member-info-item"><small>ACCOUNT STATUS</small><b>'+(m.is_active?"Active":"Inactive")+'</b></div><div class="member-info-item"><small>JOINED</small><b>'+(m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—")+'</b></div></div><div class="member-statement-note">Abhi database mein is member ke orders, payments ya issue/return transactions ka statement module connect nahi hai. Isliye yahan sirf verified profile details dikh rahi hain; transaction totals banaye nahi gaye.</div>';
+ }
+ target.scrollIntoView({behavior:"smooth",block:"start"});
+}
 async function loadMembers(){
  const root=$("#memberCards");if(!root)return;
  root.innerHTML='<div class="member-loading">Members load ho rahe hain…</div>';
@@ -188,16 +231,12 @@ async function loadMembers(){
  if(error){root.innerHTML='<div class="member-loading">Members load nahi hue: '+escapeMember(error.message)+'</div>';return;}
  memberCache=data||[];renderMemberCards();
 }
-function showMemberDetail(m,editing=false){
- const box=$("#memberDetail");box.hidden=false;window.fcEditingMemberId=m.id;
- box.innerHTML=editing?`<h3>✏️ Edit Member</h3><form class="member-edit-form" id="memberEditForm"><label>Full Name<input name="full_name" required value="${escapeMember(m.full_name||"")}"></label><label>Username<input name="username" required value="${escapeMember(m.username||"")}"></label><label>Role<select name="role"><option value="customer" ${m.role==="customer"?"selected":""}>Customer</option><option value="store_keeper" ${m.role==="store_keeper"?"selected":""}>Store Keeper</option></select></label><div class="member-detail-actions"><button type="submit">Save Changes</button><button type="button" data-close-detail>Cancel</button></div></form>`:`<h3>📋 ${escapeMember(m.full_name||"Member")} — ${m.role==="store_keeper"?"Store Keeper":"Customer"}</h3><p><b>Username:</b> ${escapeMember(m.username||"—")}</p><p><b>Role:</b> ${roleNames[m.role]||m.role}</p><p><b>Account:</b> ${m.is_active?"Active":"Inactive"}</p><p><b>Profile ID:</b> ${escapeMember(m.id)}</p><p><b>Joined:</b> ${m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—"}</p><div class="member-detail-actions"><button data-action="edit" data-id="${m.id}">Edit</button><button data-close-detail>Close</button></div>`;
- box.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
 $("#memberCards").addEventListener("click",async e=>{
  const btn=e.target.closest("button[data-action]");if(!btn)return;
- const card=btn.closest("[data-member-id]"),m=memberCache.find(x=>x.id===(card?.dataset.memberId||btn.dataset.id));if(!m)return;
- if(btn.dataset.action==="view"||btn.dataset.action==="statement"){showMemberDetail(m);return;}
- if(btn.dataset.action==="edit"){showMemberDetail(m,true);return;}
+ const card=btn.closest("[data-member-id]"),m=memberCache.find(x=>x.id===(card?.dataset.memberId));if(!m)return;
+ if(btn.dataset.action==="view")showMemberPage("view",m);
+ if(btn.dataset.action==="statement")showMemberPage("statement",m);
+ if(btn.dataset.action==="edit")showMemberPage("edit",m);
  if(btn.dataset.action==="delete"){
   const activate=!m.is_active;
   if(!activate&&!confirm("Is member ko deactivate karna hai? Account login band hoga; record safe rahega."))return;
@@ -206,14 +245,26 @@ $("#memberCards").addEventListener("click",async e=>{
   toast(activate?"Member activate ho gaya":"Member deactivate ho gaya");await loadMembers();
  }
 });
-$("#memberDetail").addEventListener("click",e=>{if(e.target.closest("[data-close-detail]")){$("#memberDetail").hidden=true;return;}const edit=e.target.closest('[data-action="edit"]');if(edit){const m=memberCache.find(x=>x.id===edit.dataset.id);if(m)showMemberDetail(m,true);}});
-$("#memberDetail").addEventListener("submit",async e=>{
+$("#memberModule").addEventListener("click",e=>{
+ if(e.target.closest("[data-member-back]")){showMemberPage("list");return;}
+ const action=e.target.closest("[data-member-action]");if(action){const m=memberCache.find(x=>x.id===window.fcEditingMemberId);if(m)showMemberPage(action.dataset.memberAction,m);}
+});
+$("#memberModule").addEventListener("submit",async e=>{
  if(e.target.id!=="memberEditForm")return;e.preventDefault();
- const form=new FormData(e.target);const target=memberCache.find(x=>x.id===window.fcEditingMemberId);if(!target){toast("Member select nahi hua");return;}
- const patch={full_name:String(form.get("full_name")).trim(),username:String(form.get("username")).trim().toLowerCase(),role:String(form.get("role"))};
- const {error}=await sb.from("profiles").update(patch).eq("id",target.id);
+ const m=memberCache.find(x=>x.id===window.fcEditingMemberId);if(!m)return;
+ const form=new FormData(e.target);const patch={full_name:String(form.get("full_name")).trim(),username:String(form.get("username")).trim().toLowerCase(),role:String(form.get("role"))};
+ const file=form.get("avatar");
+ if(file&&file.size){
+  if(!file.type.startsWith("image/")){toast("Kripya image photo select karein");return;}
+  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+  const path=m.id+"/"+Date.now()+"."+ext;
+  const {error:uploadError}=await sb.storage.from("food-recipe-photos").upload(path,file,{upsert:true,contentType:file.type});
+  if(uploadError){toast("Photo upload nahi hua: "+uploadError.message);return;}
+  patch.avatar_url=sb.storage.from("food-recipe-photos").getPublicUrl(path).data.publicUrl;
+ }
+ const {error}=await sb.from("profiles").update(patch).eq("id",m.id);
  if(error){toast("Save nahi hua: "+error.message);return;}
- toast("Member details save ho gaye");$("#memberDetail").hidden=true;await loadMembers();
+ toast("Member profile save ho gaya");await loadMembers();const updated=memberCache.find(x=>x.id===m.id);if(updated)showMemberPage("view",updated);
 });
 async function loadAdminSummary(){
  const {data:ps,error}=await sb.from("profiles").select("role,is_active");
