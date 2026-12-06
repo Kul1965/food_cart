@@ -308,6 +308,41 @@ main > [hidden]{display:none!important}
  .customer-recipe-card .recipe-review-box textarea{min-height:38px}
 }
 @media(max-width:350px){.customer-recipe-card .food-photo{height:82px}.customer-recipe-card .food-info{padding:6px}.customer-recipe-card h3{font-size:11px}}
+
+/* Keep recipe cards compact even when only one recipe is published */
+#customerRecipeCards.customer-recipe-grid,
+#customerFeaturedRecipes.customer-recipe-grid{
+ display:grid!important;
+ grid-template-columns:repeat(auto-fill,minmax(185px,220px))!important;
+ justify-content:start!important;
+ align-items:start!important;
+ gap:12px!important;
+ width:100%;
+}
+#customerRecipeCards .customer-recipe-card,
+#customerFeaturedRecipes .customer-recipe-card{
+ width:100%!important;
+ max-width:220px!important;
+ min-width:0!important;
+ align-self:start!important;
+ border-radius:13px!important;
+ overflow:hidden!important;
+}
+#customerRecipeCards .customer-recipe-card .food-photo,
+#customerFeaturedRecipes .customer-recipe-card .food-photo{height:104px!important}
+#customerRecipeCards .customer-recipe-card .food-info,
+#customerFeaturedRecipes .customer-recipe-card .food-info{padding:8px!important}
+@media(max-width:520px){
+ #customerRecipeCards.customer-recipe-grid,
+ #customerFeaturedRecipes.customer-recipe-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+ }
+ #customerRecipeCards .customer-recipe-card,
+ #customerFeaturedRecipes .customer-recipe-card{max-width:none!important}
+ #customerRecipeCards .customer-recipe-card .food-photo,
+ #customerFeaturedRecipes .customer-recipe-card .food-photo{height:88px!important}
+}
 </style>
 
 </head>
