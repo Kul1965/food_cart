@@ -191,6 +191,8 @@ body.mint-theme .member-contact-lines{background:linear-gradient(145deg,#07372d,
 .recipe-modal-backdrop{position:absolute;inset:0;background:#000c;backdrop-filter:blur(5px)}
 .recipe-modal-card{position:relative;width:min(100%,620px);max-height:88dvh;overflow:auto;padding:17px;border:1px solid #55dba4;border-radius:20px;background:linear-gradient(150deg,#104b38,#041d17 75%);box-shadow:0 10px 0 #02251c,0 24px 55px #000b}
 .recipe-modal-card .member-edit-form{gap:10px}
+/* Keep inactive page sections fully hidden even when module layout styles set display */
+main > [hidden]{display:none!important}
 </style>
 </head>
 <body>
