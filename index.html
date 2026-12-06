@@ -135,6 +135,21 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 @media(max-width:600px){#adminAvatar{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;max-width:42px!important;max-height:42px!important;flex-basis:42px!important}}
 
 #customerHome:not([hidden]){display:block}#customerHome .customer-menu-panel,#customerHome .customer-message-panel{margin:16px 0;padding:18px;border-radius:18px;border:1px solid #927b34;background:linear-gradient(145deg,#101c15,#050907);box-shadow:0 5px 0 #30240a,0 0 14px #16b85b20}#customerHome .settings-save{width:100%;margin-top:10px}#customerHome .settings-help{font-size:14px;line-height:1.6}#customerHome .customer-menu-list{min-height:60px;padding:12px;border:1px solid #344b3a;border-radius:12px;background:#070d09;color:#d9d9d9}
+
+/* Desktop header fills the available screen width; no narrow centered header */
+@media(min-width:900px){
+ .shell{width:100%;max-width:1600px;margin:0 auto}
+ .top{width:100%;padding:22px clamp(28px,4vw,64px) 18px}
+ .adminbar{width:100%;max-width:none;margin:14px 0 0;padding:9px 16px}
+ .admin-user-row{gap:16px}
+ .adminbar .admintext{flex:1}
+ .adminbar .brand{margin-left:auto;font-size:clamp(18px,1.8vw,25px)}
+ .adminbar .brand .mark{font-size:clamp(23px,2vw,30px)}
+ .timegrid{width:100%;max-width:none;margin:12px 0}
+ .toolbar{width:100%;max-width:none;margin:12px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .toolbar .tool{width:100%;min-height:46px}
+}
+@media(min-width:1400px){.shell{max-width:1800px}.top{padding-left:56px;padding-right:56px}}
 </style>
 </head>
 <body>
