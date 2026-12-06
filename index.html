@@ -116,6 +116,14 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 .member-statement-note{padding:12px;border:1px solid #66551f;border-radius:12px;background:#100e07;color:#d7ca93;font-size:12px;line-height:1.5}
 .member-card-photo{width:34px;height:34px;border-radius:50%}
 @media(max-width:370px){.member-profile-hero{padding:11px;gap:9px}.member-profile-photo{width:60px;height:60px;flex-basis:60px}.member-info-grid{grid-template-columns:1fr}}
+
+/* Member area is a dedicated full-screen page, not an in-dashboard scroll section */
+#memberModule:not([hidden]){position:fixed;inset:0;z-index:40;width:100%;max-width:none;margin:0;padding:22px 16px calc(28px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:#030303;}
+#memberModule .member-grid{padding-bottom:10px}
+#memberModule .member-page-title{margin-top:18px}
+#memberModule .member-back{position:sticky;top:0;z-index:2;background:#10120c;box-shadow:0 4px 12px #0009}
+#memberModule #memberBackBtn{margin-top:12px}
+@media(min-width:700px){#memberModule:not([hidden]){padding:28px max(22px,calc((100vw - 900px)/2)) 40px}}
 </style>
 </head>
 <body>
@@ -209,7 +217,7 @@ function showMemberPage(which,m){
  ["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);
  const target=$("#"+({list:"memberListPage",view:"memberProfilePage",edit:"memberEditPage",statement:"memberStatementPage"}[which]));
  target.hidden=false;
- if(which==="list"){window.scrollTo({top:0,behavior:"smooth"});return;}
+ if(which==="list"){$("#memberModule").scrollTop=0;return;}
  window.fcEditingMemberId=m.id;
  const photo=m.avatar_url?'<img src="'+escapeMember(m.avatar_url)+'" alt="Member photo">':memberInitials(m);
  const role=roleNames[m.role]||m.role;
@@ -222,7 +230,7 @@ function showMemberPage(which,m){
  }else{
   target.innerHTML=back+hero+'<div class="member-page-title">Full Member Statement</div><div class="member-info-grid"><div class="member-info-item"><small>MEMBER NAME</small><b>'+escapeMember(m.full_name||"—")+'</b></div><div class="member-info-item"><small>USERNAME</small><b>'+escapeMember(m.username||"—")+'</b></div><div class="member-info-item"><small>MEMBER TYPE</small><b>'+role+'</b></div><div class="member-info-item"><small>ACCOUNT STATUS</small><b>'+(m.is_active?"Active":"Inactive")+'</b></div><div class="member-info-item"><small>JOINED</small><b>'+(m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—")+'</b></div></div><div class="member-statement-note">Abhi database mein is member ke orders, payments ya issue/return transactions ka statement module connect nahi hai. Isliye yahan sirf verified profile details dikh rahi hain; transaction totals banaye nahi gaye.</div>';
  }
- target.scrollIntoView({behavior:"smooth",block:"start"});
+ $("#memberModule").scrollTop=0;
 }
 async function loadMembers(){
  const root=$("#memberCards");if(!root)return;
@@ -293,7 +301,7 @@ $("#logoutMenuBtn").onclick=async()=>{await sb.auth.signOut();showLogin("You hav
 $("#refreshBtn").onclick=async()=>{const {data}=await sb.auth.getSession();await handleSession(data.session)};
 $("#menuBtn").onclick=()=>$("#dropdown").classList.toggle("show");
 document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dropdown").classList.remove("show")});
-function navigate(tab){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");const memberView=tab==="customers";$("#memberModule").hidden=!memberView;document.querySelectorAll("main > :not(#memberModule)").forEach(el=>el.hidden=memberView);if(memberView){loadMembers();window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="dashboard"){window.scrollTo({top:0,behavior:"smooth"});}else{toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}}
+function navigate(tab){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");const memberView=tab==="customers";$("#memberModule").hidden=!memberView;document.querySelectorAll("main > :not(#memberModule)").forEach(el=>el.hidden=memberView);if(memberView){loadMembers();$("#memberModule").scrollTop=0;}else if(tab==="dashboard"){window.scrollTo({top:0,behavior:"smooth"});}else{toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}}
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));
