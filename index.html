@@ -194,6 +194,7 @@ body.mint-theme .member-contact-lines{background:linear-gradient(145deg,#07372d,
 .recipe-modal-card .member-edit-form{gap:10px}
 /* Keep inactive page sections fully hidden even when module layout styles set display */
 main > [hidden]{display:none!important}
+.dashboard-links .metric[role="button"]{cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}.dashboard-links .metric[role="button"]:hover,.dashboard-links .metric[role="button"]:focus-visible{transform:translateY(-2px);border-color:var(--green);box-shadow:0 6px 0 #092b12,0 0 17px #16e65a35;outline:none}.dashboard-links .metric[role="button"]:active{transform:translateY(1px)}
 </style>
 </head>
 <body>
@@ -231,20 +232,22 @@ main > [hidden]{display:none!important}
  <section class="grid" aria-label="Business summary">
   <article class="metric green"><div class="metric-top"><div class="metric-label">Active Orders · चालू ऑर्डर</div><div class="metric-icon">🛒</div></div><div class="value green" id="ordersValue">—</div><div class="hint">Orders module connect hone par</div></article>
   <article class="metric"><div class="metric-top"><div class="metric-label">Total Customers · ग्राहक</div><div class="metric-icon">👥</div></div><div class="value" id="customersValue">—</div><div class="hint">Registered customer records</div></article>
-  <article class="metric"><div class="metric-top"><div class="metric-label">Menu & Recipes · व्यंजन</div><div class="metric-icon">🍲</div></div><div class="value" id="recipesValue">—</div><div class="hint">Published food items</div></article>
+  <article class="metric" data-panel="menu" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Menu & Recipes · व्यंजन</div><div class="metric-icon">🍲</div></div><div class="value" id="recipesValue">—</div><div class="hint">Published food items</div></article>
   <article class="metric"><div class="metric-top"><div class="metric-label">Staff On Duty · कर्मचारी</div><div class="metric-icon">🧑‍🍳</div></div><div class="value green" id="staffValue">—</div><div class="hint">Cook, Porter aur Store Keeper</div></article>
   <article class="metric green"><div class="metric-top"><div class="metric-label">Today's Sales · आज की बिक्री</div><div class="metric-icon">💰</div></div><div class="value green" id="salesValue">—</div><div class="hint">Aaj ke completed orders</div></article>
   <article class="metric red"><div class="metric-top"><div class="metric-label">Total Expenses · खर्च</div><div class="metric-icon">📉</div></div><div class="value red" id="expenseValue">—</div><div class="hint">Ration, salary aur other costs</div></article>
   <article class="metric"><div class="metric-top"><div class="metric-label">Profit / Loss · लाभ-नुकसान</div><div class="metric-icon">⚖️</div></div><div class="value" id="profitValue">—</div><div class="hint">Sales minus recorded expenses</div></article>
   <article class="metric green"><div class="metric-top"><div class="metric-label">Inventory Items · स्टॉक</div><div class="metric-icon">📦</div></div><div class="value green" id="stockValue">—</div><div class="hint">Available store records</div></article>
-  <article class="metric green" data-panel="ration"><div class="metric-top"><div class="metric-label">Ration Store · राशन</div><div class="metric-icon">🌾</div></div><div class="value green" id="rationStockValue">—</div><div class="hint">Low Qty: <b class="low-qty-count" id="rationLowQtyValue">—</b> items · Open Ration</div></article>
+  <article class="metric green" data-panel="ration" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Ration Store · राशन</div><div class="metric-icon">🌾</div></div><div class="value green" id="rationStockValue">—</div><div class="hint">Low Qty: <b class="low-qty-count" id="rationLowQtyValue">—</b> items · Open Ration</div></article>
  </section>
- <div class="section-title">Quick Access <small>Admin shortcuts</small></div>
- <section class="grid">
-  <article class="metric" data-panel="orders"><div class="metric-top"><div class="metric-label">Orders Management</div><div class="metric-icon">🧾</div></div><div class="hint">New orders, status aur history</div></article>
-  <article class="metric" data-panel="staff"><div class="metric-top"><div class="metric-label">Staff Duty & Salary</div><div class="metric-icon">👨‍🍳</div></div><div class="hint">Duty timing aur salary register</div></article>
-  <article class="metric" data-panel="menu"><div class="metric-top"><div class="metric-label">Menu & Recipe Maker</div><div class="metric-icon">🍛</div></div><div class="hint">Photo, ingredients aur pricing</div></article>
-  <article class="metric" data-panel="inventory"><div class="metric-top"><div class="metric-label">Inventory Store</div><div class="metric-icon">📦</div></div><div class="hint">Stock in, out aur returns</div></article>
+ <div class="section-title">Food Cart Workspaces <small>Har card apne module se connected hai</small></div>
+ <section class="grid dashboard-links" aria-label="Food Cart modules">
+  <article class="metric green" data-panel="customer-menu" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Today's Menu · आज का मेनू</div><div class="metric-icon">🍽️</div></div><div class="hint">Customer menu, dishes, prices aur ratings kholein</div></article>
+  <article class="metric" data-panel="menu" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Recipes · Recipe Maker</div><div class="metric-icon">🍲</div></div><div class="hint">Recipe add, edit, photo, ingredients aur costing</div></article>
+  <article class="metric" data-panel="recipe-settings" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Recipe Settings</div><div class="metric-icon">⚙️</div></div><div class="hint">Nayi recipe ke default options set karein</div></article>
+  <article class="metric green" data-panel="ration" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Ration Store</div><div class="metric-icon">🌾</div></div><div class="hint">Ration items, purchase, quantity aur stock rate</div></article>
+  <article class="metric" data-panel="orders" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Orders Management</div><div class="metric-icon">🧾</div></div><div class="hint">Customer orders, status aur completion</div></article>
+  <article class="metric" data-panel="customers" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Customers & Members</div><div class="metric-icon">👥</div></div><div class="hint">Member profiles aur account details</div></article>
  </section>
  </section>
 
@@ -342,6 +345,7 @@ function showApp(profile){
  $("#cloudBtn").textContent="● Cloud Connected";$("#adminNameInput").value=profile.full_name||"";
  $("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";
  const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer";
+ if(isAdmin){setSectionPage("dashboardModule");$("#dashboardModule").hidden=false;}
  $("#customerHome").hidden=!isCustomer;
  document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#customerHome)").forEach(x=>x.hidden=!isAdmin);
  if(!isAdmin){
@@ -595,23 +599,21 @@ $("#placeFoodOrder").onclick=async()=>{if(!customerCart.length){toast("Cart empt
 
 function navigate(tab){
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
+ const customer=window.fcCurrentProfile?.role==="customer";
+ if(tab==="dashboard"){setSectionPage("dashboardModule");$("#dashboardModule").hidden=customer;$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});return;}
  if(tab==="ration"){setSectionPage("rationModule");loadRation();return;}
  if(tab==="orders"){setSectionPage("ordersModule");loadAdminFoodOrders();return;}
  if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes(),loadRecipeSettings()]).then(resetRecipeForm);return;}
  if(tab==="recipe-settings"){setSectionPage("recipeSettingsModule");loadRecipeSettings();return;}
  if(tab==="customer-menu"){setSectionPage("customerMenuPage");loadCustomerMenu();return;}
- const memberView=tab==="customers",settingsView=tab==="settings";
- $("#memberModule").hidden=!memberView;$("#settingsModule").hidden=!settingsView;$("#recipeSettingsModule").hidden=true;$("#rationModule").hidden=true;$("#recipeModule").hidden=true;$("#ordersModule").hidden=true;$("#customerMenuPage").hidden=true;
- document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#customerHome)").forEach(el=>el.hidden=memberView||settingsView||window.fcCurrentProfile?.role==="customer");
- if(memberView){loadMembers();$("#memberModule").scrollTop=0;}
- else if(settingsView){openSettings();$("#settingsModule").scrollTop=0;}
- else if(tab==="dashboard"){const customer=window.fcCurrentProfile?.role==="customer";setSectionPage("dashboardModule");$("#dashboardModule").hidden=customer;$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});}
- else{toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}
+ if(tab==="customers"){setSectionPage("memberModule");loadMembers();$("#memberModule").scrollTop=0;return;}
+ if(tab==="settings"){setSectionPage("settingsModule");openSettings();$("#settingsModule").scrollTop=0;return;}
+ toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup nahi hai");
 }
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));
-document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>navigate(b.dataset.panel));
+document.querySelectorAll("[data-panel]").forEach(b=>{const go=()=>navigate(b.dataset.panel);b.onclick=go;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}};});
 $("#reportBtn").onclick=()=>toast("PDF report module agle step mein connect hoga");
 $("#backupBtn").onclick=()=>toast("Backup module agle step mein banega");
 $("#cloudBtn").onclick=()=>toast("Supabase connection active");
