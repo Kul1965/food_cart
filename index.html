@@ -34,13 +34,13 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
  .action{font-size:15px;padding:12px 13px;min-height:46px}
  .section-title{font-size:19px;align-items:flex-start;flex-direction:column;gap:3px}
  .section-title small{font-size:12px}
- .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
- .metric{min-height:160px;padding:14px 12px 13px;border-radius:18px}
- .metric-top{gap:4px}
- .metric-label{font-size:14px;line-height:1.4;max-width:calc(100% - 38px)}
- .metric-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}
- .value{font-size:clamp(25px,7vw,30px);margin:11px 0 5px}
- .hint{font-size:12px;line-height:1.4}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .metric{min-width:0;min-height:112px;padding:9px 8px 8px;border-radius:14px}
+ .metric-top{gap:3px;align-items:center}
+ .metric-label{font-size:11px;line-height:1.25;max-width:calc(100% - 27px);overflow-wrap:anywhere}
+ .metric-icon{width:25px;height:25px;flex-basis:25px;font-size:14px}
+ .value{font-size:clamp(19px,5.5vw,24px);margin:7px 0 3px}
+ .hint{font-size:9px;line-height:1.25;overflow-wrap:anywhere}
  .notice{font-size:13px;line-height:1.6}
  .nav{gap:3px}
  .nav button{font-size:12px;padding:9px 2px 7px;gap:4px;min-height:61px}
@@ -53,12 +53,12 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
  .login-card button{font-size:16px;padding:15px}
 }
 @media(max-width:370px){
- .grid{grid-template-columns:1fr}
- .metric{min-height:138px;padding:16px}
- .metric-label{font-size:15px;max-width:80%}
- .metric-icon{width:40px;height:40px;flex-basis:40px;font-size:21px}
- .value{font-size:30px}
- .hint{font-size:13px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .metric{min-height:104px;padding:8px 6px;border-radius:12px}
+ .metric-label{font-size:10px;max-width:calc(100% - 24px)}
+ .metric-icon{width:22px;height:22px;flex-basis:22px;font-size:12px}
+ .value{font-size:18px}
+ .hint{font-size:8px}
  .brand .mark{font-size:34px}
  .brand{font-size:23px}
 }
@@ -236,6 +236,7 @@ main > [hidden]{display:none!important}
   <article class="metric red"><div class="metric-top"><div class="metric-label">Total Expenses · खर्च</div><div class="metric-icon">📉</div></div><div class="value red" id="expenseValue">—</div><div class="hint">Ration, salary aur other costs</div></article>
   <article class="metric"><div class="metric-top"><div class="metric-label">Profit / Loss · लाभ-नुकसान</div><div class="metric-icon">⚖️</div></div><div class="value" id="profitValue">—</div><div class="hint">Sales minus recorded expenses</div></article>
   <article class="metric green"><div class="metric-top"><div class="metric-label">Inventory Items · स्टॉक</div><div class="metric-icon">📦</div></div><div class="value green" id="stockValue">—</div><div class="hint">Available store records</div></article>
+  <article class="metric green" data-panel="ration"><div class="metric-top"><div class="metric-label">Ration Store · राशन</div><div class="metric-icon">🌾</div></div><div class="value green" id="rationStockValue">—</div><div class="hint">Low Qty: <b id="rationLowQtyValue">—</b> items · Open Ration</div></article>
  </section>
  <div class="section-title">Quick Access <small>Admin shortcuts</small></div>
  <section class="grid">
@@ -445,6 +446,8 @@ async function loadAdminSummary(){
  const active=ps.filter(x=>x.is_active);
  $("#customersValue").textContent=active.filter(x=>x.role==="customer").length;
  $("#staffValue").textContent=active.filter(x=>["cook","porter","store_keeper"].includes(x.role)).length;
+ const {data:ri,error:re}=await sb.from("ration_items").select("stock_qty").eq("is_active",true);
+ if(!re){const items=ri||[];$("#rationStockValue").textContent=items.length;$("#rationLowQtyValue").textContent=items.filter(x=>Number(x.stock_qty)<=1).length;}
  $("#cloudBtn").textContent="● Cloud ON";
 }
 async function handleSession(session){
