@@ -233,7 +233,7 @@ main > [hidden]{display:none!important}
   <article class="metric green"><div class="metric-top"><div class="metric-label">Active Orders · चालू ऑर्डर</div><div class="metric-icon">🛒</div></div><div class="value green" id="ordersValue">—</div><div class="hint">Orders module connect hone par</div></article>
   <article class="metric"><div class="metric-top"><div class="metric-label">Total Customers · ग्राहक</div><div class="metric-icon">👥</div></div><div class="value" id="customersValue">—</div><div class="hint">Registered customer records</div></article>
   <article class="metric" data-panel="menu" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Menu & Recipes · व्यंजन</div><div class="metric-icon">🍲</div></div><div class="value" id="recipesValue">—</div><div class="hint">Published food items</div></article>
-  <article class="metric"><div class="metric-top"><div class="metric-label">Staff On Duty · कर्मचारी</div><div class="metric-icon">🧑‍🍳</div></div><div class="value green" id="staffValue">—</div><div class="hint">Cook, Porter aur Store Keeper</div></article>
+  <article class="metric green" data-panel="staff" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Staff On Duty · कर्मचारी</div><div class="metric-icon">🧑‍🍳</div></div><div class="value green" id="staffValue">—</div><div class="hint" id="staffDutyHint">Staff duty status</div></article>
   <article class="metric green"><div class="metric-top"><div class="metric-label">Today's Sales · आज की बिक्री</div><div class="metric-icon">💰</div></div><div class="value green" id="salesValue">—</div><div class="hint">Aaj ke completed orders</div></article>
   <article class="metric red"><div class="metric-top"><div class="metric-label">Total Expenses · खर्च</div><div class="metric-icon">📉</div></div><div class="value red" id="expenseValue">—</div><div class="hint">Ration, salary aur other costs</div></article>
   <article class="metric"><div class="metric-top"><div class="metric-label">Profit / Loss · लाभ-नुकसान</div><div class="metric-icon">⚖️</div></div><div class="value" id="profitValue">—</div><div class="hint">Sales minus recorded expenses</div></article>
@@ -252,6 +252,14 @@ main > [hidden]{display:none!important}
  </section>
 
 
+ <section id="staffModule" hidden>
+  <div class="eyebrow">FOOD CART · STAFF CONTROL</div><h1 class="heading">👨‍🍳 Staff & Duty</h1><p class="sub">Cook, Porter aur Store Keeper ki duty live manage karein</p>
+  <button class="member-back" type="button" id="staffBackBtn">← Dashboard</button>
+  <div class="section-title">Duty Summary <small id="staffCountLabel">Loading…</small></div>
+  <section class="grid" aria-label="Duty summary"><article class="metric green"><div class="metric-top"><div class="metric-label">ON DUTY</div><div class="metric-icon">🟢</div></div><div class="value green" id="staffOnCount">—</div><div class="hint">Abhi duty par</div></article><article class="metric"><div class="metric-top"><div class="metric-label">OFF DUTY</div><div class="metric-icon">⚪</div></div><div class="value" id="staffOffCount">—</div><div class="hint">Abhi duty par nahi</div></article></section>
+  <div class="section-title">Staff Members <small>Duty status yahin se badlein</small></div>
+  <div id="staffDutyList" class="member-grid" aria-live="polite"><div class="member-loading">Staff load ho rahe hain…</div></div>
+ </section>
  <section id="rationModule" hidden>
   <div class="eyebrow">ADMIN · INVENTORY CONTROL</div><h1 class="heading">🌾 Ration Store</h1><p class="sub">Purchase, stock quantity aur supplier record manage karein</p>
   <div class="ration-top-actions"><button type="button" class="settings-save" id="openRationItemModal">＋ Add New Ration Item</button><button type="button" class="settings-save ration-purchase-open" id="openRationPurchaseModal">🛒 Purchase Stock</button></div>
@@ -493,7 +501,9 @@ async function loadAdminSummary(){
  if(error){toast("Dashboard data load nahi hua: "+error.message);return;}
  const active=ps.filter(x=>x.is_active);
  $("#customersValue").textContent=active.filter(x=>x.role==="customer").length;
- $("#staffValue").textContent=active.filter(x=>["cook","porter","store_keeper"].includes(x.role)).length;
+ const {data:dutyRows,error:dutyError}=await sb.from("staff_duty").select("duty_status");
+ if(!dutyError){const on=(dutyRows||[]).filter(x=>x.duty_status==="on").length;$("#staffValue").textContent=on;$("#staffDutyHint").textContent=on+" staff ON DUTY · Status dekhne ke liye kholein";}
+ else{$("#staffValue").textContent="—";$("#staffDutyHint").textContent="Duty status load nahi hua";}
  const {data:ri,error:re}=await sb.from("ration_items").select("stock_qty").eq("is_active",true);
  if(!re){const items=ri||[];$("#rationStockValue").textContent=items.length;$("#rationLowQtyValue").textContent=items.filter(x=>Number(x.stock_qty)<=1).length;}
  $("#cloudBtn").textContent="● Cloud ON";
@@ -521,7 +531,7 @@ $("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMes
 
 let rationCache=[],recipeCache=[],customerCart=[];
 let recipeSettingsDefaults={default_servings:1,default_prep_time:"15–20 minutes",default_chef_recommendation:"Fresh, ghar jaisa swaad…",default_publish:false};
-function setSectionPage(id){["dashboardModule","rationModule","recipeModule","recipeSettingsModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
+function setSectionPage(id){["dashboardModule","rationModule","staffModule","recipeModule","recipeSettingsModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#staffModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
 async function loadRation(){
  const root=$("#rationItemsList");if(!root)return;root.innerHTML='<div class="member-loading">Ration stock loading…</div>';
  const {data,error}=await sb.from("ration_items").select("*").order("category").order("name");
@@ -603,6 +613,7 @@ function navigate(tab){
  const customer=window.fcCurrentProfile?.role==="customer";
  if(tab==="dashboard"){setSectionPage("dashboardModule");$("#dashboardModule").hidden=customer;$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});return;}
  if(tab==="ration"){setSectionPage("rationModule");loadRation();return;}
+ if(tab==="staff"){setSectionPage("staffModule");loadStaffDuty();return;}
  if(tab==="orders"){setSectionPage("ordersModule");loadAdminFoodOrders();return;}
  if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes(),loadRecipeSettings()]).then(resetRecipeForm);return;}
  if(tab==="recipe-settings"){setSectionPage("recipeSettingsModule");loadRecipeSettings();return;}
@@ -611,6 +622,29 @@ function navigate(tab){
  if(tab==="settings"){setSectionPage("settingsModule");openSettings();$("#settingsModule").scrollTop=0;return;}
  toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup nahi hai");
 }
+let staffDutyCache=[];
+function renderStaffDuty(){
+ const root=$("#staffDutyList");if(!root)return;
+ const on=staffDutyCache.filter(x=>x.duty_status==="on").length,off=staffDutyCache.length-on;
+ $("#staffOnCount").textContent=on;$("#staffOffCount").textContent=off;$("#staffCountLabel").textContent=staffDutyCache.length+" staff members";
+ if(!staffDutyCache.length){root.innerHTML='<div class="member-loading">Cook, Porter ya Store Keeper ka active profile nahi mila.</div>';return;}
+ root.innerHTML=staffDutyCache.map(m=>{const isOn=m.duty_status==="on";const role=roleNames[m.role]||m.role;return '<article class="member-card '+(m.is_active?"":"inactive")+'"><div class="member-head"><div class="member-avatar">'+(m.role==="cook"?"👨‍🍳":m.role==="porter"?"🛵":"📦")+'</div><div style="min-width:0;flex:1"><div class="member-name">'+escapeMember(m.full_name||"Staff")+'</div><div class="member-role">'+escapeMember(role)+'</div></div></div><div class="member-status" style="margin-top:12px;color:'+(isOn?"#23e968":"#aaa")+'">'+(isOn?"● ON DUTY":"○ OFF DUTY")+'</div><button type="button" class="'+(isOn?"settings-delete":"settings-save")+'" style="width:100%;margin-top:10px" data-duty-id="'+m.id+'" data-duty-next="'+(isOn?"off":"on")+'" '+(!m.is_active?"disabled":"")+'>'+(isOn?"Turn Duty OFF":"Turn Duty ON")+'</button></article>';}).join("");
+}
+async function loadStaffDuty(){
+ const root=$("#staffDutyList");root.innerHTML='<div class="member-loading">Staff duty status load ho raha hai…</div>';
+ const {data,error}=await sb.from("profiles").select("id,full_name,role,is_active,staff_duty(duty_status)").in("role",["cook","porter","store_keeper"]).order("full_name");
+ if(error){root.innerHTML='<div class="member-loading">Staff load nahi hua: '+escapeMember(error.message)+'</div>';return;}
+ staffDutyCache=(data||[]).map(m=>({...m,duty_status:m.staff_duty?.[0]?.duty_status||"off"}));renderStaffDuty();
+}
+$("#staffDutyList").addEventListener("click",async e=>{
+ const btn=e.target.closest("[data-duty-id]");if(!btn)return;
+ const next=btn.dataset.dutyNext,id=btn.dataset.dutyId,old=btn.textContent;btn.disabled=true;btn.textContent="Saving…";
+ const {data:{session}}=await sb.auth.getSession();if(!session){btn.disabled=false;btn.textContent=old;toast("Session expire ho gaya. Login karein.");return;}
+ const {error}=await sb.from("staff_duty").upsert({profile_id:id,duty_status:next,updated_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"profile_id"});
+ if(error){btn.disabled=false;btn.textContent=old;toast("Duty update nahi hui: "+error.message);return;}
+ toast("Staff duty "+(next==="on"?"ON":"OFF")+" ho gayi");await loadStaffDuty();await loadAdminSummary();
+});
+$("#staffBackBtn").onclick=()=>navigate("dashboard");
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));
