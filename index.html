@@ -431,6 +431,27 @@ main > [hidden]{display:none!important}
 .customer-recipe-card .recipe-review-box .food-actions .food-qty-stepper[hidden]{display:none!important}
 .customer-recipe-card .recipe-review-box .food-actions .food-qty-stepper button{height:27px!important;min-height:27px!important;width:27px!important;min-width:27px!important}
 @media(max-width:420px){#adminRecipeList .admin-customer-preview{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}#adminRecipeList .admin-customer-preview .customer-recipe-card .food-info{padding:7px!important}#adminRecipeList .admin-customer-preview .customer-recipe-card .food-photo{height:92px!important}}
+
+/* Smaller readable text; let dish details wrap fully instead of clipping */
+.customer-recipe-card .food-title-price h3{font-size:11px!important;line-height:1.2!important}
+.customer-recipe-card .food-title-price .food-price{font-size:9px!important;padding:3px 6px!important;font-weight:700!important}
+.customer-recipe-card .food-rating{font-size:9px!important;line-height:1.25!important;margin:4px 0!important}
+.customer-recipe-card .food-description{
+ display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;
+ overflow:visible!important;white-space:normal!important;max-height:none!important;
+ font-size:10px!important;line-height:1.28!important;margin:5px 0!important;overflow-wrap:anywhere
+}
+.customer-recipe-card .chef-note{
+ display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;
+ overflow:visible!important;white-space:normal!important;max-height:none!important;
+ font-size:9px!important;line-height:1.25!important;margin:4px 0!important;padding:4px 6px!important;overflow-wrap:anywhere
+}
+.customer-recipe-card .recipe-meta-line{font-size:9px!important;line-height:1.2!important;margin:4px 0!important}
+.customer-recipe-card .food-review{font-size:9px!important;line-height:1.2!important;margin:3px 0!important}
+.customer-recipe-card .recipe-review-inputs .rating-select,
+.customer-recipe-card .recipe-review-text{font-size:9px!important;height:26px!important;min-height:26px!important;padding:3px 5px!important}
+.customer-recipe-card .recipe-review-box .food-actions>button,
+.customer-recipe-card .recipe-review-box .food-actions .review-submit-btn{font-size:9px!important;height:24px!important;min-height:24px!important;padding:2px 4px!important}
 </style>
 
 </head>
