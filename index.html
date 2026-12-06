@@ -491,6 +491,29 @@ main > [hidden]{display:none!important}
  from{ text-shadow:0 0 2px #fff2a8,0 0 5px #ffd75e,0 0 8px #ffb52e,1px 2px 3px #000; }
  to{ text-shadow:0 0 4px #fff8c9,0 0 9px #ffe16a,0 0 16px #ffb52e,1px 2px 3px #000; }
 }
+
+/* High-contrast dish title badge: bright white on vivid orange */
+.customer-recipe-card .food-photo-title{
+ left:7px!important;right:auto!important;bottom:7px!important;
+ width:max-content!important;max-width:calc(100% - 14px)!important;
+ padding:5px 9px!important;border:1px solid #fff3b0!important;
+ border-radius:8px!important;
+ background:linear-gradient(135deg,#ffec65,#ff9d00 58%,#ed4b00)!important;
+ color:#241300!important;
+ font-size:11px!important;font-weight:1000!important;line-height:1.15!important;
+ letter-spacing:.15px!important;
+ text-shadow:0 1px 0 #fff4bd!important;
+ box-shadow:0 0 0 2px #ffb30055,0 0 9px 3px #ff9d00cc,0 2px 8px #0009!important;
+ animation:foodTitleAmber 1.8s ease-in-out infinite alternate!important;
+}
+.customer-recipe-card .food-photo-title::before{
+ content:"✦"!important;color:#fff!important;font-size:11px!important;
+ margin-right:5px!important;text-shadow:0 0 4px #fff!important;
+}
+@keyframes foodTitleAmber{
+ from{box-shadow:0 0 0 1px #ffb30055,0 0 6px 2px #ff9d0088,0 2px 7px #0009}
+ to{box-shadow:0 0 0 2px #fff1a088,0 0 13px 5px #ff9d00,0 2px 7px #0009}
+}
 </style>
 
 </head>
