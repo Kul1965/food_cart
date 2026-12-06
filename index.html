@@ -621,9 +621,9 @@ main > [hidden]{display:none!important}
   <div class="eyebrow">ADMIN CONTROL CENTER</div>
   <h1 class="heading">Customer & Member Management</h1>
   <p class="sub">Customer aur Store Keeper ke member cards, profile details aur account status</p>
-  <div class="member-profile-actions"><button class="primary" type="button" id="addMemberBtn">＋ Add New Member</button></div>
+  <div class="member-profile-actions"><button class="primary" type="button" id="addMemberBtn">＋ Add New Member</button><button class="action gold" type="button" id="addStaffBtn">＋ Add Staff</button></div>
   <section id="memberAddPage" hidden class="settings-panel">
-   <div class="member-page-title">➕ Add Member / Staff Account</div>
+   <div class="member-page-title" id="memberAddTitle">➕ Add Member Account</div>
    <form id="memberAddForm" class="member-edit-form">
     <label>Full Name<input name="full_name" required maxlength="100" placeholder="Member ka poora naam"></label>
     <label>Username<input name="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9._-]+" placeholder="login username"></label>
@@ -632,7 +632,7 @@ main > [hidden]{display:none!important}
     <label>Contact Number<input name="contact_number" type="tel" placeholder="Mobile number"></label>
     <label>Address<textarea name="address" placeholder="House / street / area / city"></textarea></label>
     <label>Customer / Member Photo<input name="avatar" id="memberAddAvatar" type="file" accept="image/*"></label><div id="memberAddPhotoPreview" class="member-avatar" hidden></div>
-    <div class="member-profile-actions"><button class="primary" type="submit">Create Member Account</button><button type="button" id="cancelAddMember">Cancel</button></div>
+    <div class="member-profile-actions"><button class="primary" id="memberAddSubmit" type="submit">Create Member Account</button><button type="button" id="cancelAddMember">Cancel</button></div>
    </form><div id="memberAddStatus" class="member-statement-note" aria-live="polite">Account create hone par login details member ko dein.</div>
   </section>
   <div class="section-title">Community Members <small>Customers & Staff</small></div>
@@ -796,7 +796,9 @@ $("#memberModule").addEventListener("click",e=>{
  if(e.target.closest("[data-member-back]")){showMemberPage("list");return;}
  const action=e.target.closest("[data-member-action]");if(action){const m=memberCache.find(x=>x.id===window.fcEditingMemberId);if(m)showMemberPage(action.dataset.memberAction,m);}
 });
-$("#addMemberBtn").onclick=()=>{["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);$("#memberAddPage").hidden=false;$("#memberAddForm").reset();$("#memberAddStatus").textContent="Account create hone par login details member ko dein.";$("#memberModule").scrollTop=0;};
+function openMemberAddForm(kind){["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);$("#memberAddPage").hidden=false;$("#memberAddForm").reset();const staff=kind==="staff";$("#memberAddTitle").textContent=staff?"👨‍🍳 Add Staff Account":"➕ Add Member Account";$("#memberAddSubmit").textContent=staff?"Create Staff Account":"Create Member Account";$("#memberAddForm").elements.role.value=staff?"cook":"customer";$("#memberAddStatus").textContent=staff?"Staff role select karein: Cook, Porter ya Store Keeper. Account create hone par login details dein.":"Account create hone par login details member ko dein." ;$("#memberModule").scrollTop=0;}
+$("#addMemberBtn").onclick=()=>openMemberAddForm("member");
+$("#addStaffBtn").onclick=()=>openMemberAddForm("staff");
 $("#cancelAddMember").onclick=()=>showMemberPage("list");
 $("#memberAddAvatar").addEventListener("change",e=>{const file=e.target.files?.[0],preview=$("#memberAddPhotoPreview");if(!file){preview.hidden=true;preview.innerHTML="";return;}if(!file.type.startsWith("image/")){toast("Image file select karein");e.target.value="";preview.hidden=true;return;}preview.hidden=false;preview.innerHTML="";const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="Member photo preview";img.style.cssText="width:72px;height:72px;object-fit:cover;border-radius:50%";preview.appendChild(img);});
 $("#memberAddForm").addEventListener("submit",async e=>{
