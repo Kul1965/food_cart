@@ -468,6 +468,29 @@ main > [hidden]{display:none!important}
 .nav button[data-tab="cart"] .ico{color:#f3d68a}
 .nav button[data-tab="messages"] .ico{color:#9ce5ca}
 @media(max-width:520px){.nav button[data-tab="cart"],.nav button[data-tab="messages"]{min-width:66px;padding-left:7px;padding-right:7px;font-size:10px}.nav button[data-tab="cart"] .ico,.nav button[data-tab="messages"] .ico{font-size:18px}}
+
+/* Compact dish title with a warm glowing-bulb highlight */
+.customer-recipe-card .food-photo-title{
+ font-size:10px!important;
+ line-height:1.15!important;
+ letter-spacing:.2px!important;
+ padding:13px 7px 6px!important;
+ color:#fff0a6!important;
+ text-shadow:0 0 3px #fff2a8,0 0 7px #ffd75e,0 0 13px #ffb52e,1px 2px 3px #000!important;
+ background:linear-gradient(transparent,#071b15d9)!important;
+ animation:foodTitleGlow 2.4s ease-in-out infinite alternate;
+}
+.customer-recipe-card .food-photo-title::before{
+ content:"💡";
+ display:inline-block;
+ margin-right:4px;
+ font-size:10px;
+ filter:drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 6px #ffbd38);
+}
+@keyframes foodTitleGlow{
+ from{ text-shadow:0 0 2px #fff2a8,0 0 5px #ffd75e,0 0 8px #ffb52e,1px 2px 3px #000; }
+ to{ text-shadow:0 0 4px #fff8c9,0 0 9px #ffe16a,0 0 16px #ffb52e,1px 2px 3px #000; }
+}
 </style>
 
 </head>
