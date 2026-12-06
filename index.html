@@ -221,6 +221,7 @@ main > [hidden]{display:none!important}
    <button class="settings-save" type="button" id="customerOpenMessenger">Open Messenger</button>
   </section>
  </section>
+ <section id="dashboardModule">
  <div class="eyebrow">ADMIN CONTROL CENTER</div>
  <h1 class="heading">Dashboard Overview</h1>
  <p class="sub">Food Cart ka poora business ek jagah — simple, clear aur mobile friendly</p>
@@ -242,6 +243,7 @@ main > [hidden]{display:none!important}
   <article class="metric" data-panel="staff"><div class="metric-top"><div class="metric-label">Staff Duty & Salary</div><div class="metric-icon">👨‍🍳</div></div><div class="hint">Duty timing aur salary register</div></article>
   <article class="metric" data-panel="menu"><div class="metric-top"><div class="metric-label">Menu & Recipe Maker</div><div class="metric-icon">🍛</div></div><div class="hint">Photo, ingredients aur pricing</div></article>
   <article class="metric" data-panel="inventory"><div class="metric-top"><div class="metric-label">Inventory Store</div><div class="metric-icon">📦</div></div><div class="hint">Stock in, out aur returns</div></article>
+ </section>
  </section>
 
 
@@ -467,7 +469,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dro
 $("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMessenger").onclick=()=>toast("Messenger module agle step mein connect karenge");
 
 let rationCache=[],recipeCache=[],customerCart=[];
-function setSectionPage(id){["rationModule","recipeModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
+function setSectionPage(id){["dashboardModule","rationModule","recipeModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
 async function loadRation(){
  const root=$("#rationItemsList");if(!root)return;root.innerHTML='<div class="member-loading">Ration stock loading…</div>';
  const {data,error}=await sb.from("ration_items").select("*").order("category").order("name");
@@ -555,7 +557,7 @@ function navigate(tab){
  document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#customerHome)").forEach(el=>el.hidden=memberView||settingsView||window.fcCurrentProfile?.role==="customer");
  if(memberView){loadMembers();$("#memberModule").scrollTop=0;}
  else if(settingsView){openSettings();$("#settingsModule").scrollTop=0;}
- else if(tab==="dashboard"){const customer=window.fcCurrentProfile?.role==="customer";$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});}
+ else if(tab==="dashboard"){const customer=window.fcCurrentProfile?.role==="customer";setSectionPage("dashboardModule");$("#dashboardModule").hidden=customer;$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});}
  else{toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}
 }
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
