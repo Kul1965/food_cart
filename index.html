@@ -347,7 +347,8 @@ function showApp(profile){
  const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer";
  if(isAdmin){setSectionPage("dashboardModule");$("#dashboardModule").hidden=false;}
  $("#customerHome").hidden=!isCustomer;
- document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#customerHome)").forEach(x=>x.hidden=!isAdmin);
+ document.querySelectorAll("main > :not(#dashboardModule):not(#customerHome)").forEach(x=>x.hidden=true);
+ $("#dashboardModule").hidden=!isAdmin;
  if(!isAdmin){
   document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");
   document.querySelectorAll('[data-tab="settings"]').forEach(x=>x.hidden=false);
