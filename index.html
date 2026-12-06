@@ -514,6 +514,23 @@ main > [hidden]{display:none!important}
  from{box-shadow:0 0 0 1px #ffb30055,0 0 6px 2px #ff9d0088,0 2px 7px #0009}
  to{box-shadow:0 0 0 2px #fff1a088,0 0 13px 5px #ff9d00,0 2px 7px #0009}
 }
+
+/* Slim glowing text on transparent dark photo overlay — no badge/button */
+.customer-recipe-card .food-photo-title{
+ left:0!important;right:0!important;bottom:0!important;width:auto!important;max-width:none!important;
+ margin:0!important;padding:12px 8px 6px!important;
+ border:0!important;border-radius:0!important;
+ background:linear-gradient(transparent,#050807d9 35%,#050807f2)!important;
+ color:#8dffdc!important;
+ font-size:10px!important;font-weight:850!important;line-height:1.15!important;
+ letter-spacing:.2px!important;text-shadow:0 0 3px #4fffc1,0 0 7px #00d99a,0 1px 3px #000!important;
+ box-shadow:none!important;animation:foodTitleMintGlow 2s ease-in-out infinite alternate!important;
+}
+.customer-recipe-card .food-photo-title::before{content:none!important;display:none!important}
+@keyframes foodTitleMintGlow{
+ from{text-shadow:0 0 2px #4fffc1,0 0 4px #00d99a,0 1px 3px #000}
+ to{text-shadow:0 0 4px #b7ffe9,0 0 9px #00e6a3,0 0 13px #00a879,0 1px 3px #000}
+}
 </style>
 
 </head>
