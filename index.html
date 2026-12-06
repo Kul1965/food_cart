@@ -121,12 +121,14 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const FC_CONFIG={supabaseUrl:"https://kbxpgdpqinwrkjhfafys.supabase.co",supabaseAnonKey:"sb_publishable_xmLCfzw3k3sX-EJsEREDiQ_QM-ZId5E"};
+// Capture the recovery fragment BEFORE Supabase processes and clears it.
+const FC_INITIAL_HASH=location.hash;
+let recoveryMode = new URLSearchParams(FC_INITIAL_HASH.slice(1)).get("type")==="recovery" || new URLSearchParams(location.search).get("type")==="recovery";
 window.foodCartSupabase=window.supabase.createClient(FC_CONFIG.supabaseUrl,FC_CONFIG.supabaseAnonKey);
 const sb=window.foodCartSupabase,$=s=>document.querySelector(s);
 function updateClock(){const d=new Date();$("#clock").textContent=d.toLocaleTimeString("en-IN");$("#date").textContent=d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})}
 updateClock();setInterval(updateClock,1000);
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
-let recoveryMode = new URLSearchParams(location.hash.slice(1)).get("type")==="recovery" || new URLSearchParams(location.search).get("type")==="recovery";
 function showLogin(message=""){ $("#recoveryScreen").style.display="none";$("#appShell").style.display="none";$("#loginScreen").style.display="grid";$("#loginError").textContent=message; }
 function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display="none";$("#loginScreen").style.display="none";$("#recoveryScreen").style.display="grid";$("#recoveryError").textContent=message;}
 function showApp(profile){$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";if(profile.role!=="admin"){$(".heading").textContent=(profile.role||"User").replace("_"," ")+" Dashboard";$("#dashboardNotice").textContent="Aapka login sahi hai. Is role ka alag dashboard agle module mein banega.";document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");}else{loadAdminSummary();}}
