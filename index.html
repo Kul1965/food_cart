@@ -396,9 +396,14 @@ main > [hidden]{display:none!important}
 .published-recipes-head h2{font-size:17px;margin:8px 0 4px}
 .published-recipes-head p{font-size:11px;margin:3px 0 10px}
 
-#adminRecipeList .admin-customer-preview{margin-top:10px}
-#adminRecipeList .admin-customer-preview .customer-recipe-card{max-width:220px}
+#adminRecipeList .admin-customer-preview{margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(245px,260px))}
+#adminRecipeList .admin-customer-preview .customer-recipe-card{width:100%;max-width:260px}
+#adminRecipeList .admin-customer-preview .customer-recipe-card .chef-note,
+#adminRecipeList .admin-customer-preview .customer-recipe-card .food-description{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;overflow:visible!important;white-space:normal!important;max-height:none!important}
+#adminRecipeList .admin-customer-preview .customer-recipe-card .food-actions .add-to-cart-btn{min-height:34px!important;height:34px!important;padding:3px 8px!important;font-size:11px!important;box-shadow:0 2px 0 #73522c!important}
+#adminRecipeList .admin-customer-preview .customer-recipe-card .recipe-review-box button{min-height:32px!important;height:32px!important;padding:3px 8px!important;font-size:11px!important;box-shadow:0 2px 0 #654827!important}
 #adminRecipeList .admin-customer-preview button:disabled,#adminRecipeList .admin-customer-preview select:disabled,#adminRecipeList .admin-customer-preview textarea:disabled{opacity:1;cursor:default}
+@media(max-width:520px){#adminRecipeList .admin-customer-preview{grid-template-columns:repeat(auto-fill,minmax(245px,260px))}}
 </style>
 
 </head>
