@@ -232,7 +232,8 @@ async function loadMembers(){
  memberCache=data||[];renderMemberCards();
 }
 $("#memberCards").addEventListener("click",async e=>{
- const btn=e.target.closest("button[data-action]");if(!btn)return;
+ const btn=e.target.closest("button[data-action]");
+ if(!btn){const card=e.target.closest("[data-member-id]");const m=memberCache.find(x=>x.id===card?.dataset.memberId);if(m)showMemberPage("view",m);return;}
  const card=btn.closest("[data-member-id]"),m=memberCache.find(x=>x.id===(card?.dataset.memberId));if(!m)return;
  if(btn.dataset.action==="view")showMemberPage("view",m);
  if(btn.dataset.action==="statement")showMemberPage("statement",m);
