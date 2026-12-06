@@ -132,9 +132,16 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
   <article class="metric" data-panel="inventory"><div class="metric-top"><div class="metric-label">Inventory Store</div><div class="metric-icon">📦</div></div><div class="hint">Stock in, out aur returns</div></article>
  </section>
 
- <div class="section-title" id="membersHeading">Community Members <small>Store Keeper & Customers</small></div>
- <section class="member-grid" id="memberCards" aria-live="polite"><div class="member-loading">Members load ho rahe hain…</div></section>
- <div class="member-detail" id="memberDetail" hidden></div>
+
+ <section id="memberModule" hidden>
+  <div class="eyebrow">ADMIN CONTROL CENTER</div>
+  <h1 class="heading">Customer & Member Management</h1>
+  <p class="sub">Customer aur Store Keeper ke member cards, profile details aur account status</p>
+  <div class="section-title">Community Members <small>2 Customers · 1 Store Keeper</small></div>
+  <section class="member-grid" id="memberCards" aria-live="polite"><div class="member-loading">Members load ho rahe hain…</div></section>
+  <div class="member-detail" id="memberDetail" hidden></div>
+  <button class="action gold" id="memberBackBtn" type="button">← Dashboard par wapas</button>
+ </section>
  <div class="notice" id="dashboardNotice">🔐 Secure Admin session active. Summary mein sirf connected records dikhaye jayenge; jinka module abhi nahi bana unke numbers blank rahenge.</div>
 </main>
 </div>
@@ -234,7 +241,8 @@ $("#logoutMenuBtn").onclick=async()=>{await sb.auth.signOut();showLogin("You hav
 $("#refreshBtn").onclick=async()=>{const {data}=await sb.auth.getSession();await handleSession(data.session)};
 $("#menuBtn").onclick=()=>$("#dropdown").classList.toggle("show");
 document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dropdown").classList.remove("show")});
-function navigate(tab){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");if(tab==="dashboard")window.scrollTo({top:0,behavior:"smooth"});else toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}
+function navigate(tab){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");const memberView=tab==="customers";$("#memberModule").hidden=!memberView;document.querySelectorAll("main > :not(#memberModule)").forEach(el=>el.hidden=memberView);if(memberView){loadMembers();window.scrollTo({top:0,behavior:"smooth"});}else if(tab==="dashboard"){window.scrollTo({top:0,behavior:"smooth"});}else{toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}}
+$("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));
 document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>navigate(b.dataset.panel));
