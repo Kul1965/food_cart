@@ -256,9 +256,10 @@ body.mint-theme .member-contact-lines{background:linear-gradient(145deg,#07372d,
   <div class="eyebrow">FOOD CART · RECIPE STUDIO</div><h1 class="heading">🍲 Recipe Maker</h1><p class="sub">Recipe, ration costing, profit aur customer menu ek jagah</p>
   <div class="recipe-top-actions"><button type="button" class="settings-save" id="openRecipeForm">＋ Add New Recipe</button></div><div class="recipe-modal" id="recipeFormModal" hidden><div class="recipe-modal-backdrop" data-close-recipe-form></div><section class="recipe-modal-card"><div class="ration-modal-head"><h2 id="recipeFormTitle">➕ Add New Recipe</h2><button type="button" data-close-recipe-form>✕</button></div><form id="recipeForm" class="member-edit-form"><input type="hidden" id="recipeId"><label>Recipe / Dish Name<input id="recipeName" required placeholder="Dish name"></label><label>Dish Details<textarea id="recipeDescription" placeholder="Ingredients, taste, special details"></textarea></label><label>Chef Recommendation<input id="recipeChef" placeholder="Fresh, ghar jaisa swaad…"></label><label>Recipe Photo<input id="recipePhoto" type="file" accept="image/*"></label><div class="recipe-two"><label>Preparation Time<input id="recipePrep" placeholder="15–20 minutes"></label><label>Servings<input id="recipeServings" type="number" min="1" value="1" required></label></div><label>Selling Price (Rs)<input id="recipePrice" type="number" min="0" step="0.01" value="0" required></label><div class="section-title">Ingredients from Ration Store <small>Quantity per serving · stock and cost</small></div><div id="recipeIngredientRows"></div><button type="button" class="member-back" id="addRecipeIngredient">＋ Add Ingredient</button><div class="recipe-cost" id="recipeCost">Estimated cost: Rs 0.00 · Profit: Rs 0.00</div><label class="recipe-publish"><input id="recipePublished" type="checkbox"> Publish to Customer Dashboard</label><button class="settings-save">Save Recipe</button><button type="button" class="member-back" id="recipeFormReset">Clear Recipe Form</button></form></section></div>
   <div class="section-title">Saved Recipes <small id="recipeCount">Loading…</small></div><div id="adminRecipeList" class="recipe-admin-list"></div>
-  <section class="settings-panel"><h2>🧾 Customer Orders</h2><div id="adminFoodOrders"></div></section>
+  
   </div>
  </section>
+ <section id="ordersModule" hidden><div class="eyebrow">ADMIN · ORDER MANAGEMENT</div><h1 class="heading">🧾 Customer Orders</h1><p class="sub">Orders dekhein aur complete hone par ration stock deduct karein</p><section class="settings-panel"><div id="adminFoodOrders"></div></section></section>
  <section id="customerMenuPage" hidden><button class="member-back" type="button" id="customerMenuBack">← Dashboard</button><div class="eyebrow">FOOD CART MENU</div><h1 class="heading">🍽️ Today's Food Menu</h1><p class="sub">Fresh dishes, clear prices and customer ratings</p><div id="customerRecipeCards" class="customer-recipe-grid"></div><section class="settings-panel"><h2>🛒 My Cart</h2><div id="customerCart"></div><button id="placeFoodOrder" class="settings-save">Place Order</button></section><section class="settings-panel"><h2>📦 My Orders</h2><div id="customerOrders"></div></section></section>
  <section id="memberModule" hidden>
   <div class="eyebrow">ADMIN CONTROL CENTER</div>
@@ -464,7 +465,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dro
 $("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMessenger").onclick=()=>toast("Messenger module agle step mein connect karenge");
 
 let rationCache=[],recipeCache=[],customerCart=[];
-function setSectionPage(id){["rationModule","recipeModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#rationModule):not(#recipeModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
+function setSectionPage(id){["rationModule","recipeModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
 async function loadRation(){
  const root=$("#rationItemsList");if(!root)return;root.innerHTML='<div class="member-loading">Ration stock loading…</div>';
  const {data,error}=await sb.from("ration_items").select("*").order("category").order("name");
@@ -544,11 +545,12 @@ $("#placeFoodOrder").onclick=async()=>{if(!customerCart.length){toast("Cart empt
 function navigate(tab){
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
  if(tab==="ration"){setSectionPage("rationModule");loadRation();return;}
+ if(tab==="orders"){setSectionPage("ordersModule");loadAdminFoodOrders();return;}
  if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes()]).then(resetRecipeForm);return;}
  if(tab==="customer-menu"){setSectionPage("customerMenuPage");loadCustomerMenu();return;}
  const memberView=tab==="customers",settingsView=tab==="settings";
- $("#memberModule").hidden=!memberView;$("#settingsModule").hidden=!settingsView;$("#rationModule").hidden=true;$("#recipeModule").hidden=true;$("#customerMenuPage").hidden=true;
- document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#rationModule):not(#recipeModule):not(#customerMenuPage):not(#customerHome)").forEach(el=>el.hidden=memberView||settingsView||window.fcCurrentProfile?.role==="customer");
+ $("#memberModule").hidden=!memberView;$("#settingsModule").hidden=!settingsView;$("#rationModule").hidden=true;$("#recipeModule").hidden=true;$("#ordersModule").hidden=true;$("#customerMenuPage").hidden=true;
+ document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#rationModule):not(#recipeModule):not(#ordersModule):not(#customerMenuPage):not(#customerHome)").forEach(el=>el.hidden=memberView||settingsView||window.fcCurrentProfile?.role==="customer");
  if(memberView){loadMembers();$("#memberModule").scrollTop=0;}
  else if(settingsView){openSettings();$("#settingsModule").scrollTop=0;}
  else if(tab==="dashboard"){const customer=window.fcCurrentProfile?.role==="customer";$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});}
