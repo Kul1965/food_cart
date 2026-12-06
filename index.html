@@ -182,7 +182,7 @@ async function loadMembers(){
  memberCache=data||[];renderMemberCards();
 }
 function showMemberDetail(m,editing=false){
- const box=$("#memberDetail");box.hidden=false;
+ const box=$("#memberDetail");box.hidden=false;window.fcEditingMemberId=m.id;
  box.innerHTML=editing?`<h3>✏️ Edit Member</h3><form class="member-edit-form" id="memberEditForm"><label>Full Name<input name="full_name" required value="${escapeMember(m.full_name||"")}"></label><label>Username<input name="username" required value="${escapeMember(m.username||"")}"></label><label>Role<select name="role"><option value="customer" ${m.role==="customer"?"selected":""}>Customer</option><option value="store_keeper" ${m.role==="store_keeper"?"selected":""}>Store Keeper</option></select></label><div class="member-detail-actions"><button type="submit">Save Changes</button><button type="button" data-close-detail>Cancel</button></div></form>`:`<h3>📋 ${escapeMember(m.full_name||"Member")} — ${m.role==="store_keeper"?"Store Keeper":"Customer"}</h3><p><b>Username:</b> ${escapeMember(m.username||"—")}</p><p><b>Role:</b> ${roleNames[m.role]||m.role}</p><p><b>Account:</b> ${m.is_active?"Active":"Inactive"}</p><p><b>Profile ID:</b> ${escapeMember(m.id)}</p><p><b>Joined:</b> ${m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—"}</p><div class="member-detail-actions"><button data-action="edit" data-id="${m.id}">Edit</button><button data-close-detail>Close</button></div>`;
  box.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
@@ -202,8 +202,7 @@ $("#memberCards").addEventListener("click",async e=>{
 $("#memberDetail").addEventListener("click",e=>{if(e.target.closest("[data-close-detail]")){$("#memberDetail").hidden=true;return;}const edit=e.target.closest('[data-action="edit"]');if(edit){const m=memberCache.find(x=>x.id===edit.dataset.id);if(m)showMemberDetail(m,true);}});
 $("#memberDetail").addEventListener("submit",async e=>{
  if(e.target.id!=="memberEditForm")return;e.preventDefault();
- const m=memberCache.find(x=>x.id===$("#memberDetail").dataset.editId)||memberCache.find(x=>x.id===$("#memberDetail").querySelector('[data-action="edit"]')?.dataset.id);
- const form=new FormData(e.target);const target=m||memberCache.find(x=>x.id===window.fcEditingMemberId);if(!target){toast("Member select nahi hua");return;}
+ const form=new FormData(e.target);const target=memberCache.find(x=>x.id===window.fcEditingMemberId);if(!target){toast("Member select nahi hua");return;}
  const patch={full_name:String(form.get("full_name")).trim(),username:String(form.get("username")).trim().toLowerCase(),role:String(form.get("role"))};
  const {error}=await sb.from("profiles").update(patch).eq("id",target.id);
  if(error){toast("Save nahi hua: "+error.message);return;}
