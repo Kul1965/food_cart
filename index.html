@@ -383,6 +383,7 @@ function renderMemberCards(){
  <div class="member-contact-lines">${m.contact_number?`<div class="member-contact-line"><span>☎</span><span>${escapeMember(m.contact_number)}</span></div>`:""}${m.address?`<div class="member-contact-line"><span>⌖</span><span>${escapeMember(m.address)}</span></div>`:""}${!m.contact_number&&!m.address?`<div class="member-contact-empty">Contact aur address add nahi hai</div>`:""}</div>
  <div class="member-user">Username: <b>${escapeMember(m.username||"—")}</b></div>
  <div class="member-status">${inactive?"● INACTIVE":"● ACTIVE"}</div>
+ ${["cook","porter","store_keeper"].includes(m.role)?'<div class="member-status" style="margin-top:8px;color:'+(m.duty_status==="on"?"#23e968":"#aaa")+'">'+(m.duty_status==="on"?"● ON DUTY":"○ OFF DUTY")+'</div><button type="button" class="'+(m.duty_status==="on"?"settings-delete":"settings-save")+'" style="width:100%;margin-top:8px" data-duty-member-id="'+m.id+'" data-duty-next="'+(m.duty_status==="on"?"off":"on")+'">'+(m.duty_status==="on"?"Turn Duty OFF":"Turn Duty ON")+'</button>':""}
  <div class="member-actions"><button data-action="view">View</button><button data-action="statement">Statement</button><button data-action="edit">Edit</button><button data-action="delete">${inactive?"Activate":"Deactivate"}</button></div>
  </article>`;}).join("");
 }
@@ -409,11 +410,16 @@ function showMemberPage(which,m){
 async function loadMembers(){
  const root=$("#memberCards");if(!root)return;
  root.innerHTML='<div class="member-loading">Members load ho rahe hain…</div>';
- const {data,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url,contact_number,address,created_at").in("role",["customer","store_keeper"]).order("full_name");
+ const {data,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url,contact_number,address,created_at").in("role",["customer","store_keeper","cook","porter"]).order("full_name");
  if(error){root.innerHTML='<div class="member-loading">Members load nahi hue: '+escapeMember(error.message)+'</div>';return;}
- memberCache=data||[];renderMemberCards();
+ const staffIds=(data||[]).filter(m=>["cook","porter","store_keeper"].includes(m.role)).map(m=>m.id);
+ let dutyMap={};
+ if(staffIds.length){const {data:duties,error:de}=await sb.from("staff_duty").select("profile_id,duty_status").in("profile_id",staffIds);if(de){root.innerHTML='<div class="member-loading">Duty status load nahi hua: '+escapeMember(de.message)+'</div>';return;}dutyMap=Object.fromEntries((duties||[]).map(d=>[d.profile_id,d.duty_status]));}
+ memberCache=(data||[]).map(m=>({...m,duty_status:dutyMap[m.id]||"off"}));renderMemberCards();
 }
 $("#memberCards").addEventListener("click",async e=>{
+ const dutyBtn=e.target.closest("button[data-duty-member-id]");
+ if(dutyBtn){await saveStaffDuty(dutyBtn.dataset.dutyMemberId,dutyBtn.dataset.dutyNext,dutyBtn);return;}
  const btn=e.target.closest("button[data-action]");
  if(!btn){const card=e.target.closest("[data-member-id]");const m=memberCache.find(x=>x.id===card?.dataset.memberId);if(m)showMemberPage("view",m);return;}
  const card=btn.closest("[data-member-id]"),m=memberCache.find(x=>x.id===(card?.dataset.memberId));if(!m)return;
@@ -636,13 +642,21 @@ async function loadStaffDuty(){
  if(error){root.innerHTML='<div class="member-loading">Staff load nahi hua: '+escapeMember(error.message)+'</div>';return;}
  staffDutyCache=(data||[]).map(m=>({...m,duty_status:m.staff_duty?.[0]?.duty_status||"off"}));renderStaffDuty();
 }
+async function saveStaffDuty(id,next,btn){
+ const old=btn.textContent;btn.disabled=true;btn.textContent="Saving…";
+ try{
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error("Session expire ho gaya. Dobara login karein.");
+  const {data,error}=await sb.from("staff_duty").upsert({profile_id:id,duty_status:next,updated_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"profile_id"}).select("profile_id,duty_status").single();
+  if(error)throw error;
+  if(!data||data.duty_status!==next)throw new Error("Database ne duty status confirm nahi kiya.");
+  toast("Duty "+(next==="on"?"ON":"OFF")+" save ho gayi");
+  await Promise.all([loadStaffDuty(),loadMembers(),loadAdminSummary()]);
+ }catch(err){btn.disabled=false;btn.textContent=old;toast("Duty update nahi hui: "+err.message);}
+}
 $("#staffDutyList").addEventListener("click",async e=>{
  const btn=e.target.closest("[data-duty-id]");if(!btn)return;
- const next=btn.dataset.dutyNext,id=btn.dataset.dutyId,old=btn.textContent;btn.disabled=true;btn.textContent="Saving…";
- const {data:{session}}=await sb.auth.getSession();if(!session){btn.disabled=false;btn.textContent=old;toast("Session expire ho gaya. Login karein.");return;}
- const {error}=await sb.from("staff_duty").upsert({profile_id:id,duty_status:next,updated_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"profile_id"});
- if(error){btn.disabled=false;btn.textContent=old;toast("Duty update nahi hui: "+error.message);return;}
- toast("Staff duty "+(next==="on"?"ON":"OFF")+" ho gayi");await loadStaffDuty();await loadAdminSummary();
+ await saveStaffDuty(btn.dataset.dutyId,btn.dataset.dutyNext,btn);
 });
 $("#staffBackBtn").onclick=()=>navigate("dashboard");
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
