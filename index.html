@@ -133,6 +133,8 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 /* Keep admin profile photo clipped to its round avatar on every screen */
 #adminAvatar{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;max-width:42px!important;max-height:42px!important;flex:0 0 42px!important;overflow:hidden!important;border-radius:50%!important;position:relative;isolation:isolate;padding:0!important;line-height:0!important;align-self:center}#adminAvatar img.admin-avatar-img{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;margin:0!important}
 @media(max-width:600px){#adminAvatar{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;max-width:42px!important;max-height:42px!important;flex-basis:42px!important}}
+
+#customerHome:not([hidden]){display:block}#customerHome .customer-menu-panel,#customerHome .customer-message-panel{margin:16px 0;padding:18px;border-radius:18px;border:1px solid #927b34;background:linear-gradient(145deg,#101c15,#050907);box-shadow:0 5px 0 #30240a,0 0 14px #16b85b20}#customerHome .settings-save{width:100%;margin-top:10px}#customerHome .settings-help{font-size:14px;line-height:1.6}#customerHome .customer-menu-list{min-height:60px;padding:12px;border:1px solid #344b3a;border-radius:12px;background:#070d09;color:#d9d9d9}
 </style>
 </head>
 <body>
@@ -144,6 +146,22 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
  <div class="toolbar"><button class="tool cloud" id="cloudBtn">● Cloud Ready</button><button class="tool" id="refreshBtn">↻ Refresh</button><div class="menu-wrap"><button class="tool" id="menuBtn" style="width:100%">☰ Menu ▾</button><div class="dropdown" id="dropdown"><button data-go="dashboard" data-icon="▦">Dashboard</button><button data-go="orders" data-icon="🧾">Orders Management</button><button data-go="menu" data-icon="🍲">Menu & Recipes</button><button data-go="recipe-settings" data-icon="⚙️">Recipe Settings</button><button data-go="ration" data-icon="🌾">Ration Management</button><button data-go="inventory" data-icon="📦">Inventory Store</button><button data-go="staff" data-icon="👨‍🍳">Staff & Duty</button><button data-go="customers" data-icon="👥">Customers / Members</button><button data-go="reports" data-icon="📊">Records & Reports</button><button data-go="messages" data-icon="💬">Messenger</button><button data-go="settings" data-icon="⚙️">My Account / Settings</button><button id="logoutMenuBtn" data-icon="↪️">Logout</button></div></div></div>
 </header>
 <main>
+ <section id="customerHome" hidden>
+  <div class="eyebrow">CUSTOMER WORKSPACE</div>
+  <h1 class="heading">Welcome to Food Cart</h1>
+  <p class="sub">Aapka food menu aur Admin se direct baat karne ki jagah</p>
+  <section class="settings-panel customer-menu-panel">
+   <h2>🍽️ Food Menu</h2>
+   <p class="settings-help">Aaj ka available menu yahan sabse pehle dikhega.</p>
+   <div id="customerMenuItems" class="customer-menu-list"><div class="member-loading">Menu items connect kiye ja rahe hain.</div></div>
+   <button class="settings-save" type="button" id="customerOpenMenu">Open Food Menu</button>
+  </section>
+  <section class="settings-panel customer-message-panel">
+   <h2>💬 Admin se baat karein</h2>
+   <p class="settings-help">Order, menu ya kisi bhi madad ke liye Admin ko message bhejein.</p>
+   <button class="settings-save" type="button" id="customerOpenMessenger">Open Messenger</button>
+  </section>
+ </section>
  <div class="eyebrow">ADMIN CONTROL CENTER</div>
  <h1 class="heading">Dashboard Overview</h1>
  <p class="sub">Food Cart ka poora business ek jagah — simple, clear aur mobile friendly</p>
@@ -216,7 +234,7 @@ updateClock();setInterval(updateClock,1000);
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
 function showLogin(message=""){ $("#recoveryScreen").style.display="none";$("#appShell").style.display="none";$("#loginScreen").style.display="grid";$("#loginError").textContent=message; }
 function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display="none";$("#loginScreen").style.display="none";$("#recoveryScreen").style.display="grid";$("#recoveryError").textContent=message;}
-function showApp(profile){$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";$("#adminNameInput").value=profile.full_name||"";$("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";if(profile.role!=="admin"){$(".heading").textContent=(profile.role||"User").replace("_"," ")+" Dashboard";$("#dashboardNotice").textContent="Aapka login sahi hai. Is role ka alag dashboard agle module mein banega.";document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");document.querySelectorAll('[data-tab="settings"]').forEach(x=>x.hidden=false);$("#myAccountInfo").textContent="Username: "+(profile.username||"—")+" | Name: "+(profile.full_name||"—")+" | Role: "+(roleNames[profile.role]||profile.role);$("#settingsModule").querySelectorAll("#adminProfileForm,#memberPasswordForm,#settingsDeleteMember").forEach(x=>x.closest(".settings-panel")?.setAttribute("hidden",""));}else{$("#settingsModule").querySelectorAll(".settings-panel").forEach(x=>x.removeAttribute("hidden"));loadAdminSummary();loadMembers();}}
+function showApp(profile){window.fcCurrentProfile=profile;$("#loginScreen").style.display="none";$("#appShell").style.display="block";$("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";$("#roleLabel").textContent=(profile.role||"customer").replace("_"," ").toUpperCase()+" WORKSPACE";$("#cloudBtn").textContent="● Cloud Connected";$("#adminNameInput").value=profile.full_name||"";$("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer";$("#customerHome").hidden=!isCustomer;document.querySelectorAll("main > :not(#memberModule):not(#settingsModule):not(#customerHome)").forEach(x=>x.hidden=!isAdmin);if(!isAdmin){document.querySelectorAll("[data-panel]").forEach(x=>x.style.display="none");document.querySelectorAll('[data-tab="settings"]').forEach(x=>x.hidden=false);$("#myAccountInfo").textContent="Username: "+(profile.username||"—")+" | Name: "+(profile.full_name||"—")+" | Role: "+(roleNames[profile.role]||profile.role);$("#settingsModule").querySelectorAll("#adminProfileForm,#memberPasswordForm,#settingsDeleteMember").forEach(x=>x.closest(".settings-panel")?.setAttribute("hidden",""));}else{$("#settingsModule").querySelectorAll(".settings-panel").forEach(x=>x.removeAttribute("hidden"));loadAdminSummary();loadMembers();}if(isCustomer){document.querySelectorAll(".nav button").forEach(b=>{b.hidden=!["dashboard","settings"].includes(b.dataset.tab);});}}
 let memberCache=[];
 const roleNames={customer:"Customer",store_keeper:"Store Keeper",cook:"Cook",porter:"Porter",admin:"Admin"};
 function memberInitials(m){return (m.full_name||"FC").split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
@@ -339,6 +357,8 @@ $("#logoutMenuBtn").onclick=async()=>{await sb.auth.signOut();showLogin("You hav
 $("#refreshBtn").onclick=async()=>{const {data}=await sb.auth.getSession();await handleSession(data.session)};
 $("#menuBtn").onclick=()=>$("#dropdown").classList.toggle("show");
 document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dropdown").classList.remove("show")});
+
+$("#customerOpenMenu").onclick=()=>toast("Food menu module abhi connect nahi hua");$("#customerOpenMessenger").onclick=()=>toast("Messenger module agle step mein connect karenge");
 function navigate(tab){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");const memberView=tab==="customers",settingsView=tab==="settings";$("#memberModule").hidden=!memberView;$("#settingsModule").hidden=!settingsView;document.querySelectorAll("main > :not(#memberModule):not(#settingsModule)").forEach(el=>el.hidden=memberView||settingsView);if(memberView){loadMembers();$("#memberModule").scrollTop=0;}else if(settingsView){openSettings();$("#settingsModule").scrollTop=0;}else if(tab==="dashboard"){window.scrollTo({top:0,behavior:"smooth"});}else{toast(tab.charAt(0).toUpperCase()+tab.slice(1)+" module abhi setup ho raha hai");}}
 $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
