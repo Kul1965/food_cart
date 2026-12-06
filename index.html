@@ -908,7 +908,7 @@ $("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMes
 
 let rationCache=[],recipeCache=[],customerCart=[];
 let recipeSettingsDefaults={default_servings:1,default_prep_time:"15–20 minutes",default_chef_recommendation:"Fresh, ghar jaisa swaad…",default_publish:false};
-function setSectionPage(id){["dashboardModule","rationModule","staffModule","recipeModule","recipeSettingsModule","ordersModule","porterOrdersModule","customerMenuPage","memberModule","settingsModule","messengerModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#staffModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#porterOrdersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
+function setSectionPage(id){["dashboardModule","rationModule","staffModule","recipeModule","recipeSettingsModule","ordersModule","porterOrdersModule","customerMenuPage","memberModule","settingsModule","messengerModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#staffModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#porterOrdersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule):not(#messengerModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
 async function loadRation(){
  const root=$("#rationItemsList");if(!root)return;root.innerHTML='<div class="member-loading">Ration stock loading…</div>';
  const {data,error}=await sb.from("ration_items").select("*").order("category").order("name");
