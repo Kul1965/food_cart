@@ -425,7 +425,7 @@ function showApp(profile){
   loadAdminSummary();loadMembers();loadCustomerMenu();
  }
  if(isCustomer){
-  document.querySelectorAll(".nav button").forEach(b=>{b.hidden=!["dashboard","settings"].includes(b.dataset.tab);});
+  document.querySelectorAll(".nav button").forEach(b=>{b.hidden=b.dataset.tab==="staff";});
   loadCustomerMenu();
  }
  if(isPorter){document.querySelectorAll(".nav button").forEach(b=>{b.hidden=!["orders","settings"].includes(b.dataset.tab);});}
@@ -607,7 +607,7 @@ $("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMes
 
 let rationCache=[],recipeCache=[],customerCart=[];
 let recipeSettingsDefaults={default_servings:1,default_prep_time:"15–20 minutes",default_chef_recommendation:"Fresh, ghar jaisa swaad…",default_publish:false};
-function setSectionPage(id){["dashboardModule","rationModule","staffModule","recipeModule","recipeSettingsModule","ordersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#staffModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
+function setSectionPage(id){["dashboardModule","rationModule","staffModule","recipeModule","recipeSettingsModule","ordersModule","porterOrdersModule","customerMenuPage","memberModule","settingsModule"].forEach(x=>{const el=$("#"+x);if(el)el.hidden=x!==id;});document.querySelectorAll("main > :not(#dashboardModule):not(#rationModule):not(#staffModule):not(#recipeModule):not(#recipeSettingsModule):not(#ordersModule):not(#porterOrdersModule):not(#customerMenuPage):not(#memberModule):not(#settingsModule)").forEach(x=>x.hidden=true);window.scrollTo(0,0);}
 async function loadRation(){
  const root=$("#rationItemsList");if(!root)return;root.innerHTML='<div class="member-loading">Ration stock loading…</div>';
  const {data,error}=await sb.from("ration_items").select("*").order("category").order("name");
@@ -703,7 +703,7 @@ function navigate(tab){
  if(tab==="dashboard"){setSectionPage("dashboardModule");$("#dashboardModule").hidden=customer;$("#customerHome").hidden=!customer;window.scrollTo({top:0,behavior:"smooth"});return;}
  if(tab==="ration"){setSectionPage("rationModule");loadRation();return;}
  if(tab==="staff"){setSectionPage("staffModule");loadStaffDuty();return;}
- if(tab==="orders"){if(window.fcCurrentProfile?.role==="porter"){setSectionPage("porterOrdersModule");loadPorterFoodOrders();}else{setSectionPage("ordersModule");loadAdminFoodOrders();}return;}
+ if(tab==="orders"){if(window.fcCurrentProfile?.role==="customer"){setSectionPage("customerMenuPage");loadCustomerMenu();loadCustomerOrders();}else if(window.fcCurrentProfile?.role==="porter"){setSectionPage("porterOrdersModule");loadPorterFoodOrders();}else{setSectionPage("ordersModule");loadAdminFoodOrders();}return;}
  if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes(),loadRecipeSettings()]).then(resetRecipeForm);return;}
  if(tab==="recipe-settings"){setSectionPage("recipeSettingsModule");loadRecipeSettings();return;}
  if(tab==="customer-menu"){setSectionPage("customerMenuPage");loadCustomerMenu();return;}
