@@ -808,7 +808,7 @@ function showLogin(message=""){ $("#recoveryScreen").style.display="none";$("#ap
 function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display="none";$("#loginScreen").style.display="none";$("#recoveryScreen").style.display="grid";$("#recoveryError").textContent=message;}
 let staffPresenceTimer=null;
 async function pingStaffPresence(){const role=window.fcCurrentProfile?.role;if(!["cook","porter"].includes(role))return;const {error}=await sb.rpc("fc_staff_heartbeat");if(error)console.warn("Staff presence heartbeat:",error.message);}
-function startStaffPresence(profile){if(staffPresenceTimer){clearInterval(staffPresenceTimer);staffPresenceTimer=null;}if(["cook","porter"].includes(profile.role)){pingStaffPresence();staffPresenceTimer=setInterval(pingStaffPresence,30000);}}
+function startStaffPresence(profile){if(staffPresenceTimer){clearInterval(staffPresenceTimer);staffPresenceTimer=null;}if(["cook","porter","store_keeper"].includes(profile.role)){pingStaffPresence();staffPresenceTimer=setInterval(pingStaffPresence,30000);}}
 function showApp(profile){
  window.fcCurrentProfile=profile;startStaffPresence(profile);$("#appShell").classList.remove("customer-role","porter-role");$("#appShell").classList.toggle("customer-role",profile.role==="customer");$("#appShell").classList.toggle("porter-role",profile.role==="porter");$("#loginScreen").style.display="none";$("#appShell").style.display="block";
  $("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";
