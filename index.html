@@ -691,6 +691,7 @@ main > [hidden]{display:none!important}
   <div class="section-actions"><button type="button" class="member-back" id="expensesBack">← Dashboard</button><button type="button" class="settings-save" id="expensesPdf">⬇ Download / Print PDF</button><button type="button" class="member-back" id="expensesRefresh">↻ Refresh</button></div>
   <section class="grid" style="margin-top:14px"><article class="metric"><div class="metric-label">Ration Purchases</div><div class="value" id="expenseRationTotal">—</div></article><article class="metric"><div class="metric-label">Staff Salary</div><div class="value" id="expenseSalaryTotal">—</div></article><article class="metric red"><div class="metric-label">Total Recorded Expenses</div><div class="value red" id="expenseGrandTotal">—</div></article><article class="metric green"><div class="metric-label">Recorded Sales</div><div class="value green" id="expenseSalesTotal">—</div></article><article class="metric"><div class="metric-label">Profit / Loss</div><div class="value" id="expenseNetTotal">—</div></article></section>
   <section class="settings-panel"><h2>🛒 Ration Purchase Details</h2><div id="expensePurchaseRows" class="member-loading">Loading…</div></section>
+  <section class="settings-panel"><h2>📉 Ration Deduction Details</h2><div id="expenseDeductionRows" class="member-loading">Loading…</div></section>
   <section class="settings-panel"><h2>👥 Staff Salary Details</h2><div id="expenseSalaryRows" class="member-loading">Loading…</div></section>
   <section class="settings-panel"><h2>🧾 Sales Details</h2><div id="expenseSalesRows" class="member-loading">Loading…</div></section>
   <p class="settings-help">Note: Recipe Maker ka gas cost recipe costing estimate hai. Jab tak actual gas usage/expense entry nahi hoti, use recorded cash expense mein dobara nahi joda jayega.</p>
@@ -1231,13 +1232,14 @@ $("#cloudBtn").onclick=()=>toast("Supabase connection active");
 function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}</style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
 function fcDate(v){return v?new Date(v).toLocaleString():"—";}
 async function loadExpenseDetails(){
- const p=$("#expensePurchaseRows"),y=$("#expenseSalaryRows"),z=$("#expenseSalesRows");[p,y,z].forEach(x=>x.innerHTML='<div class="member-loading">Loading records…</div>');
+ const p=$("#expensePurchaseRows"),d=$("#expenseDeductionRows"),y=$("#expenseSalaryRows"),z=$("#expenseSalesRows");[p,d,y,z].forEach(x=>x.innerHTML='<div class="member-loading">Loading records…</div>');
  const [pr,sr,or,rr,profiles,mr]=await Promise.all([
   sb.from("ration_purchases").select("id,item_id,qty,rate,supplier_name,purchased_at,note").order("purchased_at",{ascending:false}).limit(5000),
   sb.from("staff_duty_sessions").select("id,profile_id,started_at,ended_at,worked_minutes,hourly_rate,salary_amount").order("started_at",{ascending:false}).limit(5000),
   sb.from("food_orders").select("id,customer_name,total_amount,status,created_at,delivered_at").in("status",["delivered","completed"]).order("created_at",{ascending:false}).limit(5000),
-  sb.from("ration_items").select("id,name,unit"),
-  sb.from("profiles").select("id,full_name,role")
+  sb.from("ration_items").select("id,name,unit,purchase_rate"),
+  sb.from("profiles").select("id,full_name,role"),
+  sb.from("ration_movements").select("id,item_id,movement_type,qty,reference_id,note,created_at").eq("movement_type","recipe_use").order("created_at",{ascending:false}).limit(5000)
  ]);
  const errors=[pr.error,sr.error,or.error,rr.error,profiles.error,mr.error].filter(Boolean);if(errors.length){[p,d,y,z].forEach(x=>x.innerHTML='<div class="member-loading">Details load error: '+escapeMember(errors[0].message)+'</div>');return;}
  const itemMap=Object.fromEntries((rr.data||[]).map(x=>[x.id,x])),profileMap=Object.fromEntries((profiles.data||[]).map(x=>[x.id,x]));
