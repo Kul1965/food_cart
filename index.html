@@ -250,8 +250,8 @@ main > [hidden]{display:none!important}
 .customer-recipe-card .food-qty-stepper[hidden],.customer-recipe-card .add-to-cart-btn[hidden]{display:none!important}
 .customer-recipe-card .food-qty-stepper button{width:42px;min-width:42px;border:1px solid #8c78ba;background:#201b35;color:#ffe5a6;font-weight:950}
 .customer-recipe-card .food-qty-stepper .card-qty{display:grid;place-items:center;flex:1;min-height:40px;border:1px solid #8c78ba;border-radius:10px;background:#17172a;color:#ffe5a6;font-size:14px;font-weight:950}
-.customer-cart-fab{position:fixed;right:16px;bottom:calc(105px + env(safe-area-inset-bottom));z-index:35;display:flex;align-items:center;gap:9px;padding:12px 17px;border:1px solid #f1d68c;border-radius:999px;background:linear-gradient(135deg,#f2d58d,#a77a3e);color:#1b1722;font-weight:950;box-shadow:0 5px 0 #604525,0 10px 25px #000b}
-.customer-cart-fab span{display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:50%;background:#211a2d;color:#ffe9b2;font-size:12px}
+
+
 .customer-cart-overlay[hidden]{display:none!important}.customer-cart-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:end center;padding:12px}.customer-cart-backdrop{position:absolute;inset:0;background:#000c;backdrop-filter:blur(5px)}
 .customer-cart-modal{position:relative;width:min(100%,620px);max-height:88dvh;overflow:auto;padding:14px;border:1px solid #b99b61;border-radius:20px;background:linear-gradient(150deg,#24203a,#0b0d17 78%);box-shadow:0 10px 0 #080914,0 24px 55px #000b}
 .customer-cart-modal>header{position:sticky;top:-14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-14px -14px 12px;padding:13px 14px;border-bottom:1px solid #71618e;background:#211d35;color:#ffe2a0;font-size:16px}
@@ -260,10 +260,10 @@ main > [hidden]{display:none!important}
 .customer-cart-modal .customer-order-row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.customer-cart-modal .cart-qty-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .customer-cart-modal .cart-qty-controls button{min-width:34px;min-height:34px;margin:0;padding:5px 8px;border:1px solid #a98c58;border-radius:8px;background:#302746;color:#ffe9b2}
 .customer-cart-modal .cart-qty-controls button[data-cart-remove]{border-color:#bd7777;background:#431b1b;color:#ffdada}.customer-cart-modal .cart-total{padding:12px 4px;text-align:right;color:#ffe3a2;font-weight:950;font-size:17px}
-.customer-cart-fab{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:10040;display:none;align-items:center;justify-content:center;gap:6px;width:48px;height:48px;padding:0;border:1px solid #fff0bd;border-radius:15px;background:linear-gradient(145deg,#fff0b6 0%,#e2b95e 52%,#a66d2d 100%);color:#251a0b;font-size:19px;font-weight:1000;box-shadow:0 3px 0 #70481f,0 7px 16px #0008,inset 0 1px 0 #fff9;transition:transform .15s ease}
-#appShell.customer-role .customer-cart-fab{display:flex}
-.customer-cart-fab:active{transform:translateY(2px)}
-.customer-cart-fab span{display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border:1px solid #f6df9e;border-radius:50%;background:#261d2c;color:#ffe9b2;font-size:10px}
+
+
+
+
 .customer-cart-modal .customer-order-row{display:grid;grid-template-columns:minmax(90px,1fr) auto;align-items:center;gap:9px;margin:8px 0;padding:10px;border:1px solid #65547e;border-radius:12px;background:#171528}
 .customer-cart-modal .customer-order-row>b{min-width:0;color:#fff0c6;font-size:13px;overflow-wrap:anywhere}
 .customer-cart-modal .cart-qty-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;white-space:nowrap;margin:0}
@@ -271,7 +271,7 @@ main > [hidden]{display:none!important}
 .customer-cart-modal .cart-qty-controls strong{min-width:17px;text-align:center;color:#fff0c6}
 .customer-cart-modal .cart-qty-controls span{color:#ffe3a2;font-size:12px;font-weight:900}
 .customer-cart-modal .cart-qty-controls .cart-cancel-btn{min-width:auto;border-color:#bd7777;background:#431b1b;color:#ffdada;font-size:11px}
-@media(max-width:520px){.customer-cart-fab{right:10px;bottom:calc(82px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:14px;font-size:17px}.customer-cart-modal{padding:11px;border-radius:17px}.customer-cart-modal>header{top:-11px;margin:-11px -11px 10px;padding:11px}.customer-cart-modal .customer-order-row{grid-template-columns:minmax(65px,.8fr) minmax(0,1.2fr);gap:6px;padding:8px}.customer-cart-modal .cart-qty-controls{gap:4px}.customer-cart-modal .cart-qty-controls button{min-width:28px;min-height:30px;padding:3px 5px}.customer-cart-modal .cart-qty-controls .cart-cancel-btn{font-size:10px;padding:3px 5px}.customer-cart-modal .cart-qty-controls span{font-size:10px}}
+@media(max-width:520px){.customer-cart-modal{padding:11px;border-radius:17px}.customer-cart-modal>header{top:-11px;margin:-11px -11px 10px;padding:11px}.customer-cart-modal .customer-order-row{grid-template-columns:minmax(65px,.8fr) minmax(0,1.2fr);gap:6px;padding:8px}.customer-cart-modal .cart-qty-controls{gap:4px}.customer-cart-modal .cart-qty-controls button{min-width:28px;min-height:30px;padding:3px 5px}.customer-cart-modal .cart-qty-controls .cart-cancel-btn{font-size:10px;padding:3px 5px}.customer-cart-modal .cart-qty-controls span{font-size:10px}}
 
 /* Compact Food Cart recipe cards */
 .customer-recipe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin:10px 0}
@@ -771,7 +771,6 @@ main > [hidden]{display:none!important}
  </section>
  <div class="notice" id="dashboardNotice">🔐 Secure Admin session active. Summary mein sirf connected records dikhaye jayenge; jinka module abhi nahi bana unke numbers blank rahenge.</div>
 <section id="messengerModule" hidden aria-label="Food Cart Messenger"><div class="fc-messenger-shell"><div class="fc-top-links"><button type="button" data-fc-top="dashboard">🏠 Home</button><button type="button" data-fc-top="customers">👥 Members</button><button type="button" data-fc-top="ration">📦 Ration</button><button type="button" data-fc-top="recipes">🍳 Recipe</button></div><div class="fc-contact-strip" id="fcContactStrip"><div class="fc-loading">Members load ho rahe hain…</div></div><section class="fc-chat-panel"><header class="fc-chat-header"><div class="fc-chat-title" id="fcChatTitle">💬 Messenger</div><div class="fc-chat-tools"><input id="fcMemberSearch" type="search" placeholder="🔎 Member Search"><span class="fc-cloud">💡 Cloud Conversation</span><button id="fcClearChat" type="button" disabled>Clear</button></div></header><div class="fc-chat-messages" id="fcChatMessages"><div class="fc-chat-empty">Member select karke chat shuru karein.</div></div><form class="fc-compose" id="fcChatForm"><input id="fcChatPhoto" type="file" accept="image/*" capture="environment" hidden><button type="button" id="fcCameraBtn" aria-label="Send photo" disabled>📷</button><input id="fcMessageText" type="text" placeholder="Message / Reply likhein…" autocomplete="off" disabled><button type="submit" id="fcSendBtn" aria-label="Send message" disabled>➤</button></form></section></div></section></main>
-<button type="button" id="customerCartFab" class="customer-cart-fab customer-cart-compact" aria-label="Open shopping cart">🛒 <span id="customerCartCount">0</span></button>
 <div id="customerCartOverlay" class="customer-cart-overlay" hidden><div class="customer-cart-backdrop" data-cart-close></div><section class="customer-cart-modal"><header><b>🛒 Your Cart & Checkout</b><button type="button" data-cart-close>✕</button></header><div id="customerCartOverlayContent"></div></section></div>
 </div>
 <nav class="bottom"><div class="nav">
@@ -1211,7 +1210,7 @@ function syncCustomerCardQuantities(){document.querySelectorAll("[data-card-qty]
 function initCustomerCartOverlay(){const panel=document.querySelector("#customerMenuPage .checkout-panel"),target=$("#customerCartOverlayContent");if(panel&&target&&panel.parentElement!==target)target.appendChild(panel);}
 function openCustomerCart(){initCustomerCartOverlay();const el=$("#customerCartOverlay");if(el){el.hidden=false;document.body.style.overflow="hidden";}}
 function closeCustomerCart(){const el=$("#customerCartOverlay");if(el){el.hidden=true;document.body.style.overflow="";}}
-$("#customerCartFab").addEventListener("click",openCustomerCart);$("#customerCartOverlay").addEventListener("click",e=>{if(e.target.closest("[data-cart-close]"))closeCustomerCart();});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCustomerCart();});
+$("#customerCartOverlay").addEventListener("click",e=>{if(e.target.closest("[data-cart-close]"))closeCustomerCart();});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCustomerCart();});
 function renderCustomerRecipeCard(r,a=[],preview=false){
  const avg=a.length?a.reduce((x,y)=>x+y.rating,0)/a.length:0;
  const reviewList=a.filter(x=>x.review).slice(0,3).map(x=>'<small class="food-review">“'+escapeMember(x.review)+'”</small>').join("");
