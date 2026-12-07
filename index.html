@@ -1360,7 +1360,7 @@ function fcRenderContacts(){
  strip.innerHTML=list.length?list.map(c=>'<button type="button" class="fc-contact '+(c.id===fcActiveConversation?"active":"")+'" data-fc-conv="'+fcEsc(c.id)+'">'+fcAvatar(c.avatar,c.name)+'<b>'+fcEsc(c.name)+'</b><span>'+c.messageCount+' संदेश</span></button>').join(""):'<div class="fc-loading">Member nahi mila.</div>';
  strip.querySelectorAll("[data-fc-conv]").forEach(b=>b.onclick=async()=>{fcActiveConversation=b.dataset.fcConv;fcRenderContacts();await fcLoadMessages();});
 }
-function fcRenderChat(){const c=fcMessengerContacts.find(x=>x.id===fcActiveConversation);$("#fcChatTitle").textContent=c?"💬 "+c.name:"💬 Messenger";["fcClearChat","fcCameraBtn","fcMessageText","fcSendBtn"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=!c;});}
+function fcRenderChat(){const c=fcMessengerContacts.find(x=>x.id===fcActiveConversation);$("#fcChatTitle").textContent=c?"💬 "+c.name:"💬 Messenger";const clear=$("#fcClearChat");if(clear){const admin=window.fcCurrentProfile?.role==="admin";clear.hidden=!admin;clear.disabled=!c||!admin;}["fcCameraBtn","fcMessageText","fcSendBtn"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=!c;});}
 async function fcLoadMessages(){
  fcRenderChat();const box=$("#fcChatMessages");if(!fcActiveConversation){box.innerHTML='<div class="fc-chat-empty">Member select karke chat shuru karein.</div>';return;}
  const {data:msgs,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",fcActiveConversation).order("created_at",{ascending:true}).limit(150);
