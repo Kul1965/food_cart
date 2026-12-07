@@ -698,6 +698,19 @@ body.theme-royal-blue .fc-bubble,body.theme-royal-blue .fc-chat-header,body.them
 body.theme-royal-blue .theme-switch{background:linear-gradient(145deg,#b9dcff,#4e91d5)!important;color:#071a36!important}
 body.theme-deep-mint .theme-switch{background:linear-gradient(145deg,#eafff5,#8fffd0)!important;color:#03412f!important}
 @media(prefers-reduced-motion:reduce){button,.tool,.timebox,.nav button,.card,.metric{transition:none!important}}
+
+/* Bright Mint: simple full-light finish, with strong dark text contrast. */
+body.theme-bright-mint{background:#c9f8e6!important;color:#073b2d!important}
+body.theme-bright-mint .top,body.theme-bright-mint #appShell,body.theme-bright-mint .shell,body.theme-bright-mint main{background:linear-gradient(180deg,#eafff5 0%,#c9f8e6 55%,#b4efd9 100%)!important;color:#073b2d!important}
+body.theme-bright-mint .admin-order-card,body.theme-bright-mint .customer-live-order,body.theme-bright-mint .order-location-map,body.theme-bright-mint .customer-delivery-summary,body.theme-bright-mint .admin-order-customer,body.theme-bright-mint .customer-order-lines,body.theme-bright-mint .admin-order-items{background:linear-gradient(145deg,#f4fff9,#d8f8e9)!important;border:1px solid #72c9a5!important;color:#073b2d!important;box-shadow:0 5px 0 #78c5a4,0 9px 18px #155c4430,inset 1px 1px 4px #fff!important}
+body.theme-bright-mint .admin-order-card *,body.theme-bright-mint .customer-live-order *,body.theme-bright-mint .order-location-map *,body.theme-bright-mint .customer-delivery-summary *,body.theme-bright-mint .admin-order-customer *,body.theme-bright-mint .customer-order-lines *,body.theme-bright-mint .admin-order-items *{color:#073b2d!important;text-shadow:none!important}
+body.theme-bright-mint .customer-order-head,body.theme-bright-mint .admin-order-top,body.theme-bright-mint .admin-order-top b{color:#052f24!important}
+body.theme-bright-mint .order-status-pill{background:linear-gradient(145deg,#fff3c9,#f4d982)!important;border:1px solid #c59d36!important;color:#392900!important}
+body.theme-bright-mint .order-progress span{background:#e9fff4!important;border:1px solid #9bd8bb!important;color:#426b5a!important}
+body.theme-bright-mint .order-progress span.done{background:#c6f1da!important;border-color:#4eaa7d!important;color:#06452f!important}
+body.theme-bright-mint .heading,body.theme-bright-mint .section-title,body.theme-bright-mint .eyebrow,body.theme-bright-mint .brand,body.theme-bright-mint h1,body.theme-bright-mint h2,body.theme-bright-mint h3{color:#073b2d!important;text-shadow:none!important}
+body.theme-bright-mint .sub,body.theme-bright-mint .hint,body.theme-bright-mint p,body.theme-bright-mint small,body.theme-bright-mint .metric-label{color:#174f3d!important}
+
 </style>
 
 </head>
@@ -1453,18 +1466,6 @@ $("#refreshAdminDashboard").onclick=loadAdminSummary;$("#openDashboardOrders").o
 $("#cloudBtn").onclick=async()=>{const b=$("#cloudBtn"),old=b.textContent;b.disabled=true;b.textContent="Checking…";try{const {data,error}=await sb.from("profiles").select("id").eq("id",window.fcCurrentProfile?.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Active profile not found");b.textContent="● Cloud Connected";toast("Supabase database connection OK");}catch(err){b.textContent="● Cloud Error";toast("Cloud check failed: "+(err?.message||"Unknown error"));}finally{b.disabled=false;}};
 
 function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}
-/* Bright Mint: simple full-light finish, with strong dark text contrast. */
-body.theme-bright-mint{background:#c9f8e6!important;color:#073b2d!important}
-body.theme-bright-mint .top,body.theme-bright-mint #appShell,body.theme-bright-mint .shell,body.theme-bright-mint main{background:linear-gradient(180deg,#eafff5 0%,#c9f8e6 55%,#b4efd9 100%)!important;color:#073b2d!important}
-body.theme-bright-mint .admin-order-card,body.theme-bright-mint .customer-live-order,body.theme-bright-mint .order-location-map,body.theme-bright-mint .customer-delivery-summary,body.theme-bright-mint .admin-order-customer,body.theme-bright-mint .customer-order-lines,body.theme-bright-mint .admin-order-items{background:linear-gradient(145deg,#f4fff9,#d8f8e9)!important;border:1px solid #72c9a5!important;color:#073b2d!important;box-shadow:0 5px 0 #78c5a4,0 9px 18px #155c4430,inset 1px 1px 4px #fff!important}
-body.theme-bright-mint .admin-order-card *,body.theme-bright-mint .customer-live-order *,body.theme-bright-mint .order-location-map *,body.theme-bright-mint .customer-delivery-summary *,body.theme-bright-mint .admin-order-customer *,body.theme-bright-mint .customer-order-lines *,body.theme-bright-mint .admin-order-items *{color:#073b2d!important;text-shadow:none!important}
-body.theme-bright-mint .customer-order-head,body.theme-bright-mint .admin-order-top,body.theme-bright-mint .admin-order-top b{color:#052f24!important}
-body.theme-bright-mint .order-status-pill{background:linear-gradient(145deg,#fff3c9,#f4d982)!important;border:1px solid #c59d36!important;color:#392900!important}
-body.theme-bright-mint .order-progress span{background:#e9fff4!important;border:1px solid #9bd8bb!important;color:#426b5a!important}
-body.theme-bright-mint .order-progress span.done{background:#c6f1da!important;border-color:#4eaa7d!important;color:#06452f!important}
-body.theme-bright-mint .heading,body.theme-bright-mint .section-title,body.theme-bright-mint .eyebrow,body.theme-bright-mint .brand,body.theme-bright-mint h1,body.theme-bright-mint h2,body.theme-bright-mint h3{color:#073b2d!important;text-shadow:none!important}
-body.theme-bright-mint .sub,body.theme-bright-mint .hint,body.theme-bright-mint p,body.theme-bright-mint small,body.theme-bright-mint .metric-label{color:#174f3d!important}
-
 </style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
 function fcDate(v){return v?new Date(v).toLocaleString():"—";}
 async function loadExpenseDetails(){
