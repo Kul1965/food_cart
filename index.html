@@ -627,6 +627,58 @@ body.theme-bright-mint .sub,body.theme-bright-mint .hint,body.theme-bright-mint 
 body.theme-bright-mint #messengerModule,body.theme-bright-mint .fc-chat-panel,body.theme-bright-mint .fc-chat-messages{background:linear-gradient(145deg,#baffdf,#4fc99b)!important;color:#063c2d!important}
 body.theme-bright-mint .fc-bubble,body.theme-bright-mint .fc-chat-header,body.theme-bright-mint .fc-compose{background:linear-gradient(145deg,#eafff5,#9bf0cd)!important;color:#063c2d!important;border-color:#28a97d!important}
 body.theme-bright-mint .theme-switch{background:linear-gradient(145deg,#ffffff,#aaffdf)!important;color:#064532!important}
+/* Bright Mint contrast fix: keep dark order panels readable and strengthen light-card text. */
+body.theme-bright-mint .admin-order-card,
+body.theme-bright-mint .customer-live-order{
+ background:linear-gradient(145deg,#20283a,#101827 78%)!important;
+ border:1px solid #d7fff0!important;
+ color:#f4fff9!important;
+ box-shadow:0 7px 0 #073e30,0 12px 22px #003c2c66,inset 2px 2px 5px #ffffff16!important;
+}
+body.theme-bright-mint .admin-order-card>div,
+body.theme-bright-mint .admin-order-card small,
+body.theme-bright-mint .admin-order-card span,
+body.theme-bright-mint .customer-live-order>div,
+body.theme-bright-mint .customer-live-order small,
+body.theme-bright-mint .customer-live-order span{
+ color:#edfff7!important;
+}
+body.theme-bright-mint .admin-order-card .admin-order-top,
+body.theme-bright-mint .admin-order-card .admin-order-top b,
+body.theme-bright-mint .customer-live-order .customer-order-head{
+ color:#ffffff!important;
+}
+body.theme-bright-mint .admin-order-card .order-status-pill{
+ background:linear-gradient(145deg,#fff0bd,#d6ad50)!important;
+ color:#342400!important;border-color:#fff0bd!important;
+}
+body.theme-bright-mint .admin-order-items,
+body.theme-bright-mint .customer-order-lines{
+ background:#081b19!important;border:1px solid #4fba91!important;
+}
+body.theme-bright-mint .admin-order-items>div,
+body.theme-bright-mint .customer-order-lines>div{
+ color:#f2fff9!important;
+}
+body.theme-bright-mint .admin-order-bottom,
+body.theme-bright-mint .customer-order-time,
+body.theme-bright-mint .order-delivered-time{
+ color:#d9fff0!important;
+}
+body.theme-bright-mint .heading,
+body.theme-bright-mint .section-title,
+body.theme-bright-mint .eyebrow{
+ color:#f4fff9!important;text-shadow:0 1px 3px #064532aa,0 0 10px #ffffff55!important;
+}
+body.theme-bright-mint .sub,
+body.theme-bright-mint .hint,
+body.theme-bright-mint .metric-label,
+body.theme-bright-mint .card,
+body.theme-bright-mint .panel,
+body.theme-bright-mint .settings-panel,
+body.theme-bright-mint .member-card{
+ color:#063c2d!important;
+}
 body.theme-royal-blue{
  --gold:#b9d8ff;--gold2:#477fc4;--green:#67c2ff;--red:#ff8195;--muted:#d6e7ff;--panel:#10264b;
  background:radial-gradient(ellipse at 50% -10%,#315c9c 0%,#172e57 48%,#07152f 100%)!important;color:#edf5ff!important
