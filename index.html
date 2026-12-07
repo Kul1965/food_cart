@@ -729,6 +729,17 @@ function showApp(profile){
  $("#cloudBtn").textContent="● Cloud Connected";$("#adminNameInput").value=profile.full_name||"";
  $("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";
  const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer",isPorter=profile.role==="porter";
+ const roleMenuAccess={
+  admin:["dashboard","orders","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],
+  cook:["dashboard","orders","messages","settings"],
+  porter:["orders","messages","settings"],
+  store_keeper:["inventory","settings","messages"],
+  customer:["dashboard","orders","messages","settings"]
+ };
+ const allowedMenu=roleMenuAccess[profile.role]||[];
+ document.querySelectorAll("#dropdown [data-go]").forEach(item=>{item.hidden=!allowedMenu.includes(item.dataset.go);});
+ document.querySelectorAll("#dropdown [data-go]").forEach(item=>{item.disabled=item.hidden;});
+
  if(isAdmin){setSectionPage("dashboardModule");$("#dashboardModule").hidden=false;}else if(profile.role==="cook"){setSectionPage("cookDashboardModule");loadCookDashboard();}
  $("#customerHome").hidden=!isCustomer;
  document.querySelectorAll("main > :not(#dashboardModule):not(#cookDashboardModule):not(#customerHome)").forEach(x=>x.hidden=true);
@@ -1077,6 +1088,9 @@ async function loadCheckoutProfile(){const {data:{session}}=await sb.auth.getSes
 $("#customerCheckoutForm").addEventListener("submit",async e=>{e.preventDefault();if(!customerCart.length){toast("Cart empty hai");return;}const name=$("#checkoutName").value.trim(),contact=$("#checkoutContact").value.trim(),addressDetails=$("#checkoutAddress").value.trim(),address=[addressDetails,deliveryPlaceLabel].filter(Boolean).join(", ");if(!name||!contact||(!deliveryPlaceLabel&&!addressDetails)){toast("Name, contact aur delivery area/address zaroor bharein");return;}if(!deliveryCoords||!deliveryPinConfirmed){toast("Map par ghar ki jagah ka pin set karke Confirm Location dabayein");$("#deliveryLocationPreview").hidden=false;return;}const btn=$("#placeFoodOrder");btn.disabled=true;btn.textContent="Placing Order…";try{const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("Pehle login karein");const {data:orderId,error}=await sb.rpc("fc_place_food_order",{p_customer_name:name,p_customer_contact:contact,p_delivery_address:address,p_delivery_latitude:deliveryCoords.latitude,p_delivery_longitude:deliveryCoords.longitude,p_items:customerCart.map(x=>({recipe_id:x.id,qty:x.qty}))});if(error)throw error;if(!orderId)throw new Error("Database ne order confirmation nahi diya");customerCart=[];deliveryCoords=null;deliveryPlaceLabel="";deliverySearchResults=[];deliveryPinConfirmed=false;if(deliveryMap){deliveryMap.remove();deliveryMap=null;deliveryMarker=null;}renderCustomerCart();closeCustomerCart();$("#customerCheckoutForm").reset();$("#deliveryLocationPreview").hidden=true;$("#deliveryLocationStatus").textContent="Order ke liye delivery address aur map pin confirm karein.";toast("Order #"+String(orderId).slice(0,8)+" placed · Admin ko mil gaya");await loadCustomerOrders();}catch(err){toast("Order place nahi hua: "+(err?.message||"Unknown error"));}finally{btn.disabled=false;btn.textContent="Place Order";}});
 
 function navigate(tab){
+ const role=window.fcCurrentProfile?.role||"customer";
+ const roleAccess={admin:["dashboard","orders","menu","recipes","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
+ if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
  if(tab==="cart"){openCustomerCart();return;}
  if(tab==="messages"){setSectionPage("messengerModule");loadFoodCartMessenger();return;}
