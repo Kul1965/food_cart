@@ -595,6 +595,57 @@ main > [hidden]{display:none!important}
  #messengerModule .fc-compose input[type=text]{height:44px;font-size:16px}
 }
 
+
+/* FOOD CART DB — four coordinated 3D themes. Shared depth and interaction. */
+button,.tool,.timebox,.nav button,.dropdown button,.card,.panel,.metric,.settings-panel,.member-card,.member-page-card,.ration-row,.recipe-admin-card,.customer-recipe-card,.adminbar,.login-card,.modal-card,.ration-modal-card,.recipe-modal-card,.fc-chat-panel,.fc-bubble{
+ transition:background .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease,transform .16s ease;
+}
+button,.tool,.timebox,.nav button,.dropdown button,.card,.panel,.metric,.settings-panel,.member-card,.member-page-card,.ration-row,.recipe-admin-card,.customer-recipe-card,.adminbar,.login-card,.modal-card,.ration-modal-card,.recipe-modal-card,.fc-chat-panel,.fc-bubble{
+ box-shadow:0 5px 0 #0007,0 9px 18px #0006,inset 1px 1px 3px #ffffff18!important;
+}
+button:hover,.tool:hover,.timebox:hover,.nav button:hover,.dropdown button:hover,.card:hover,.metric:hover,.settings-panel:hover,.member-card:hover,.ration-row:hover,.recipe-admin-card:hover,.customer-recipe-card:hover{
+ filter:brightness(1.14);transform:translateY(-2px);
+}
+button:active,.tool:active,.timebox:active,.nav button:active,.dropdown button:active{
+ transform:translateY(2px)!important;box-shadow:0 2px 0 #0008,0 4px 8px #0006,inset 2px 2px 5px #0003!important;filter:brightness(.96)
+}
+.theme-switch{min-height:46px;border-radius:13px!important;font-weight:950!important;letter-spacing:.1px}
+body.theme-bright-mint{
+ --gold:#baffdf;--gold2:#16a979;--green:#39efb0;--red:#ff718b;--muted:#d4fff0;--panel:#caffea;
+ background:radial-gradient(ellipse at 50% -8%,#caffea 0%,#68e8bd 32%,#0c7257 72%,#034333 100%)!important;color:#073c2e!important
+}
+body.theme-bright-mint .login-screen{background:radial-gradient(ellipse at 50% 0,#ffffffb8,transparent 58%),linear-gradient(145deg,#a8ffdc,#087451)!important}
+body.theme-bright-mint .top,body.theme-bright-mint #appShell,body.theme-bright-mint main,body.theme-bright-mint .shell{background:linear-gradient(145deg,#baffdf,#39bd91 55%,#087052)!important;color:#063c2d!important}
+body.theme-bright-mint .login-card,body.theme-bright-mint .adminbar,body.theme-bright-mint .timebox,body.theme-bright-mint .tool,body.theme-bright-mint .dropdown,body.theme-bright-mint .bottom,body.theme-bright-mint .nav,body.theme-bright-mint .card,body.theme-bright-mint .panel,body.theme-bright-mint .metric,body.theme-bright-mint .settings-panel,body.theme-bright-mint .member-card,body.theme-bright-mint .member-page-card,body.theme-bright-mint .ration-row,body.theme-bright-mint .recipe-admin-card,body.theme-bright-mint .customer-recipe-card,body.theme-bright-mint .modal-card,body.theme-bright-mint .ration-modal-card,body.theme-bright-mint .recipe-modal-card{
+ background:linear-gradient(145deg,#d9ffef,#83eac2 58%,#36b889)!important;border:1px solid #eafff7!important;color:#064532!important;box-shadow:0 7px 0 #087052,0 12px 22px #003c2c66,inset 2px 2px 5px #fff9,inset -3px -3px 8px #08705222!important
+}
+body.theme-bright-mint button,body.theme-bright-mint .tool,body.theme-bright-mint .timebox,body.theme-bright-mint .nav button{background:linear-gradient(145deg,#dffff1,#65dfb0)!important;color:#064532!important;border-color:#f1fff8!important}
+body.theme-bright-mint button.action,body.theme-bright-mint .settings-save,body.theme-bright-mint .theme-switch,body.theme-bright-mint .nav button.active{background:linear-gradient(145deg,#fff,#8fffd0)!important;color:#064532!important;box-shadow:0 5px 0 #087052,0 9px 18px #003c2c66,inset 1px 1px 4px #fff!important}
+body.theme-bright-mint input,body.theme-bright-mint textarea,body.theme-bright-mint select{background:linear-gradient(145deg,#f5fff9,#c5f8e1)!important;color:#073c2e!important;border:1px solid #43bb8b!important;box-shadow:inset 3px 3px 7px #4b987322,inset -1px -1px 3px #fff!important}
+body.theme-bright-mint h1,body.theme-bright-mint h2,body.theme-bright-mint h3,body.theme-bright-mint .section-title,body.theme-bright-mint .heading,body.theme-bright-mint .brand,body.theme-bright-mint .admintext small{color:#064b37!important;text-shadow:0 1px 2px #fff9,0 0 10px #ffffff99!important}
+body.theme-bright-mint .sub,body.theme-bright-mint .hint,body.theme-bright-mint p,body.theme-bright-mint small,body.theme-bright-mint .metric-label{color:#124e3b!important}
+body.theme-bright-mint #messengerModule,body.theme-bright-mint .fc-chat-panel,body.theme-bright-mint .fc-chat-messages{background:linear-gradient(145deg,#baffdf,#4fc99b)!important;color:#063c2d!important}
+body.theme-bright-mint .fc-bubble,body.theme-bright-mint .fc-chat-header,body.theme-bright-mint .fc-compose{background:linear-gradient(145deg,#eafff5,#9bf0cd)!important;color:#063c2d!important;border-color:#28a97d!important}
+body.theme-bright-mint .theme-switch{background:linear-gradient(145deg,#ffffff,#aaffdf)!important;color:#064532!important}
+body.theme-royal-blue{
+ --gold:#b9d8ff;--gold2:#477fc4;--green:#67c2ff;--red:#ff8195;--muted:#d6e7ff;--panel:#10264b;
+ background:radial-gradient(ellipse at 50% -10%,#315c9c 0%,#172e57 48%,#07152f 100%)!important;color:#edf5ff!important
+}
+body.theme-royal-blue .login-screen{background:radial-gradient(ellipse at 50% 0,#5796ed77,transparent 60%),linear-gradient(145deg,#172f58,#07152f)!important}
+body.theme-royal-blue .top,body.theme-royal-blue #appShell,body.theme-royal-blue main,body.theme-royal-blue .shell{background:linear-gradient(145deg,#1b3768,#10264b 58%,#081a39)!important;color:#edf5ff!important}
+body.theme-royal-blue .login-card,body.theme-royal-blue .adminbar,body.theme-royal-blue .timebox,body.theme-royal-blue .tool,body.theme-royal-blue .dropdown,body.theme-royal-blue .bottom,body.theme-royal-blue .nav,body.theme-royal-blue .card,body.theme-royal-blue .panel,body.theme-royal-blue .metric,body.theme-royal-blue .settings-panel,body.theme-royal-blue .member-card,body.theme-royal-blue .member-page-card,body.theme-royal-blue .ration-row,body.theme-royal-blue .recipe-admin-card,body.theme-royal-blue .customer-recipe-card,body.theme-royal-blue .modal-card,body.theme-royal-blue .ration-modal-card,body.theme-royal-blue .recipe-modal-card{
+ background:linear-gradient(145deg,#294d83,#142f5a 58%,#0b2043)!important;border:1px solid #75baff!important;color:#edf5ff!important;box-shadow:0 7px 0 #06142c,0 12px 22px #0009,inset 2px 2px 5px #d9edff22,inset -3px -3px 8px #0005!important
+}
+body.theme-royal-blue button,body.theme-royal-blue .tool,body.theme-royal-blue .timebox,body.theme-royal-blue .nav button{background:linear-gradient(145deg,#315f9f,#15345f)!important;color:#f1f7ff!important;border-color:#80c2ff!important}
+body.theme-royal-blue button.action,body.theme-royal-blue .settings-save,body.theme-royal-blue .theme-switch,body.theme-royal-blue .nav button.active{background:linear-gradient(145deg,#83caff,#347ac0)!important;color:#061a36!important;box-shadow:0 5px 0 #071a35,0 9px 18px #0008,inset 1px 1px 4px #fff8!important}
+body.theme-royal-blue input,body.theme-royal-blue textarea,body.theme-royal-blue select{background:linear-gradient(145deg,#081b39,#173761)!important;color:#f1f7ff!important;border:1px solid #6aa9e8!important;box-shadow:inset 3px 3px 7px #0007,inset -1px -1px 3px #ffffff18!important}
+body.theme-royal-blue h1,body.theme-royal-blue h2,body.theme-royal-blue h3,body.theme-royal-blue .section-title,body.theme-royal-blue .heading,body.theme-royal-blue .brand,body.theme-royal-blue .admintext small{color:#c5e2ff!important;text-shadow:0 0 10px #4b9dff66!important}
+body.theme-royal-blue .sub,body.theme-royal-blue .hint,body.theme-royal-blue p,body.theme-royal-blue small,body.theme-royal-blue .metric-label{color:#d4e6ff!important}
+body.theme-royal-blue #messengerModule,body.theme-royal-blue .fc-chat-panel,body.theme-royal-blue .fc-chat-messages{background:linear-gradient(145deg,#102b52,#071a36)!important;color:#edf5ff!important}
+body.theme-royal-blue .fc-bubble,body.theme-royal-blue .fc-chat-header,body.theme-royal-blue .fc-compose{background:linear-gradient(145deg,#294d83,#10264b)!important;color:#edf5ff!important;border-color:#75baff!important}
+body.theme-royal-blue .theme-switch{background:linear-gradient(145deg,#b9dcff,#4e91d5)!important;color:#071a36!important}
+body.theme-deep-mint .theme-switch{background:linear-gradient(145deg,#eafff5,#8fffd0)!important;color:#03412f!important}
+@media(prefers-reduced-motion:reduce){button,.tool,.timebox,.nav button,.card,.metric{transition:none!important}}
 </style>
 
 </head>
@@ -808,10 +859,32 @@ const sb=window.foodCartSupabase,$=s=>document.querySelector(s);
 document.querySelectorAll("[data-toggle-password]").forEach(btn=>btn.addEventListener("click",()=>{const input=$("#"+btn.dataset.togglePassword);const show=input.type==="password";input.type=show?"text":"password";btn.textContent=show?"Hide":"Show";btn.setAttribute("aria-label",show?"Hide password":"Show password");btn.setAttribute("aria-pressed",String(show));}));
 
 const themeButton=$("#themeSwitch");
-function applyMintTheme(enabled){document.body.classList.toggle("mint-theme",enabled);themeButton.textContent=enabled?"🌿 Mint 3D ON":"🌿 Mint 3D";themeButton.setAttribute("aria-pressed",String(enabled));try{localStorage.setItem("foodcart-mint-theme",enabled?"on":"off");}catch(e){}}
-let mintEnabled=false;try{mintEnabled=localStorage.getItem("foodcart-mint-theme")==="on";}catch(e){}
-applyMintTheme(mintEnabled);
-themeButton.addEventListener("click",()=>applyMintTheme(!document.body.classList.contains("mint-theme")));
+const foodCartThemes=[
+ {id:"black-gold",label:"🖤 Black + Gold 3D"},
+ {id:"deep-mint",label:"🌿 Deep Mint 3D"},
+ {id:"bright-mint",label:"✨ Bright Mint 3D"},
+ {id:"royal-blue",label:"💙 Royal Blue 3D"}
+];
+function applyFoodCartTheme(index){
+ const theme=foodCartThemes[((index%foodCartThemes.length)+foodCartThemes.length)%foodCartThemes.length];
+ document.body.classList.remove("mint-theme","theme-deep-mint","theme-bright-mint","theme-royal-blue");
+ if(theme.id==="deep-mint"){document.body.classList.add("mint-theme","theme-deep-mint");}
+ else if(theme.id!=="black-gold"){document.body.classList.add("theme-"+theme.id);}
+ themeButton.textContent=theme.label;
+ themeButton.setAttribute("aria-label","Current theme: "+theme.label+". Tap to change theme.");
+ themeButton.setAttribute("aria-pressed",String(theme.id!=="black-gold"));
+ try{localStorage.setItem("foodcart-theme-v2",theme.id);}catch(e){}
+}
+let savedFoodCartTheme="black-gold";
+try{
+ savedFoodCartTheme=localStorage.getItem("foodcart-theme-v2")||((localStorage.getItem("foodcart-mint-theme")==="on")?"deep-mint":"black-gold");
+}catch(e){}
+const initialFoodCartTheme=Math.max(0,foodCartThemes.findIndex(t=>t.id===savedFoodCartTheme));
+applyFoodCartTheme(initialFoodCartTheme);
+themeButton.addEventListener("click",()=>{
+ const current=foodCartThemes.findIndex(t=>document.body.classList.contains("theme-"+t.id)||(t.id==="deep-mint"&&document.body.classList.contains("mint-theme"))||(!document.body.classList.contains("mint-theme")&&!document.body.classList.contains("theme-bright-mint")&&!document.body.classList.contains("theme-royal-blue")&&t.id==="black-gold"));
+ applyFoodCartTheme((current+1)%foodCartThemes.length);
+});
 function updateClock(){const d=new Date();$("#clock").textContent=d.toLocaleTimeString("en-IN");$("#date").textContent=d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})}
 updateClock();setInterval(updateClock,1000);
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
