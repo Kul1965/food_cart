@@ -579,6 +579,19 @@ main > [hidden]{display:none!important}
   <article class="metric green"><div class="metric-top"><div class="metric-label">Inventory Items · स्टॉक</div><div class="metric-icon">📦</div></div><div class="value green" id="stockValue">—</div><div class="hint">Available store records</div></article>
   <article class="metric green" data-panel="ration" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Ration Store · राशन</div><div class="metric-icon">🌾</div></div><div class="value green" id="rationStockValue">—</div><div class="hint">Low Qty: <b class="low-qty-count" id="rationLowQtyValue">—</b> items · Open Ration</div></article>
  </section>
+ <section class="settings-panel" id="dashboardDeliveryPanel" style="margin-top:16px">
+  <div class="customer-orders-heading"><div><h2 style="margin:0">🚚 Delivery & Order Tracking</h2><small id="dashboardDeliveryUpdated">Live order status</small></div><button type="button" id="refreshAdminDashboard">↻ Refresh</button></div>
+  <section class="grid" style="margin-top:12px" aria-label="Delivery status summary">
+   <article class="metric"><div class="metric-label">New · Cook pending</div><div class="value" id="dashDeliveryNew">—</div></article>
+   <article class="metric"><div class="metric-label">Preparing</div><div class="value" id="dashDeliveryPreparing">—</div></article>
+   <article class="metric"><div class="metric-label">Ready · Porter pending</div><div class="value" id="dashDeliveryReady">—</div></article>
+   <article class="metric"><div class="metric-label">Out for Delivery</div><div class="value" id="dashDeliveryOnRoad">—</div></article>
+   <article class="metric green"><div class="metric-label">Awaiting Customer Confirm</div><div class="value green" id="dashDeliveryAwaiting">—</div></article>
+   <article class="metric"><div class="metric-label">Delivered Today</div><div class="value" id="dashDeliveryDone">—</div></article>
+  </section>
+  <div id="dashboardDeliveryLatest" style="margin-top:12px"><small>Orders load ho rahe hain…</small></div>
+  <button type="button" class="settings-save" id="openDashboardOrders" style="margin-top:10px">🧾 Open All Orders & Delivery</button>
+ </section>
  <div class="section-title">Food Cart Workspaces <small>Har card apne module se connected hai</small></div>
  <section class="grid dashboard-links" aria-label="Food Cart modules">
   <article class="metric green" data-panel="customer-menu" role="button" tabindex="0"><div class="metric-top"><div class="metric-label">Today's Menu · आज का मेनू</div><div class="metric-icon">🍽️</div></div><div class="hint">Customer menu, dishes, prices aur ratings kholein</div></article>
@@ -910,18 +923,51 @@ $("#settingsDeleteMember").addEventListener("click",async()=>{const m=(window.fc
 $("#adminProfileForm").addEventListener("submit",async e=>{e.preventDefault();const {data:{session}}=await sb.auth.getSession();if(!session)return;const patch={full_name:$("#adminNameInput").value.trim()};const file=new FormData(e.target).get("avatar");if(file&&file.size){if(!file.type.startsWith("image/")){toast("Image file select karein");return;}const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg",path=session.user.id+"/admin-"+Date.now()+"."+ext;const {error:upErr}=await sb.storage.from("food-recipe-photos").upload(path,file,{contentType:file.type,upsert:true});if(upErr){toast("Admin photo upload nahi hui: "+upErr.message);return;}patch.avatar_url=sb.storage.from("food-recipe-photos").getPublicUrl(path).data.publicUrl;}const {error}=await sb.from("profiles").update(patch).eq("id",session.user.id);if(error){toast("Admin profile save nahi hua: "+error.message);return;}$("#profileName").textContent=patch.full_name;$("#adminAvatar").innerHTML=patch.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(patch.avatar_url)+'" alt="Admin photo">':"👨‍💼";toast("Admin profile save ho gaya");});
 $("#settingsBackBtn").onclick=()=>navigate("dashboard");
 async function loadAdminSummary(){
- const {count:publishedCount,error:publishedError}=await sb.from("recipes").select("id",{count:"exact",head:true}).eq("is_published",true);if(!publishedError){$("#publishedRecipesValue").textContent=publishedCount||0;$("#recipesValue").textContent=publishedCount||0;}else{$("#publishedRecipesValue").textContent="—";}
- const {data:ps,error}=await sb.from("profiles").select("role,is_active");
- if(error){toast("Dashboard data load nahi hua: "+error.message);return;}
- const active=ps.filter(x=>x.is_active);
- $("#customersValue").textContent=active.filter(x=>x.role==="customer").length;
- const {data:dutyRows,error:dutyError}=await sb.from("staff_duty").select("profile_id,duty_status");
- if(!dutyError){const on=(dutyRows||[]).filter(x=>x.duty_status==="on").length,ids=(dutyRows||[]).filter(x=>x.duty_status==="on").map(x=>x.profile_id);let online=0;if(ids.length){const {data:presence}=await sb.from("staff_presence").select("profile_id,last_seen_at").in("profile_id",ids);online=(presence||[]).filter(x=>Date.now()-new Date(x.last_seen_at).getTime()<90000).length;}$("#staffValue").textContent=on;$("#staffDutyHint").textContent=on+" Duty ON · "+online+" Staff Login ONLINE";}
- else{$("#staffValue").textContent="—";$("#staffDutyHint").textContent="Duty status load nahi hua";}
- const {data:ri,error:re}=await sb.from("ration_items").select("stock_qty").eq("is_active",true);
- if(!re){const items=ri||[];$("#rationStockValue").textContent=items.length;$("#rationLowQtyValue").textContent=items.filter(x=>Number(x.stock_qty)<=1).length;}
+ const set=(id,value)=>{const el=$("#"+id);if(el)el.textContent=value;};
+ const money=n=>"Rs "+Number(n||0).toFixed(2);
+ const today=new Date();today.setHours(0,0,0,0);
+ const [recipeRes,profileRes,dutyRes,rationRes,inventoryRes,ordersRes]=await Promise.all([
+  sb.from("recipes").select("id,is_published",{count:"exact"}),
+  sb.from("profiles").select("role,is_active"),
+  sb.from("staff_duty").select("profile_id,duty_status"),
+  sb.from("ration_items").select("stock_qty").eq("is_active",true),
+  sb.from("inventory_items").select("id,quantity_available").eq("is_active",true),
+  sb.from("food_orders").select("id,status,total_amount,created_at,customer_name,assigned_porter_id,cook_started_at,cook_ready_at,porter_started_at,customer_confirmed_at,delivered_at").order("created_at",{ascending:false}).limit(250)
+ ]);
+ if(recipeRes.error)set("publishedRecipesValue","—");else{const recipes=recipeRes.data||[];const published=recipes.filter(x=>x.is_published).length;set("publishedRecipesValue",published);set("recipesValue",recipes.length);}
+ if(profileRes.error){set("customersValue","—");}else{const active=(profileRes.data||[]).filter(x=>x.is_active);set("customersValue",active.filter(x=>x.role==="customer").length);}
+ if(dutyRes.error){set("staffValue","—");set("staffDutyHint","Duty status load nahi hua");}else{
+  const on=(dutyRes.data||[]).filter(x=>x.duty_status==="on"),ids=on.map(x=>x.profile_id);let online=0;
+  if(ids.length){const {data:presence,error}=await sb.from("staff_presence").select("profile_id,last_seen_at").in("profile_id",ids);if(!error)online=(presence||[]).filter(x=>Date.now()-new Date(x.last_seen_at).getTime()<90000).length;}
+  set("staffValue",on.length);set("staffDutyHint",on.length+" Duty ON · "+online+" Staff Login ONLINE");
+ }
+ if(rationRes.error){set("rationStockValue","—");set("rationLowQtyValue","—");}else{const items=rationRes.data||[];set("rationStockValue",items.length);set("rationLowQtyValue",items.filter(x=>Number(x.stock_qty)<=1).length);}
+ if(inventoryRes.error)set("stockValue","—");else set("stockValue",(inventoryRes.data||[]).length);
+ if(ordersRes.error){
+  set("ordersValue","—");["dashDeliveryNew","dashDeliveryPreparing","dashDeliveryReady","dashDeliveryOnRoad","dashDeliveryAwaiting","dashDeliveryDone"].forEach(id=>set(id,"—"));
+  const root=$("#dashboardDeliveryLatest");if(root)root.textContent="Orders load nahi hue: "+ordersRes.error.message;
+ }else{
+  const orders=ordersRes.data||[],active=orders.filter(o=>!["delivered","completed","cancelled"].includes(o.status));
+  const dayOrders=orders.filter(o=>new Date(o.created_at)>=today);
+  const deliveredToday=dayOrders.filter(o=>["delivered","completed"].includes(o.status));
+  const totalSales=deliveredToday.reduce((n,o)=>n+Number(o.total_amount||0),0);
+  set("ordersValue",active.length);set("salesValue",money(totalSales));
+  set("dashDeliveryNew",active.filter(o=>["placed","accepted"].includes(o.status)).length);
+  set("dashDeliveryPreparing",active.filter(o=>o.status==="preparing").length);
+  set("dashDeliveryReady",active.filter(o=>o.status==="ready").length);
+  set("dashDeliveryOnRoad",active.filter(o=>o.status==="out_for_delivery"&&!!o.porter_started_at).length);
+  set("dashDeliveryAwaiting",active.filter(o=>o.status==="out_for_delivery"&&!!o.porter_started_at&&!o.customer_confirmed_at).length);
+  set("dashDeliveryDone",deliveredToday.length);
+  const labels={placed:"New · Cook pending",accepted:"Accepted · Cook pending",preparing:"Preparing",ready:"Ready · Porter pending",out_for_delivery:"Out for Delivery",delivered:"Delivered",completed:"Delivered",cancelled:"Cancelled"};
+  const root=$("#dashboardDeliveryLatest");
+  if(root)root.innerHTML=orders.slice(0,5).map(o=>'<div class="admin-order-card" style="margin:8px 0;padding:12px"><div class="admin-order-top"><b>Order #'+o.id.slice(0,8)+'</b><span class="order-status-pill">'+escapeMember(labels[o.status]||o.status)+'</span></div><div>'+escapeMember(o.customer_name||"Customer")+' · '+money(o.total_amount)+'</div><small>Cook: '+(o.cook_ready_at?"Ready":o.cook_started_at?"Preparing":"Waiting")+' · Porter: '+(o.porter_started_at?"Delivery started":o.assigned_porter_id?"Assigned":"Not assigned")+' · Customer: '+(o.customer_confirmed_at?"Received":"Confirmation pending")+'</small></div>').join("")||'<small>Abhi koi order nahi hai.</small>';
+  set("dashboardDeliveryUpdated","Updated "+new Date().toLocaleTimeString());
+ }
+ // Expense entries are not yet stored in a dedicated expense ledger; never invent expenses or profit.
+ set("expenseValue","Not recorded");set("profitValue","Not available");
  $("#cloudBtn").textContent="● Cloud ON";
 }
+
 async function handleSession(session){
  if(!session){if(staffPresenceTimer){clearInterval(staffPresenceTimer);staffPresenceTimer=null;}window.fcCurrentProfile=null;showLogin();return;}
  const {data:profile,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url").eq("id",session.user.id).maybeSingle();
@@ -1148,8 +1194,9 @@ $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));
 document.querySelectorAll("[data-panel]").forEach(b=>{const go=()=>{if(b.dataset.panel==="published-recipes"){showPublishedRecipesOnly=true;setSectionPage("recipeModule");$("#recipeStudioContent").hidden=false;$("#recipeDetailPage").hidden=true;loadRecipes();return;}navigate(b.dataset.panel);};b.onclick=go;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}};});
-$("#reportBtn").onclick=()=>toast("PDF report module agle step mein connect hoga");
-$("#backupBtn").onclick=()=>toast("Backup module agle step mein banega");
+$("#reportBtn").onclick=()=>{const report=document.createElement("div");report.id="fcDashboardPrint";const d=$("#dashboardModule").cloneNode(true);d.querySelectorAll("button").forEach(b=>b.remove());d.querySelectorAll("#dashboardDeliveryLatest").forEach(x=>{});report.appendChild(d);document.body.appendChild(report);const style=document.createElement("style");style.id="fcPrintStyle";style.textContent="@media print{body>*:not(#fcDashboardPrint){display:none!important}#fcDashboardPrint{display:block!important;color:#111!important;background:#fff!important;position:absolute;inset:0;padding:18px}#fcDashboardPrint *{color:#111!important;background:#fff!important;box-shadow:none!important;text-shadow:none!important;border-color:#999!important}#fcDashboardPrint .metric{break-inside:avoid}}@media screen{#fcDashboardPrint{display:none}}";document.head.appendChild(style);window.print();report.remove();style.remove();};
+$("#backupBtn").onclick=async()=>{const b=$("#backupBtn");b.disabled=true;b.textContent="Preparing Backup…";try{const tables=["food_orders","food_order_items","recipes","ration_items","inventory_items","inventory_transactions","staff_duty","staff_duty_sessions"];const results=await Promise.all(tables.map(async table=>{const {data,error}=await sb.from(table).select("*").limit(5000);if(error)throw new Error(table+": "+error.message);return [table,data||[]];}));const payload={app:"Food Cart",created_at:new Date().toISOString(),tables:Object.fromEntries(results)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="food-cart-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast("Backup file download shuru ho gaya");}catch(e){toast("Backup nahi bana: "+e.message);}finally{b.disabled=false;b.textContent="▣ Backup";}};
+$("#refreshAdminDashboard").onclick=loadAdminSummary;$("#openDashboardOrders").onclick=()=>navigate("orders");
 $("#cloudBtn").onclick=()=>toast("Supabase connection active");
 $("#recoveryForm").addEventListener("submit",async e=>{
  e.preventDefault();
