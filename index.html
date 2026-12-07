@@ -1350,10 +1350,10 @@ $("#recoveryForm").addEventListener("submit",async e=>{
 sb.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"){showRecovery();return;}
  if(recoveryMode){showRecovery();return;}
- setTimeout(()=>handleSession(session),0);
+ setTimeout(()=>handleSession(session).catch(err=>console.error("Session restore:",err)),0);
 });
 if(recoveryMode)showRecovery();
-sb.auth.getSession().then(({data})=>{if(recoveryMode)showRecovery();else handleSession(data.session);});
+sb.auth.getSession().then(({data,error})=>{if(recoveryMode)showRecovery();else if(error)showLogin("Session check nahi hua: "+error.message);else handleSession(data.session).catch(err=>showLogin("Session restore nahi hua: "+err.message));});
 
 let fcMessengerContacts=[],fcActiveConversation=null,fcMessengerChannel=null;
 function fcEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -1362,6 +1362,10 @@ async function loadFoodCartMessenger(){
  const strip=$("#fcContactStrip"),box=$("#fcChatMessages"),me=window.fcCurrentProfile;if(!strip||!box)return;
  if(!me?.id){strip.innerHTML='<div class="fc-loading">Login session nahi mila.</div>';return;}
  strip.innerHTML='<div class="fc-loading">Members load ho rahe hain…</div>';
+  const home=me.role==="porter"?"orders":me.role==="store_keeper"?"inventory":"dashboard";
+  const homeLink=$("[data-fc-top]");
+  if(homeLink){homeLink.dataset.fcTop=home;homeLink.textContent=me.role==="porter"?"📦 Orders":me.role==="store_keeper"?"📦 Inventory":"🏠 Home";}
+  document.querySelectorAll("[data-fc-top]").forEach(link=>{if(link!==homeLink)link.hidden=me.role!=="admin";});
  try{
   const {data:mine,error:mineError}=await sb.from("conversation_members").select("conversation_id,user_id").eq("user_id",me.id);if(mineError)throw mineError;
   const ids=(mine||[]).map(x=>x.conversation_id);let members=[];
@@ -1380,7 +1384,7 @@ async function loadFoodCartMessenger(){
   fcRenderContacts();await fcLoadMessages();
   const search=$("#fcMemberSearch");if(search)search.oninput=fcRenderContacts;
   if(fcMessengerChannel){sb.removeChannel(fcMessengerChannel);fcMessengerChannel=null;}
-  fcMessengerChannel=sb.channel("fc-messenger-"+me.id).on("postgres_changes",{event:"*",schema:"public",table:"messages"},p=>{if(p.new?.conversation_id===fcActiveConversation||p.old?.conversation_id===fcActiveConversation)fcLoadMessages();}).subscribe();
+  fcMessengerChannel=sb.channel("fc-messenger-"+me.id).on("postgres_changes",{event:"*",schema:"public",table:"messages"},p=>{if(p.new?.conversation_id===fcActiveConversation||p.old?.conversation_id===fcActiveConversation)fcLoadMessages().catch(e=>console.warn("Messenger refresh:",e.message));}).subscribe();
  }catch(e){strip.innerHTML='<div class="fc-loading">Messenger load nahi hua: '+fcEsc(e.message)+'</div>';box.innerHTML='<div class="fc-chat-empty">Database permission ya connection check karein.</div>';console.error(e);}
 }
 function fcRenderContacts(){
@@ -1390,17 +1394,23 @@ function fcRenderContacts(){
  strip.querySelectorAll("[data-fc-conv]").forEach(b=>b.onclick=async()=>{fcActiveConversation=b.dataset.fcConv;fcRenderContacts();await fcLoadMessages();});
 }
 function fcRenderChat(){const c=fcMessengerContacts.find(x=>x.id===fcActiveConversation);$("#fcChatTitle").textContent=c?"💬 "+c.name:"💬 Messenger";const clear=$("#fcClearChat");if(clear){const admin=window.fcCurrentProfile?.role==="admin";clear.hidden=!admin;clear.disabled=!c||!admin;}["fcCameraBtn","fcMessageText","fcSendBtn"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=!c;});}
+let fcMessageLoadToken=0,fcSendingMessage=false;
 async function fcLoadMessages(){
- fcRenderChat();const box=$("#fcChatMessages");if(!fcActiveConversation){box.innerHTML='<div class="fc-chat-empty">Member select karke chat shuru karein.</div>';return;}
- const {data:msgs,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",fcActiveConversation).order("created_at",{ascending:true}).limit(150);
- if(error){box.innerHTML='<div class="fc-chat-empty">Messages load nahi hue: '+fcEsc(error.message)+'</div>';return;}
- const senderIds=[...new Set((msgs||[]).map(m=>m.sender_id))];let profiles=[];
- if(senderIds.length){const {data,error}=await sb.rpc("fc_messenger_profiles",{p_user_ids:[...new Set([...senderIds,window.fcCurrentProfile.id])]});if(error)throw error;profiles=data||[];}
- const byId=Object.fromEntries(profiles.map(p=>[p.id,p]));if(window.fcCurrentProfile)byId[window.fcCurrentProfile.id]=window.fcCurrentProfile;
- box.innerHTML=(msgs||[]).map(m=>{const p=byId[m.sender_id]||{},mine=m.sender_id===window.fcCurrentProfile.id,body=String(m.body||""),content=body.startsWith("FC_IMAGE|")?'<img src="'+fcEsc(body.slice(9))+'" alt="Shared photo">':fcEsc(body);return '<article class="fc-message '+(mine?"mine":"")+'"><div class="fc-bubble"><div class="fc-sender">'+(p.avatar_url?'<img class="fc-sender-avatar" src="'+fcEsc(p.avatar_url)+'" alt="">':'<span class="fc-sender-avatar-fallback">'+fcEsc((p.full_name||p.role||"FC").slice(0,1))+'</span>')+'<span class="fc-sender-label">'+fcEsc(String(p.role||"Member").replaceAll("_"," ").toUpperCase())+' · '+fcEsc(p.full_name||"Member")+'</span></div><div class="fc-body">'+content+'</div><div class="fc-time">'+new Date(m.created_at).toLocaleString()+'</div></div></article>';}).join("")||'<div class="fc-chat-empty">💬 Conversation shuru karein</div>';
- box.scrollTop=box.scrollHeight;
+ const token=++fcMessageLoadToken,conversationId=fcActiveConversation;
+ fcRenderChat();const box=$("#fcChatMessages");if(!conversationId){box.innerHTML='<div class="fc-chat-empty">Member select karke chat shuru karein.</div>';return;}
+ box.innerHTML='<div class="fc-chat-empty">Messages load ho rahe hain…</div>';
+ try{
+  const {data:msgs,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(150);
+  if(error)throw error;
+  const senderIds=[...new Set((msgs||[]).map(m=>m.sender_id))];let profiles=[];
+  if(senderIds.length){const {data,error}=await sb.rpc("fc_messenger_profiles",{p_user_ids:[...new Set([...senderIds,window.fcCurrentProfile.id])]});if(error)throw error;profiles=data||[];}
+  if(token!==fcMessageLoadToken||conversationId!==fcActiveConversation)return;
+  const byId=Object.fromEntries(profiles.map(p=>[p.id,p]));if(window.fcCurrentProfile)byId[window.fcCurrentProfile.id]=window.fcCurrentProfile;
+  box.innerHTML=(msgs||[]).map(m=>{const p=byId[m.sender_id]||{},mine=m.sender_id===window.fcCurrentProfile.id,body=String(m.body||""),content=body.startsWith("FC_IMAGE|")?'<img src="'+fcEsc(body.slice(9))+'" alt="Shared photo">':fcEsc(body);return '<article class="fc-message '+(mine?"mine":"")+'"><div class="fc-bubble"><div class="fc-sender">'+(p.avatar_url?'<img class="fc-sender-avatar" src="'+fcEsc(p.avatar_url)+'" alt="">':'<span class="fc-sender-avatar-fallback">'+fcEsc((p.full_name||p.role||"FC").slice(0,1))+'</span>')+'<span class="fc-sender-label">'+fcEsc(String(p.role||"Member").replaceAll("_"," ").toUpperCase())+' · '+fcEsc(p.full_name||"Member")+'</span></div><div class="fc-body">'+content+'</div><div class="fc-time">'+new Date(m.created_at).toLocaleString()+'</div></div></article>';}).join("")||'<div class="fc-chat-empty">💬 Conversation shuru karein</div>';
+  box.scrollTop=box.scrollHeight;
+ }catch(err){if(token===fcMessageLoadToken)box.innerHTML='<div class="fc-chat-empty">Messages load nahi hue: '+fcEsc(err?.message||"Connection error")+'</div>';}
 }
-async function fcSendMessage(override){const input=$("#fcMessageText"),body=(override??input.value).trim();if(!body||!fcActiveConversation)return;const {error}=await sb.from("messages").insert({conversation_id:fcActiveConversation,sender_id:window.fcCurrentProfile.id,body});if(error){toast("Message send nahi hua: "+error.message);return;}input.value="";await fcLoadMessages();}
+async function fcSendMessage(override){const input=$("#fcMessageText"),send=$("#fcSendBtn"),body=(override??input.value).trim();if(!body||!fcActiveConversation||fcSendingMessage)return;fcSendingMessage=true;if(send)send.disabled=true;try{const {error}=await sb.from("messages").insert({conversation_id:fcActiveConversation,sender_id:window.fcCurrentProfile.id,body});if(error)throw error;input.value="";await fcLoadMessages();}catch(err){toast("Message send nahi hua: "+(err?.message||"Connection error"));}finally{fcSendingMessage=false;if(send)send.disabled=!fcActiveConversation;}}
 $("#fcChatForm").addEventListener("submit",e=>{e.preventDefault();fcSendMessage();});
 $("#fcCameraBtn").addEventListener("click",()=>$("#fcChatPhoto").click());
 $("#fcChatPhoto").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file||!fcActiveConversation)return;try{const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase();const path="messenger/"+window.fcCurrentProfile.id+"/"+Date.now()+"."+ext;const {error}=await sb.storage.from("food-recipe-photos").upload(path,file,{upsert:true,contentType:file.type});if(error)throw error;const url=sb.storage.from("food-recipe-photos").getPublicUrl(path).data.publicUrl;await fcSendMessage("FC_IMAGE|"+url);}catch(err){toast("Photo send nahi hui: "+err.message);}finally{e.target.value="";}});
