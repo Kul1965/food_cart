@@ -711,6 +711,23 @@ body.theme-bright-mint .order-progress span.done{background:#c6f1da!important;bo
 body.theme-bright-mint .heading,body.theme-bright-mint .section-title,body.theme-bright-mint .eyebrow,body.theme-bright-mint .brand,body.theme-bright-mint h1,body.theme-bright-mint h2,body.theme-bright-mint h3{color:#073b2d!important;text-shadow:none!important}
 body.theme-bright-mint .sub,body.theme-bright-mint .hint,body.theme-bright-mint p,body.theme-bright-mint small,body.theme-bright-mint .metric-label{color:#174f3d!important}
 
+
+/* Bright Mint latest-order cards: light surface, black readable content. */
+body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card{
+ background:linear-gradient(145deg,#ffffff,#e9fff5)!important;
+ border:1px solid #65c79d!important;
+ color:#071f18!important;
+ box-shadow:0 5px 0 #69bd98,0 9px 18px #145b4230,inset 1px 1px 4px #fff!important;
+}
+body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card *{
+ color:#071f18!important;
+ text-shadow:none!important;
+}
+body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card .order-status-pill{
+ background:linear-gradient(145deg,#fff2bd,#f2d77d)!important;
+ border:1px solid #c39a36!important;
+ color:#332500!important;
+}
 </style>
 
 </head>
@@ -1465,24 +1482,7 @@ $("#backupBtn").onclick=async()=>{const b=$("#backupBtn");b.disabled=true;b.text
 $("#refreshAdminDashboard").onclick=loadAdminSummary;$("#openDashboardOrders").onclick=()=>navigate("orders");
 $("#cloudBtn").onclick=async()=>{const b=$("#cloudBtn"),old=b.textContent;b.disabled=true;b.textContent="Checking…";try{const {data,error}=await sb.from("profiles").select("id").eq("id",window.fcCurrentProfile?.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Active profile not found");b.textContent="● Cloud Connected";toast("Supabase database connection OK");}catch(err){b.textContent="● Cloud Error";toast("Cloud check failed: "+(err?.message||"Unknown error"));}finally{b.disabled=false;}};
 
-function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}
-/* Bright Mint latest-order cards: light surface, black readable content. */
-body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card{
- background:linear-gradient(145deg,#ffffff,#e9fff5)!important;
- border:1px solid #65c79d!important;
- color:#071f18!important;
- box-shadow:0 5px 0 #69bd98,0 9px 18px #145b4230,inset 1px 1px 4px #fff!important;
-}
-body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card *{
- color:#071f18!important;
- text-shadow:none!important;
-}
-body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card .order-status-pill{
- background:linear-gradient(145deg,#fff2bd,#f2d77d)!important;
- border:1px solid #c39a36!important;
- color:#332500!important;
-}
-</style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}</style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
 function fcDate(v){return v?new Date(v).toLocaleString():"—";}
 async function loadExpenseDetails(){
  const p=$("#expensePurchaseRows"),d=$("#expenseDeductionRows"),y=$("#expenseSalaryRows"),z=$("#expenseSalesRows");[p,d,y,z].forEach(x=>x.innerHTML='<div class="member-loading">Loading records…</div>');
