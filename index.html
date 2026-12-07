@@ -1551,7 +1551,7 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{e.preventDefault(
 
 function navigate(tab){
  const role=window.fcCurrentProfile?.role||"customer";
- const roleAccess={admin:["dashboard","orders","menu","recipes","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
+ const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
  if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
  if(tab==="cart"){openCustomerCart();return;}
