@@ -1482,29 +1482,7 @@ $("#backupBtn").onclick=async()=>{const b=$("#backupBtn");b.disabled=true;b.text
 $("#refreshAdminDashboard").onclick=loadAdminSummary;$("#openDashboardOrders").onclick=()=>navigate("orders");
 $("#cloudBtn").onclick=async()=>{const b=$("#cloudBtn"),old=b.textContent;b.disabled=true;b.textContent="Checking…";try{const {data,error}=await sb.from("profiles").select("id").eq("id",window.fcCurrentProfile?.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Active profile not found");b.textContent="● Cloud Connected";toast("Supabase database connection OK");}catch(err){b.textContent="● Cloud Error";toast("Cloud check failed: "+(err?.message||"Unknown error"));}finally{b.disabled=false;}};
 
-function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}
-/* Bright Mint order cards: white card, black text. */
-body.theme-bright-mint .admin-order-card,
-body.theme-bright-mint .customer-live-order,
-body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card{
-  background:#ffffff!important;
-  color:#000000!important;
-  border:1px solid #8acdb0!important;
-}
-body.theme-bright-mint .admin-order-card *,
-body.theme-bright-mint .customer-live-order *,
-body.theme-bright-mint #dashboardDeliveryLatest .admin-order-card *{
-  color:#000000!important;
-  -webkit-text-fill-color:#000000!important;
-  text-shadow:none!important;
-}
-body.theme-bright-mint .admin-order-card .order-status-pill,
-body.theme-bright-mint .customer-live-order .order-status-pill{
-  background:#fff0b8!important;
-  color:#000000!important;
-  -webkit-text-fill-color:#000000!important;
-}
-</style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}</style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
 function fcDate(v){return v?new Date(v).toLocaleString():"—";}
 async function loadExpenseDetails(){
  const p=$("#expensePurchaseRows"),d=$("#expenseDeductionRows"),y=$("#expenseSalaryRows"),z=$("#expenseSalesRows");[p,d,y,z].forEach(x=>x.innerHTML='<div class="member-loading">Loading records…</div>');
