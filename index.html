@@ -1173,7 +1173,7 @@ function navigate(tab){
  if(tab==="inventory"){setSectionPage("inventoryModule");loadInventory();return;}
  if(tab==="reports"){setSectionPage("expensesModule");loadExpenseDetails();return;}
  if(tab==="staff"){setSectionPage("staffModule");loadStaffDuty();return;}
- if(tab==="orders"){const role=window.fcCurrentProfile?.role;if(role==="customer"){setSectionPage("customerOrdersPage");loadCustomerOrders();}else if(role==="cook"){setSectionPage("cookOrdersModule");loadCookFoodOrders();}else if(role==="porter"){setSectionPage("porterOrdersModule");loadPorterFoodOrders();}else if(role==="cook"){setSectionPage("cookOrdersModule");loadCookFoodOrders();}else{setSectionPage("ordersModule");loadAdminFoodOrders();loadAdminPorterTracking();}return;}
+ if(tab==="orders"){const role=window.fcCurrentProfile?.role;if(role==="customer"){setSectionPage("customerOrdersPage");loadCustomerOrders();}else if(role==="cook"){setSectionPage("cookOrdersModule");loadCookFoodOrders();}else if(role==="porter"){setSectionPage("porterOrdersModule");loadPorterFoodOrders();}else if(role==="cook"){setSectionPage("cookOrdersModule");loadCookFoodOrders();}else{setSectionPage("ordersModule");loadAdminFoodOrders();loadAdminArchivedOrders();loadAdminPorterTracking();}return;}
  if(tab==="menu"||tab==="recipes"){setSectionPage("recipeModule");Promise.all([loadRation(),loadRecipes(),loadRecipeSettings()]).then(resetRecipeForm);return;}
  if(tab==="recipe-settings"){setSectionPage("recipeSettingsModule");loadRecipeSettings();return;}
  if(tab==="customer-menu"){setSectionPage("customerMenuPage");loadCustomerMenu();return;}
