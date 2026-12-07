@@ -1,0 +1,24 @@
+{
+  "name": "Food Cart",
+  "short_name": "Food Cart",
+  "description": "Food Cart ordering, kitchen, delivery and inventory app",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030303",
+  "theme_color": "#050505",
+  "categories": [
+    "food",
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icons/food-cart.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
