@@ -900,6 +900,23 @@ body.theme-bright-mint #dashboardDeliveryPanel #dashboardDeliveryLatest .admin-o
 #customerCartOverlay .customer-cart-modal #placeFoodOrder{width:100%;min-height:44px;border:1px solid #ffe18a;border-radius:11px;background:linear-gradient(180deg,#ffe17a,#e9a91c);color:#33240a;font-weight:900;box-shadow:0 4px 0 #966714}
 @media(max-width:520px){#customerCartOverlay{padding:12px}#customerCartOverlay .customer-cart-modal{width:100%;max-height:76dvh;padding:11px;border-radius:16px}#customerCartOverlay .customer-cart-modal>header{top:-11px;margin:-11px -11px 9px;padding:10px 11px}}
 
+
+/* Mobile Recipe Studio repair: prevent squeezed / unequal card columns */
+@media(max-width:700px){
+ #recipeModule #adminRecipeList{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;gap:12px!important;width:100%!important;max-width:100%!important}
+ #recipeModule #adminRecipeList>.recipe-admin-card{display:grid!important;grid-template-columns:minmax(108px,34%) minmax(0,1fr)!important;align-items:stretch!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important}
+ #recipeModule #adminRecipeList>.recipe-admin-card .recipe-thumb{width:100%!important;height:100%!important;min-height:150px!important;max-height:220px!important;flex:none!important;align-self:stretch!important}
+ #recipeModule #adminRecipeList>.recipe-admin-card>div:last-child{min-width:0!important;width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;padding:10px!important}
+ #recipeModule #adminRecipeList>.recipe-admin-card b,
+ #recipeModule #adminRecipeList>.recipe-admin-card small{max-width:100%!important;overflow-wrap:anywhere!important;word-break:normal!important}
+ #recipeModule #adminRecipeList .recipe-admin-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+}
+@media(max-width:390px){
+ #recipeModule #adminRecipeList>.recipe-admin-card{grid-template-columns:minmax(92px,32%) minmax(0,1fr)!important}
+ #recipeModule #adminRecipeList>.recipe-admin-card .recipe-thumb{min-height:138px!important}
+ #recipeModule #adminRecipeList>.recipe-admin-card>div:last-child{padding:8px!important}
+}
+
 </style>
 
 </head>
