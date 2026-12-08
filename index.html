@@ -863,6 +863,27 @@ body.theme-bright-mint #dashboardDeliveryPanel #dashboardDeliveryLatest .admin-o
   text-shadow:none!important;
 }
 
+
+/* Recipe Studio: match the compact visual menu cards */
+#recipeModule #adminRecipeList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+#recipeModule #adminRecipeList .recipe-admin-card{display:flex;flex-direction:column;gap:0;min-width:0;overflow:hidden;padding:0;border:1px solid #43d69b;border-radius:16px;background:linear-gradient(145deg,#11533e,#05281f);box-shadow:0 5px 0 #02251d,0 9px 17px #0008}
+#recipeModule #adminRecipeList .recipe-admin-card .recipe-thumb{width:100%;height:132px;flex:0 0 132px;border-radius:0;background:#05251d;overflow:hidden;display:grid;place-items:center;font-size:42px}
+#recipeModule #adminRecipeList .recipe-admin-card .recipe-thumb img{width:100%;height:100%;object-fit:cover;border-radius:0}
+#recipeModule #adminRecipeList .recipe-admin-card>div:last-child{padding:10px;min-width:0}
+#recipeModule #adminRecipeList .recipe-admin-card b{display:block;color:#eafff5;font-size:14px;line-height:1.3;margin-bottom:5px}
+#recipeModule #adminRecipeList .recipe-admin-card small{color:#c5e8d8;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+#recipeModule #adminRecipeList .recipe-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+#recipeModule #adminRecipeList .recipe-admin-actions button{min-height:32px;padding:6px 11px;border:1px solid #65edb5;border-radius:9px;background:linear-gradient(145deg,#25b77e,#086448);color:#fff;font-size:11px}
+#recipeModule #adminRecipeList .recipe-admin-actions button.danger{border-color:#bd7777;background:#431b1b;color:#ffdada}
+#customerCartOverlay .customer-cart-modal{border:1px solid #43d69b;border-radius:20px;background:linear-gradient(150deg,#104333,#03251d 82%);box-shadow:0 10px 0 #02251d,0 24px 55px #000b}
+#customerCartOverlay .customer-cart-modal>header{border-bottom:1px solid #398d69;background:#0b3b2c;color:#eafff5}
+#customerCartOverlay .customer-cart-modal>header button{border:1px solid #59d7a4;background:#052b20;color:#eafff5}
+#customerCartOverlay .customer-cart-modal .customer-order-row{border-color:#37775a;background:#08281f}
+#customerCartOverlay .customer-cart-modal .customer-order-row>b{color:#eafff5}
+#customerCartOverlay .customer-cart-modal .cart-qty-controls button{border-color:#59d7a4;background:#073c2d;color:#eafff5}
+#customerCartOverlay .customer-cart-modal .cart-qty-controls strong,#customerCartOverlay .customer-cart-modal .cart-qty-controls span,#customerCartOverlay .customer-cart-modal .cart-total{color:#baffdf}
+@media(max-width:520px){#recipeModule #adminRecipeList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#recipeModule #adminRecipeList .recipe-admin-card .recipe-thumb{height:112px;flex-basis:112px}#recipeModule #adminRecipeList .recipe-admin-card>div:last-child{padding:8px}#recipeModule #adminRecipeList .recipe-admin-card b{font-size:12px}#recipeModule #adminRecipeList .recipe-admin-card small{font-size:10px}}
+
 </style>
 
 </head>
