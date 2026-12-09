@@ -2755,6 +2755,7 @@
       document.getElementById("purchaseQty").value = 10;
       document.getElementById("purchaseUnit").value = "pcs";
       document.getElementById("editingPurchaseId").value = "";
+      document.getElementById("purchaseQrCode").readOnly = false;
       saveState();
       showToast(editingId ? `Purchase ${purNo} update ho gayi.` : `Kharid save ho gayi! "${name}" ka stock +${qty} ${unit} badha.`);
     }
@@ -3714,6 +3715,7 @@
       document.getElementById("purchaseExistingSelect").value = state.products.find(x => x.qrCode.toUpperCase() === p.qrCode.toUpperCase())?.id || "";
       document.getElementById("purchaseProdName").value = p.productName;
       document.getElementById("purchaseQrCode").value = p.qrCode;
+      document.getElementById("purchaseQrCode").readOnly = true;
       document.getElementById("purchaseQty").value = p.quantity;
       document.getElementById("purchaseUnit").value = p.unit || "pcs";
       document.getElementById("purchaseRate").value = p.purchasePrice;
