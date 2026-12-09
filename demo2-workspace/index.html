@@ -1710,8 +1710,12 @@
           <div class="customer-form-layout">
             <div class="customer-photo-picker">
               <div class="customer-photo-preview" id="newCustPhotoPreview">👤</div>
-              <input type="file" id="newCustPhotoFile" accept="image/*" capture="environment" hidden onchange="handleCustomerPhotoPick(event)" />
-              <button type="button" class="btn btn-sm btn-mint" onclick="document.getElementById('newCustPhotoFile').click()">📷 Photo Add</button>
+              <input type="file" id="newCustPhotoCamera" accept="image/*" capture="environment" hidden onchange="handleCustomerPhotoPick(event)" />
+              <input type="file" id="newCustPhotoGallery" accept="image/*" hidden onchange="handleCustomerPhotoPick(event)" />
+              <div class="customer-photo-actions" style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;">
+                <button type="button" class="btn btn-sm btn-mint" onclick="document.getElementById('newCustPhotoCamera').click()">📷 Camera</button>
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('newCustPhotoGallery').click()">🖼️ Gallery</button>
+              </div>
               <button type="button" class="btn btn-sm" id="removeCustomerPhotoBtn" onclick="removeCustomerPhoto()" style="display:none;">Remove</button>
             </div>
             <div class="customer-fields">
@@ -2958,7 +2962,8 @@
     function removeCustomerPhoto() {
       pendingCustomerPhoto = "";
       document.getElementById("newCustPhotoPreview").textContent = "👤";
-      document.getElementById("newCustPhotoFile").value = "";
+      document.getElementById("newCustPhotoCamera").value = "";
+      document.getElementById("newCustPhotoGallery").value = "";
       document.getElementById("removeCustomerPhotoBtn").style.display = "none";
     }
 
