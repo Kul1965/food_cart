@@ -2105,6 +2105,8 @@
 
   <script>
     const STORAGE_KEY = "SMARTRETAIL_PRO_V2_DATA";
+    const RETAIL_SUPABASE_URL = "https://ndkroajgxvbvnmhldbuz.supabase.co";
+    const RETAIL_SUPABASE_KEY = "sb_publishable_fwtkWpGa1TeYJTMR-VhTJw_pGVnIV6y";
     const ORDER_STAGES = ["PENDING", "CONFIRMED", "PACKED", "OUT_FOR_DELIVERY", "DELIVERED"];
 
     const DEFAULT_DATA = {
@@ -2118,8 +2120,8 @@
         signatureText: "Authorized Signatory",
         signatureImage: "",
         scannerRoomId: "EMPOS-818206",
-        supabaseUrl: "",
-        supabaseKey: ""
+        supabaseUrl: RETAIL_SUPABASE_URL,
+        supabaseKey: RETAIL_SUPABASE_KEY
       },
       activeRole: "ADMIN",
       currentPage: "admin-home",
@@ -2148,6 +2150,9 @@
     let html5QrScannerMain = null;
     let html5QrScannerBridge = null;
     let supabaseClient = null;
+    let cloudSyncTimer = null;
+    let cloudReady = false;
+    let cloudChannel = null;
     let lastAlertAction = null;
 
     function loadState() {
@@ -2158,7 +2163,7 @@
         const loaded = {
           ...structuredClone(DEFAULT_DATA),
           ...parsed,
-          settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+          settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
           customerSession: { ...DEFAULT_DATA.customerSession, ...(parsed.customerSession || {}) }
         };
         // One-time cleanup of only the known built-in sample records.
@@ -2213,8 +2218,11 @@
     function saveState(skipCloudPush = false) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
-      if (!skipCloudPush && state.settings.supabaseUrl && state.settings.supabaseKey) {
-        pushStateToSupabase().catch(() => {});
+      if (!skipCloudPush && cloudReady) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => {
+          pushStateToSupabase().catch(err => showToast("Cloud save failed: " + (err.message || "connection error"), true));
+        }, 500);
       }
     }
 
@@ -3875,9 +3883,10 @@
     }
 
     function initSupabaseClient() {
-      const { supabaseUrl, supabaseKey } = state.settings;
-      if (supabaseUrl && supabaseKey && window.supabase && typeof window.supabase.createClient === "function") {
-        supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+      state.settings.supabaseUrl = RETAIL_SUPABASE_URL;
+      state.settings.supabaseKey = RETAIL_SUPABASE_KEY;
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        if (!supabaseClient) supabaseClient = window.supabase.createClient(RETAIL_SUPABASE_URL, RETAIL_SUPABASE_KEY);
       } else {
         supabaseClient = null;
       }
@@ -3887,7 +3896,7 @@
       if (!logEntry) return;
       if (!supabaseClient) initSupabaseClient();
       if (!supabaseClient) return;
-      await supabaseClient.from("image_media_logs").insert({
+      await supabaseClient.from("retail_image_media_logs").insert({
         entity_type: logEntry.entityType,
         entity_ref: logEntry.entityRef,
         file_name: logEntry.fileName,
@@ -3900,34 +3909,63 @@
 
     async function pushStateToSupabase() {
       if (!supabaseClient) initSupabaseClient();
-      if (!supabaseClient) return;
-      await supabaseClient.from("retail_app_state").upsert({
+      if (!supabaseClient) throw new Error("Supabase client unavailable");
+      const payload = JSON.parse(JSON.stringify(state));
+      const { error } = await supabaseClient.from("retail_app_state").upsert({
         id: "default_shop",
-        shop_name: state.settings.shopName,
-        tagline: state.settings.tagline,
-        admin_name: state.settings.adminName,
-        admin_photo: state.settings.adminPhoto,
-        gst_enabled: state.settings.gstEnabled,
-        upi_id: state.settings.upiId,
-        signature_text: state.settings.signatureText,
-        signature_image: state.settings.signatureImage,
-        scanner_room_id: state.settings.scannerRoomId
-      });
+        state: payload,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "id" });
+      if (error) throw error;
+    }
+
+    async function connectCloudAndHydrate() {
+      initSupabaseClient();
+      if (!supabaseClient) throw new Error("Supabase JS library unavailable");
+      const { data, error } = await supabaseClient.from("retail_app_state")
+        .select("state, updated_at").eq("id", "default_shop").maybeSingle();
+      if (error) throw error;
+      if (data && data.state && typeof data.state === "object") {
+        const remote = data.state;
+        state = {
+          ...structuredClone(DEFAULT_DATA),
+          ...remote,
+          settings: { ...DEFAULT_DATA.settings, ...(remote.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
+          customerSession: { ...DEFAULT_DATA.customerSession, ...(remote.customerSession || {}) }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+      } else {
+        // First connection: preserve this browser's existing real records as the initial cloud state.
+        await pushStateToSupabase();
+      }
+      cloudReady = true;
+      if (cloudChannel) supabaseClient.removeChannel(cloudChannel);
+      cloudChannel = supabaseClient.channel("retail-pos-cloud-state")
+        .on("postgres_changes", { event: "*", schema: "public", table: "retail_app_state", filter: "id=eq.default_shop" }, payload => {
+          if (!payload.new || !payload.new.state) return;
+          state = {
+            ...structuredClone(DEFAULT_DATA),
+            ...payload.new.state,
+            settings: { ...DEFAULT_DATA.settings, ...(payload.new.state.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
+            customerSession: { ...DEFAULT_DATA.customerSession, ...(payload.new.state.customerSession || {}) }
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+        })
+        .subscribe();
+      return true;
     }
 
     async function syncNow(showMsg = false) {
-      if (!state.settings.supabaseUrl || !state.settings.supabaseKey) {
-        if (showMsg) showToast("Pehle Setup mein Supabase URL & Key dalein");
-        return;
-      }
-      initSupabaseClient();
       try {
+        initSupabaseClient();
         await pushStateToSupabase();
-        appendActivityLog("SYNC", "Manual sync with Supabase completed");
+        appendActivityLog("SYNC", "Manual sync with demo2-workspace completed");
         saveState(true);
-        if (showMsg) showToast("Supabase ke saath sync ho gaya!");
+        if (showMsg) showToast("Demo2 Workspace cloud sync complete!");
       } catch (e) {
-        if (showMsg) showToast("Supabase sync error: tables/keys check karein", true);
+        if (showMsg) showToast("Cloud sync error: " + (e.message || "tables/permissions check karein"), true);
       }
     }
 
@@ -4004,6 +4042,7 @@
       renderAll();
       renderLiveQrPreview();
       processPendingBridgeEvents();
+      connectCloudAndHydrate().then(() => showToast("☁️ Demo2 Workspace connected")).catch(err => showToast("Cloud connection failed: " + (err.message || "check network / RLS"), true));
     })();
   </script>
 </body>
