@@ -2030,7 +2030,7 @@
   <!-- CUSTOMER STATEMENT MODAL -->
   <div class="modal-backdrop" id="customerStatementModal">
     <div class="modal-card" style="max-width:760px;">
-      <div class="card-title-row no-print"><h3 class="card-title" style="color:var(--gold-bright);">📄 Customer Statement</h3><button type="button" class="btn btn-sm" onclick="closeModal('customerStatementModal')">✕</button></div>
+      <div class="card-title-row no-print"><h3 class="card-title" id="customerStatementTitle" style="color:var(--gold-bright);">📄 Customer Statement</h3><button type="button" class="btn btn-sm" onclick="closeModal('customerStatementModal')">✕</button></div>
       <div id="customerStatementContent" class="customer-statement-content"></div>
       <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
         <button type="button" class="btn btn-mint btn-sm" onclick="window.print()">🖨️ Print / PDF</button>
@@ -3037,7 +3037,7 @@
       const name = document.getElementById("newCustName").value.trim();
       const phone = document.getElementById("newCustPhone").value.trim();
       const address = document.getElementById("newCustAddress").value.trim();
-      const cleanPhone = phone.replace(/\\s+/g, "");
+      const cleanPhone = phone.replace(/\s+/g, "");
       const duplicate = state.customers.find(x => x.phone === cleanPhone && x.id !== editingCustomerId);
       if (duplicate) { showToast("Ye mobile number pehle se registered hai", true); return; }
       let saved;
@@ -3045,7 +3045,7 @@
         const existing = state.customers.find(x => x.id === editingCustomerId);
         if (!existing) { showToast("Customer record nahi mila", true); cancelCustomerEdit(); return; }
         existing.name = name; existing.phone = cleanPhone; existing.address = address;
-        if (pendingCustomerPhoto) existing.photo = pendingCustomerPhoto;
+        if (pendingCustomerPhoto !== "") existing.photo = pendingCustomerPhoto || "";
         existing.lastActive = new Date().toISOString();
         saved = existing;
         appendActivityLog("CUSTOMER", `Customer updated: ${name} (${cleanPhone})`);
@@ -3087,7 +3087,7 @@
     function viewCustomerRecord(customerId) {
       const customer = state.customers.find(x => x.id === customerId);
       if (!customer) return;
-      const bills = state.salesOrders.filter(o => String(o.customerPhone || "").replace(/\\s+/g,"") === String(customer.phone || "").replace(/\\s+/g,"")).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      const bills = state.salesOrders.filter(o => String(o.customerPhone || "").replace(/\s+/g,"") === String(customer.phone || "").replace(/\s+/g,"")).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
       const total = bills.reduce((s,o)=>s+Number(o.totals?.grandTotal||0),0);
       const paid = bills.filter(o=>o.status!=="RETURNED");
       document.getElementById("customerStatementContent").innerHTML = `
