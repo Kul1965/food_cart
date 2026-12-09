@@ -1267,6 +1267,7 @@
         <p class="section-sub">Yahan sirf aapko assign kiye gaye customer orders dikhenge.</p>
         <div id="porterAssignedOrdersList"></div>
       </div>
+      <div class="card-3d" style="margin-top:14px;"><h3 class="card-title" id="staffPrivateChatTitle">💬 Admin se Private Chat</h3><div class="chat-box" id="staffPrivateChatMessages" style="min-height:180px;"></div><form style="display:flex;gap:8px;margin-top:10px;" onsubmit="sendPrivateMessengerMessage(event,'staff')"><input class="input" id="staffPrivateChatInput" placeholder="Sirf Admin ko message..." required/><button class="btn btn-mint">➤</button></form><p class="section-sub" id="staffPrivateChatStatus"></p></div>
       <div id="shopkeeperSaleBox" style="display:none;margin-top:14px;">
         <h3>🧾 Record Sale</h3><div class="form-group"><label class="form-label">Sale Amount</label><input class="input" id="staffSaleAmount" type="number" min="0.01" step="0.01" placeholder="Amount"/></div>
         <div class="form-group"><label class="form-label">Details (optional)</label><input class="input" id="staffSaleDetails" placeholder="Bill / QR reference"/></div>
@@ -1976,28 +1977,17 @@
       </div>
     </section>
 
-    <!-- 9. WHATSAPP-STYLE CHAT MESSENGER -->
+    <!-- PRIVATE MEMBER-ADMIN MESSENGER -->
     <section class="page-section" id="page-chat-hub">
-      <div class="section-heading-row">
-        <div>
-          <h2 class="section-title">💬 Smart Shop Messenger</h2>
-          <p class="section-sub">Customer aur Admin ke beech seedhi baat — offer, order, ya saman ki jankari ke liye</p>
+      <div class="section-heading-row"><div><h2 class="section-title">💬 Smart Shop Messenger</h2><p class="section-sub">Private cloud conversation — har member ki alag chat sirf Admin ke saath.</p></div></div>
+      <div class="card-3d" style="padding:14px;">
+        <div id="adminMemberChatList" style="display:none;"><input id="privateChatSearch" class="input" placeholder="🔍 Member search..." oninput="filterPrivateChatMembers()" /><div id="adminMemberChatItems" style="display:flex;gap:10px;overflow-x:auto;padding:10px 2px 16px;"></div></div>
+        <div style="border:3px solid #b99b43;border-radius:26px;padding:12px;margin-top:8px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #276653;padding-bottom:12px;"><strong id="privateChatTitle" style="font-size:18px;">💬 Admin</strong><span style="color:#70e9b6;font-size:12px;">💡 Cloud conversation</span><button type="button" class="btn btn-sm btn-gold" onclick="clearPrivateConversation()">Clear</button></div>
+          <div class="chat-box" id="privateChatMessages" style="min-height:300px;max-height:55vh;overflow:auto;background:#031c15;margin:10px 0;"></div>
+          <form style="display:flex;gap:8px;align-items:center;" onsubmit="sendPrivateMessengerMessage(event,'main')"><input class="input" id="privateChatInput" placeholder="Message / Reply likhein..." required /><button class="btn btn-mint" type="submit">➤</button></form>
+          <p class="section-sub" id="privateChatStatus" aria-live="polite"></p>
         </div>
-      </div>
-
-      <div class="card-3d">
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <button type="button" class="btn btn-sm btn-gold" onclick="sendQuickChat('Namaste! Aaj ke best offers kya hain?')">🎁 Aaj Ke Offers?</button>
-          <button type="button" class="btn btn-sm" onclick="sendQuickChat('Mere order ka status kya hai?')">🚚 Order Status?</button>
-          <button type="button" class="btn btn-sm" onclick="sendQuickChat('Kya home delivery uplabdh hai?')">🏠 Home Delivery?</button>
-        </div>
-
-        <div class="chat-box" id="chatMessagesBox"></div>
-
-        <form style="display:flex; gap:8px; margin-top:10px;" onsubmit="handleChatSubmit(event)">
-          <input type="text" class="input" id="chatMessageInput" placeholder="Message likhein..." required />
-          <button type="submit" class="btn btn-mint">Send ➤</button>
-        </form>
       </div>
     </section>
 
@@ -2674,7 +2664,7 @@
         `)
         .join("");
 
-      if (state.currentPage === "chat-hub") markChatsRead();
+      if (state.currentPage === "chat-hub") loadPrivateMessenger("main");
       if (state.currentPage === "admin-stock") renderLiveQrPreview();
     }
 
@@ -3839,6 +3829,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       document.getElementById("porterAssignedOrdersBox").style.display = memberStaffSession.role === "PORTER" ? "block" : "none";
       panel.style.display = "block";
       await memberStaffRefreshDuty();
+      await loadPrivateMessenger("staff");
       if (memberStaffSession.role === "PORTER") renderPorterAssignedOrders();
     }
     async function memberStaffRefreshDuty() {
@@ -4089,84 +4080,34 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
           : `Order ${ord.billNo} cancel ho gaya; stock nahi badla aur customer hisab adjust ho gaya`
       );
     }
-    function handleChatSubmit(e) {
-      e.preventDefault();
-      const inp = document.getElementById("chatMessageInput");
-      const text = inp.value.trim();
-      if (!text) return;
-      sendChatMessage(text);
-      inp.value = "";
+    let privateAdminSelectedMemberId = null;
+    let privateChatMembersCache = [];
+    function handleChatSubmit(e){e.preventDefault();sendPrivateMessengerMessage(e,"main");}
+    function sendQuickChat(t){const i=document.getElementById("privateChatInput");if(i){i.value=t;sendPrivateMessengerMessage({preventDefault:function(){}}, "main");}}
+    function markChatsRead(){}
+    function filterPrivateChatMembers(){const q=(document.getElementById("privateChatSearch")?.value||"").toLowerCase();document.querySelectorAll("#adminMemberChatItems [data-member-card]").forEach(x=>x.style.display=x.dataset.search.includes(q)?"":"none");}
+    async function loadPrivateMessenger(target){
+      target=target||"main";const staff=target==="staff";
+      const uid=staff?memberStaffSession?.id:(state.activeRole==="ADMIN"?demo2AdminUser?.id:state.customerSession?.userId);
+      const box=document.getElementById(staff?"staffPrivateChatMessages":"privateChatMessages"),status=document.getElementById(staff?"staffPrivateChatStatus":"privateChatStatus"),title=document.getElementById(staff?"staffPrivateChatTitle":"privateChatTitle");
+      if(!uid||!supabaseClient){if(status)status.textContent="Login karein.";return;}
+      try{let memberId=uid;const admin=!staff&&state.activeRole==="ADMIN";
+        if(admin){const q=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role").eq("is_active",true).neq("role","ADMIN").order("full_name");if(q.error)throw q.error;privateChatMembersCache=q.data||[];
+          const wrap=document.getElementById("adminMemberChatList"),list=document.getElementById("adminMemberChatItems");if(wrap)wrap.style.display="block";
+          if(list)list.innerHTML=privateChatMembersCache.map(m=>{const n=m.full_name||m.username||"Member";return "<button type=\"button\" data-member-card data-search=\""+(n+" "+m.role).toLowerCase()+"\" onclick=\"selectAdminChatMember('"+m.id+"')\" style=\"flex:0 0 145px;border:2px solid "+(m.id===privateAdminSelectedMemberId?"#12b88b":"#275b4d")+";border-radius:20px;padding:12px;background:#0b4034;color:#fff;\"><span style=\"display:block;font-size:32px;\">👤</span><b>"+escHtml(n)+"</b><div style=\"color:#a8f2d6;\">"+escHtml(m.role)+"</div></button>";}).join("")||"Koi active member nahi hai.";
+          if(!privateAdminSelectedMemberId&&privateChatMembersCache.length)privateAdminSelectedMemberId=privateChatMembersCache[0].id;memberId=privateAdminSelectedMemberId;if(!memberId)return;const chosen=privateChatMembersCache.find(x=>x.id===memberId);if(title)title.textContent="💬 "+(chosen?(chosen.full_name||chosen.username):"Member");
+        }else{const wrap=document.getElementById("adminMemberChatList");if(wrap)wrap.style.display="none";const q=await supabaseClient.rpc("demo2_admin_profile_id");if(q.error)throw q.error;if(!q.data)throw Error("Admin account nahi mila.");if(title)title.textContent="💬 Admin";}
+        const q=await supabaseClient.from("demo2_messages").select("id,member_id,sender_id,sender_name,sender_role,body,created_at").eq("member_id",memberId).order("created_at",{ascending:true}).limit(250);if(q.error)throw q.error;
+        if(box)box.innerHTML=(q.data||[]).map(m=>"<div class=\"chat-bubble "+(m.sender_id===uid?"outgoing":"incoming")+"\" style=\"margin:12px 0;\"><div style=\"font-size:11px;font-weight:800;margin-bottom:4px;\">"+escHtml(m.sender_role+" · "+m.sender_name)+"</div><div>"+escHtml(m.body)+"</div><div class=\"chat-meta\">"+new Date(m.created_at).toLocaleString()+" <button type=\"button\" onclick=\"deletePrivateMessage('"+m.id+"')\" style=\"border:0;background:transparent;color:#ffd36b;\">🗑</button></div></div>").join("")||"Abhi koi message nahi. Baat shuru karein!";if(box)box.scrollTop=box.scrollHeight;if(status)status.textContent="☁️ Cloud conversation · Private chat.";filterPrivateChatMembers();
+      }catch(err){if(status)status.textContent="Messenger load nahi hua: "+(err.message||err);}
     }
-
-    function sendQuickChat(text) {
-      sendChatMessage(text);
-    }
-
-    function sendChatMessage(text) {
-      const isCust = state.activeRole === "CUSTOMER";
-      const sess = state.customerSession || {};
-      const cName = sess.name || "Customer";
-      const cPhone = sess.phone || "";
-
-      if (isCust && (sess.name || sess.phone)) {
-        upsertCustomerRecord({ name: cName, phone: cPhone, address: sess.address || "" });
-      }
-
-      state.chatMessages.push({
-        id: "msg-" + Date.now(),
-        roomId: state.settings.scannerRoomId,
-        customerName: cName,
-        customerPhone: cPhone,
-        senderRole: isCust ? "CUSTOMER" : "ADMIN",
-        message: text,
-        isReadByAdmin: !isCust,
-        isReadByCustomer: isCust,
-        createdAt: new Date().toISOString()
-      });
-
-      appendActivityLog("CHAT", `${isCust ? cName : "Admin"}: ${text.slice(0, 50)}`);
-      saveState();
-      if (isCust) {
-        triggerAlertBanner(
-          `Naya message (${cName}): "${text}"`,
-          () => navigateTo("chat-hub"),
-          "Reply Karein"
-        );
-      }
-    }
-
-    function markChatsRead() {
-      state.chatMessages.forEach(m => {
-        if (state.activeRole === "ADMIN") m.isReadByAdmin = true;
-        else m.isReadByCustomer = true;
-      });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function renderChatBox() {
-      const box = document.getElementById("chatMessagesBox");
-      if (!state.chatMessages.length) {
-        box.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12.5px;">Abhi koi message nahi hai. Baat shuru karein!</div>`;
-        return;
-      }
-      box.innerHTML = state.chatMessages.map(m => {
-        const isMine = (state.activeRole === "CUSTOMER" && m.senderRole === "CUSTOMER") ||
-                       (state.activeRole === "ADMIN" && m.senderRole === "ADMIN");
-        const senderLabel = m.senderRole === "ADMIN" ? `Admin (${state.settings.adminName})` : (m.customerName || "Customer");
-        return `
-          <div class="chat-bubble ${isMine ? "outgoing" : "incoming"}">
-            <div style="font-size:10.5px; font-weight:800; opacity:0.85; margin-bottom:2px;">${escHtml(senderLabel)}</div>
-            <div>${escHtml(m.message)}</div>
-            <div class="chat-meta">
-              <span>${new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
-              <span>${isMine ? "✓✓" : ""}</span>
-            </div>
-          </div>
-        `;
-      }).join("");
-      box.scrollTop = box.scrollHeight;
-    }
-
+    function selectAdminChatMember(id){privateAdminSelectedMemberId=id;loadPrivateMessenger("main");}
+    async function sendPrivateMessengerMessage(e,target){if(e&&e.preventDefault)e.preventDefault();target=target||"main";const staff=target==="staff",input=document.getElementById(staff?"staffPrivateChatInput":"privateChatInput"),status=document.getElementById(staff?"staffPrivateChatStatus":"privateChatStatus");const senderId=staff?memberStaffSession?.id:(state.activeRole==="ADMIN"?demo2AdminUser?.id:state.customerSession?.userId),admin=!staff&&state.activeRole==="ADMIN",body=(input?.value||"").trim();if(!body||!senderId)return;
+      try{let memberId,recipientId,role,name;if(admin){memberId=privateAdminSelectedMemberId;if(!memberId)throw Error("Pehle member select karein.");recipientId=memberId;role="ADMIN";name=demo2AdminUser?.full_name||"Admin";}else{memberId=senderId;const q=await supabaseClient.rpc("demo2_admin_profile_id");if(q.error)throw q.error;recipientId=q.data;role=staff?memberStaffSession.role:"CUSTOMER";name=staff?memberStaffSession.name:(state.customerSession?.name||"Customer");}
+        const q=await supabaseClient.from("demo2_messages").insert({member_id:memberId,sender_id:senderId,recipient_id:recipientId,sender_name:name,sender_role:role,body:body,room_id:"member-admin-"+memberId});if(q.error)throw q.error;input.value="";await loadPrivateMessenger(target);
+      }catch(err){if(status)status.textContent="Message send nahi hua: "+(err.message||err);}}
+    async function deletePrivateMessage(id){if(!confirm("Ye message delete karein?"))return;const q=await supabaseClient.from("demo2_messages").delete().eq("id",id);if(q.error){showToast("Delete nahi hua: "+q.error.message);return;}await loadPrivateMessenger("main");}
+    async function clearPrivateConversation(){const memberId=state.activeRole==="ADMIN"?privateAdminSelectedMemberId:state.customerSession?.userId;if(!memberId||!confirm("Is member ki poori conversation delete karein?"))return;const q=await supabaseClient.from("demo2_messages").delete().eq("member_id",memberId);if(q.error){showToast("Clear nahi hua: "+q.error.message);return;}await loadPrivateMessenger("main");}
     function selectStarValue(star) {
       selectedRatingStars = star;
       document.querySelectorAll("#starSelectorRow .star-btn").forEach(btn => {
