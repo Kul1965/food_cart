@@ -1011,6 +1011,15 @@
       .info-pill{font-size:9px}
     }
 
+
+    /* All primary navigation lives in the fixed bottom bar */
+    .bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(42px,auto);gap:5px 3px;justify-content:stretch;align-content:center;padding:7px 7px max(9px,env(safe-area-inset-bottom));min-height:104px;max-height:122px;overflow-y:auto;overscroll-behavior:contain}
+    .bottom-nav-btn{width:100%;min-width:0;min-height:42px;padding:5px 2px;gap:3px;font-size:10px;line-height:1.1;white-space:normal;justify-content:center}
+    .bottom-nav-btn .b-icon{font-size:17px}
+    .bottom-nav-btn.active{box-shadow:inset 0 0 0 1px rgba(245,211,79,.22)}
+    .app-shell{padding-bottom:142px}
+    @media(max-width:420px){.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));min-height:108px;max-height:124px;padding:6px 5px max(9px,env(safe-area-inset-bottom));gap:4px 2px}.bottom-nav-btn{font-size:9.5px;min-height:43px;padding:4px 1px}.bottom-nav-btn .b-icon{font-size:16px}.app-shell{padding-bottom:145px}}
+
   </style>
 </head>
 <body>
@@ -1073,59 +1082,7 @@
         </div>
       </div>
 
-      <div class="nav-strip-wrap">
-        <div class="menu-dropdown-wrap" id="menuDropdownWrap">
-          <button type="button" class="nav-pill" id="menuDropdownBtn" onclick="toggleDropdownMenu(event)">
-            ☰ Menu ▼
-          </button>
-          <div class="dropdown-menu-panel" id="dropdownMenuPanel">
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('admin-home'); closeDropdownMenu();">
-              <span>🏠 Admin Dashboard</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('admin-billing'); closeDropdownMenu();">
-              <span>🧾 QR Scan &amp; Billing</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('admin-stock'); closeDropdownMenu();">
-              <span>📦 Stock &amp; QR Maker</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('admin-purchase'); closeDropdownMenu();">
-              <span>📥 Purchase (Kharid) Entry</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('admin-hisab'); closeDropdownMenu();">
-              <span>📊 Profit / Loss &amp; Records</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('admin-customers'); closeDropdownMenu();">
-              <span>👥 Customers &amp; Orders</span><span>›</span>
-            </button>
-            <div class="dropdown-divider"></div>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('customer-store'); closeDropdownMenu();">
-              <span>🛍️ Customer Storefront &amp; Offers</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('customer-orders'); closeDropdownMenu();">
-              <span>🚚 Customer Cart &amp; Live Orders</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('chat-hub'); closeDropdownMenu();">
-              <span>💬 WhatsApp-Style Chat</span><span>›</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="navigateTo('ratings-hub'); closeDropdownMenu();">
-              <span>⭐ Ratings &amp; Reviews</span><span>›</span>
-            </button>
-            <div class="dropdown-divider"></div>
-            <button type="button" class="dropdown-item-btn" onclick="closeDropdownMenu(); openModal('logsViewerModal');">
-              <span>📜 Image &amp; Activity Logs Viewer</span><span>↗</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="closeDropdownMenu(); openModal('mobileConnectModal');">
-              <span>📱 Mobile Wireless Scanner</span><span>↗</span>
-            </button>
-            <button type="button" class="dropdown-item-btn" onclick="closeDropdownMenu(); triggerAdminPhotoUpload();">
-              <span>📷 Upload Admin Photo</span><span>↗</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="scroll-pills" id="topScrollPills"></div>
-      </div>
-    <div class="workspace-return-row"><a class="workspace-return-btn" href="../">↩ Return to Food Cart DB</a></div>
+      <div class="workspace-return-row"><a class="workspace-return-btn" href="../">↩ Return to Food Cart DB</a></div>
 </header>
 
     <!-- Dynamic Alert Banner -->
@@ -2471,11 +2428,6 @@
         { id: "admin-home", label: "🛡️ Admin POS" }
       ];
 
-      const pills = state.activeRole === "CUSTOMER" ? customerPills : adminPills;
-      document.getElementById("topScrollPills").innerHTML = pills
-        .map(p => `<button type="button" class="nav-pill ${state.currentPage === p.id ? "active" : ""}" onclick="navigateTo('${p.id}')">${p.label}</button>`)
-        .join("");
-
       document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
       const activeSec = document.getElementById("page-" + state.currentPage);
       if (activeSec) activeSec.classList.add("active");
@@ -2496,8 +2448,12 @@
             { id: "admin-home", icon: "🏠", label: "Home", badge: 0 },
             { id: "admin-billing", icon: "🧾", label: "Billing", badge: billingCart.length },
             { id: "admin-stock", icon: "📦", label: "Stock", badge: 0 },
+            { id: "admin-purchase", icon: "📥", label: "Purchase", badge: 0 },
             { id: "admin-hisab", icon: "📊", label: "Hisab", badge: 0 },
-            { id: "chat-hub", icon: "💬", label: "Chat", badge: unreadChat }
+            { id: "admin-customers", icon: "👥", label: "Customers", badge: 0 },
+            { id: "customer-store", icon: "🛍️", label: "Storefront", badge: 0 },
+            { id: "chat-hub", icon: "💬", label: "Chat", badge: unreadChat },
+            { id: "ratings-hub", icon: "⭐", label: "Ratings", badge: 0 }
           ];
 
       bottomNav.innerHTML = navItems
