@@ -2128,107 +2128,15 @@
         phone: "",
         address: ""
       },
-      products: [
-        {
-          id: "p-1",
-          qrCode: "QR-ATTA-5KG",
-          name: "Aashirvaad Chakki Atta 5kg",
-          category: "Kirana",
-          purchasePrice: 210,
-          sellingPrice: 255,
-          discountPct: 5,
-          offerLabel: "5% Bachat Offer",
-          gstRate: 5,
-          stockQty: 24,
-          lowThreshold: 5
-        },
-        {
-          id: "p-2",
-          qrCode: "QR-OIL-1L",
-          name: "Fortune Sunlite Oil 1L",
-          category: "Kirana",
-          purchasePrice: 118,
-          sellingPrice: 145,
-          discountPct: 8,
-          offerLabel: "8% Festival Offer",
-          gstRate: 5,
-          stockQty: 18,
-          lowThreshold: 4
-        },
-        {
-          id: "p-3",
-          qrCode: "QR-SUGAR-1KG",
-          name: "Madhur Pure Sugar 1kg",
-          category: "Kirana",
-          purchasePrice: 40,
-          sellingPrice: 48,
-          discountPct: 0,
-          offerLabel: "",
-          gstRate: 5,
-          stockQty: 35,
-          lowThreshold: 8
-        },
-        {
-          id: "p-4",
-          qrCode: "QR-TEA-500G",
-          name: "Tata Tea Gold 500g",
-          category: "Beverages",
-          purchasePrice: 195,
-          sellingPrice: 240,
-          discountPct: 10,
-          offerLabel: "10% Combo Deal",
-          gstRate: 5,
-          stockQty: 12,
-          lowThreshold: 3
-        }
-      ],
-      customers: [
-        {
-          id: "c-1",
-          name: "Ramesh Kumar",
-          phone: "9876543210",
-          address: "Main Bazar, Ward 4",
-          notes: "Regular customer",
-          loyaltyPoints: 45,
-          totalOrders: 3,
-          totalSpend: 1850,
-          lastActive: new Date().toISOString()
-        }
-      ],
+      products: [],
+      customers: [],
       purchases: [],
       salesOrders: [],
-      chatMessages: [
-        {
-          id: "m-1",
-          roomId: "EMPOS-818206",
-          customerPhone: "9876543210",
-          customerName: "Ramesh Kumar",
-          senderRole: "CUSTOMER",
-          message: "Namaste bhai, kya Aashirvaad Atta 5kg aur Oil stock mein hai?",
-          isReadByAdmin: false,
-          isReadByCustomer: true,
-          createdAt: new Date().toISOString()
-        }
-      ],
-      ratings: [
-        {
-          id: "r-1",
-          customerName: "Ramesh Kumar",
-          stars: 5,
-          reviewText: "Badiya saman, sahi rate aur tez billing!",
-          createdAt: new Date().toISOString()
-        }
-      ],
+      chatMessages: [],
+      ratings: [],
       bridgeEvents: [],
       imageLogs: [],
-      activityLogs: [
-        {
-          id: "act-init",
-          category: "SYSTEM",
-          summary: "SmartRetail Pro initialized",
-          createdAt: new Date().toISOString()
-        }
-      ]
+      activityLogs: []
     };
 
     let state = loadState();
@@ -2247,12 +2155,27 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_DATA);
         const parsed = JSON.parse(raw);
-        return {
+        const loaded = {
           ...structuredClone(DEFAULT_DATA),
           ...parsed,
           settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
           customerSession: { ...DEFAULT_DATA.customerSession, ...(parsed.customerSession || {}) }
         };
+        // One-time cleanup of only the known built-in sample records.
+        const cleanupKey = "smartretail_demo_seed_cleanup_v1";
+        if (!localStorage.getItem(cleanupKey)) {
+          loaded.products = (loaded.products || []).filter(p => !(
+            ["p-1","p-2","p-3","p-4"].includes(p.id) &&
+            ["QR-ATTA-5KG","QR-OIL-1L","QR-SUGAR-1KG","QR-TEA-500G"].includes(p.qrCode)
+          ));
+          loaded.customers = (loaded.customers || []).filter(x => !(x.id === "c-1" && x.phone === "9876543210" && x.name === "Ramesh Kumar"));
+          loaded.chatMessages = (loaded.chatMessages || []).filter(x => !(x.id === "m-1" && x.customerPhone === "9876543210" && x.customerName === "Ramesh Kumar"));
+          loaded.ratings = (loaded.ratings || []).filter(x => !(x.id === "r-1" && x.customerName === "Ramesh Kumar" && x.reviewText === "Badiya saman, sahi rate aur tez billing!"));
+          loaded.activityLogs = (loaded.activityLogs || []).filter(x => !(x.id === "act-init" && x.summary === "SmartRetail Pro initialized"));
+          localStorage.setItem(cleanupKey, "done");
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+        }
+        return loaded;
       } catch (e) {
         return structuredClone(DEFAULT_DATA);
       }
