@@ -1251,6 +1251,7 @@
         <h3 class="card-title">👥 Abhi Duty Par</h3>
         <p class="section-sub">Remove karne par duty close hogi aur member ka role Customer ho jayega. Duty history delete nahi hogi.</p>
         <div id="staffRegManageList"></div>
+        <h3 class="card-title" style="margin-top:18px">🗂️ Member Duty History</h3><p class="section-sub">Yahan se current ya purane member ki duty aur salary history jab chahein delete kar sakte hain. Account delete nahi hoga. Agar duty abhi chal rahi hai to current session safe rahega.</p><div id="staffRegHistoryList"></div>
       </div>
     </div>
   </div>
@@ -3768,23 +3769,33 @@ async function demo2AssignStaffRole(){
   }catch(e){msg.textContent=e.message||"Duty assign nahi hui.";}
 }
 function demo2RenderStaffManageList(){
-  const box=document.getElementById("staffRegManageList"); if(!box)return;
-  const rows=demo2MemberCache.filter(m=>!["ADMIN","CUSTOMER","RETAIL_CUSTOMER"].includes(m.role));
-  window.demo2StaffManageMembers=rows;
-  box.innerHTML=rows.length?rows.map((m,i)=>'<div class="card" style="padding:12px;margin:8px 0"><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">Duty: '+escHtml(m.role)+' · '+escHtml(m.username||"")+' · ₹'+Number(m.hourly_rate||0).toFixed(2)+'/hour</div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',\'remove_from_duty\')">Remove from Duty → Customer</button></div>').join(""):"<p class='section-sub'>Abhi koi member duty par nahi hai.</p>";
+  const box=document.getElementById("staffRegManageList");
+  const historyBox=document.getElementById("staffRegHistoryList");
+  if(!box)return;
+  const staff=demo2MemberCache.filter(m=>!["ADMIN","CUSTOMER","RETAIL_CUSTOMER"].includes(m.role));
+  window.demo2StaffManageMembers=staff;
+  box.innerHTML=staff.length?staff.map((m,i)=>'<div class="card" style="padding:12px;margin:8px 0"><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">Duty: '+escHtml(m.role)+' · '+escHtml(m.username||"")+' · ₹'+Number(m.hourly_rate||0).toFixed(2)+'/hour</div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',\'remove_from_duty\')">Remove from Duty → Customer</button></div>').join(""):"<p class='section-sub'>Abhi koi member duty par nahi hai.</p>";
+  const all=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&m.role!=="ADMIN");
+  window.demo2StaffHistoryMembers=all;
+  if(historyBox)historyBox.innerHTML=all.length?all.map((m,i)=>'<div class="card" style="padding:10px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(m.username||"")+' · '+escHtml(m.role||"CUSTOMER")+'</div></div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',\'delete_history\')">🗑 Delete History</button></div>').join(""):"<p class='section-sub'>Koi member account nahi mila.</p>";
 }
 async function demo2AdminMemberAction(i,action){
-  const m=(window.demo2StaffManageMembers||[])[i]; if(!m||action!=="remove_from_duty")return;
-  if(!confirm((m.full_name||m.username)+" ki duty band karke Customer banana hai? Duty history safe rahegi."))return;
+  const list=action==="delete_history"?window.demo2StaffHistoryMembers:window.demo2StaffManageMembers;
+  const m=(list||[])[i]; if(!m||!["remove_from_duty","delete_history"].includes(action))return;
+  const isHistory=action==="delete_history";
+  const prompt=isHistory
+    ?(m.full_name||m.username)+" ki duty aur salary history delete karni hai? Account aur chal rahi duty safe rahegi. Ye delete wapas nahi hoga."
+    :(m.full_name||m.username)+" ki duty band karke Customer banana hai? Duty history safe rahegi.";
+  if(!confirm(prompt))return;
   try{
     const r=await supabaseClient.functions.invoke("demo2-accounts",{body:{action,member_id:m.id}});
     if(r.error)throw r.error;
     if(r.data?.error)throw Error(r.data.error);
-    showToast(r.data.message||"Duty remove ho gayi.");
+    showToast(r.data.message||(isHistory?"History delete ho gayi.":"Duty remove ho gayi."));
     await demo2LoadMembers();
     demo2RenderStaffMembers(document.getElementById("staffRegSearch").value);
     demo2RenderStaffManageList();
-  }catch(e){showToast(e.message||"Duty remove nahi hui.",true);}
+  }catch(e){showToast(e.message||(isHistory?"History delete nahi hui.":"Duty remove nahi hui."),true);}
 }
     function demo2SearchMember(q){const box=document.getElementById("staffMemberSuggestions");if(!box)return;const term=String(q||"").trim().toLowerCase();box.innerHTML="";const matches=demo2MemberCache.filter(m=>{const hay=[m.full_name,m.username,m.phone,m.role].map(v=>String(v||"").toLowerCase()).join(" ");return !term||hay.includes(term);}).slice(0,40);box.style.display="block";if(!matches.length){box.textContent=demo2MemberCache.length?"Matching customer/member nahi mila. Naam, username ya mobile ke aur letters likhein.":"Member list load nahi hui. Accounts panel dobara kholein.";return;}matches.forEach(m=>{const row=document.createElement("button");row.type="button";row.style.cssText="display:block;width:100%;text-align:left;padding:10px 12px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(100,200,160,.2);font-size:14px;";row.textContent=(m.full_name||m.username||"Member")+" · "+(m.username||"no username")+(m.phone?" · "+m.phone:"");row.onclick=()=>demo2SelectMember(m);box.appendChild(row);});}
     function demo2SelectMember(m){document.getElementById("selectedStaffMemberId").value=m.id||"";document.getElementById("newStaffName").value=m.full_name||"";document.getElementById("newStaffUsername").value=m.username||"";document.getElementById("newStaffPhone").value=m.phone||"";document.getElementById("staffMemberSearch").value=(m.full_name||m.username)+" · "+(m.username||"new login required");document.getElementById("staffMemberSuggestions").style.display="none";document.getElementById("demo2AccountMessage").textContent="Selected: "+(m.full_name||m.username)+". Ab naya username/password aur staff role set karein.";}
