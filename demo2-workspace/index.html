@@ -941,14 +941,35 @@
         display: none !important;
       }
     }
+
+    /* Food Cart DB-style compact header refinement */
+    .top-header{background:radial-gradient(ellipse at 50% 0,rgba(245,211,79,.10),transparent 58%),#050505;border:1px solid #8d701f;border-radius:18px;padding:13px;box-shadow:0 5px 0 #30240a,0 0 16px rgba(214,167,0,.12),inset 0 1px 0 #ffffff12}
+    .header-main-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+    .brand-cluster{width:100%;gap:10px;align-items:center}
+    .avatar-wrap,.avatar-circle{width:54px;height:54px}
+    .avatar-circle{font-size:19px}
+    .shop-title{font-size:clamp(17px,4.7vw,23px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f5d34f}
+    .shop-tagline{font-size:12px;color:#c7c7c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .admin-status-line{font-size:10.5px;color:#20ed68;gap:5px}
+    .header-actions{width:100%;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:wrap}
+    .header-actions>.icon-btn{min-height:38px}
+    .header-actions>div{display:flex;gap:7px}
+    .icon-btn{border-color:#80691f;background:linear-gradient(180deg,#171b12,#070907);color:#f5d34f}
+    .icon-btn.gold{background:linear-gradient(180deg,#f5d34f,#b8891c);color:#171000}
+    .info-pill-strip{margin-top:10px;gap:6px}
+    .info-pill{border-color:#31553a;background:linear-gradient(180deg,#101b12,#050806);font-size:11px;padding:6px 9px}
+    .nav-strip-wrap{margin-top:10px}
+    .nav-pill{border-color:#80691f;background:linear-gradient(180deg,#171b12,#070907);color:#f5d34f}
+    .nav-pill.active{background:linear-gradient(180deg,#f5d34f,#b8891c);color:#171000}
+    .workspace-return-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .workspace-return-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 13px;border:1px solid #20c85a;border-radius:12px;background:linear-gradient(180deg,#101b12,#050806);color:#7bffa4;text-decoration:none;font-size:12px;font-weight:850;box-shadow:0 2px 0 #087b32,0 0 9px #16e65a22}
+    .workspace-return-btn:active{transform:translateY(1px)}
+    .btn-ping-meals{border-color:#c7a83c!important;color:#ffe58b!important;background:linear-gradient(180deg,#191b12,#070907)!important}
+    @media(max-width:420px){.top-header{padding:11px;border-radius:16px}.brand-cluster{gap:9px}.avatar-wrap,.avatar-circle{width:49px;height:49px}.shop-title{font-size:17px}.header-actions{gap:6px}.header-actions .icon-btn{font-size:11px;padding:7px 9px}.info-pill{font-size:10px;padding:5px 8px}.section-heading-row{display:block}.section-heading-row>div:last-child{display:flex!important;gap:7px!important;margin-top:11px}.section-heading-row .btn{font-size:11px;padding:8px 9px;min-height:36px}}
+
   </style>
 </head>
 <body>
-  <div style="position:sticky;top:0;z-index:9999;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#03110c;border-bottom:1px solid rgba(52,211,153,.3)">
-    <a href="./index.html" style="color:#a7f3d0;padding:8px 12px;border:1px solid #10b981;border-radius:10px;text-decoration:none;font-weight:700">Retail POS</a>
-    <a href="./ping-me-meals/index.html" style="color:#a7f3d0;padding:8px 12px;border:1px solid #10b981;border-radius:10px;text-decoration:none;font-weight:700">PING ME MEALS</a>
-    <a href="./workspace/index.html" style="color:#a7f3d0;padding:8px 12px;border:1px solid #10b981;border-radius:10px;text-decoration:none;font-weight:700">Demo2 Workspace Tools</a>
-  </div>
   <div class="toast-container" id="toastContainer"></div>
 
   <input type="file" id="adminPhotoFileInput" accept="image/*" style="display:none" />
@@ -1060,7 +1081,8 @@
 
         <div class="scroll-pills" id="topScrollPills"></div>
       </div>
-    </header>
+    <div class="workspace-return-row"><a class="workspace-return-btn" href="../">↩ Return to Food Cart DB</a></div>
+</header>
 
     <!-- Dynamic Alert Banner -->
     <div class="alert-banner" id="alertBanner">
@@ -1084,6 +1106,7 @@
           <button type="button" class="btn" onclick="openLatestReceipt()">🧾 Last Bill</button>
           <button type="button" class="btn" onclick="openModal('logsViewerModal')">📜 Logs Viewer</button>
           <button type="button" class="btn" onclick="exportJsonBackup()">💾 Backup</button>
+          <a class="btn btn-ping-meals" href="./ping-me-meals/index.html">🍽️ PING ME MEALS</a>
         </div>
       </div>
 
