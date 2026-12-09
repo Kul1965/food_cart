@@ -641,6 +641,19 @@
       white-space: nowrap;
     }
 
+    @media(max-width:600px){
+      .stock-list-wrap{overflow:visible;border:0;background:transparent}
+      .stock-list-table,.stock-list-table tbody{display:block;width:100%}
+      .stock-list-table thead{display:none}
+      .stock-list-table tbody{display:grid;grid-template-columns:1fr;gap:9px}
+      .stock-list-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;padding:11px;background:linear-gradient(150deg,#0e3c2c,#07241a);border:1px solid var(--border-soft);border-radius:14px;box-shadow:var(--shadow-3d)}
+      .stock-list-table tbody td{display:block;padding:3px 2px;border:0;min-width:0;overflow-wrap:anywhere;font-size:12px}
+      .stock-list-table tbody td:before{content:attr(data-label);display:block;color:var(--mint-soft);font-size:10px;font-weight:800;margin-bottom:3px}
+      .stock-list-table tbody td:first-child{grid-column:1/-1;font-size:14px;padding-bottom:6px;border-bottom:1px solid rgba(52,211,153,.16)}
+      .stock-list-table tbody td:last-child{grid-column:1/-1}
+      .stock-card-actions{display:flex;flex-wrap:wrap;gap:6px}
+      .stock-card-actions .btn{flex:1;min-width:78px;padding:7px 8px;font-size:11px}
+    }
     .product-card {
       background: linear-gradient(150deg, #0e3c2c, #07241a);
       border: 1px solid var(--border-soft);
@@ -1535,8 +1548,8 @@
           <h3 class="card-title">📋 Bacha Saman Stock List</h3>
           <input type="text" class="input" style="max-width:240px;" id="stockSearchInput" placeholder="Search stock or QR..." oninput="renderStockTable()" />
         </div>
-        <div class="table-wrap">
-          <table>
+        <div class="table-wrap stock-list-wrap">
+          <table class="stock-list-table">
             <thead>
               <tr>
                 <th>Item &amp; QR</th>
@@ -2648,15 +2661,16 @@
         const isLow = p.stockQty <= (p.lowThreshold || 5);
         return `
           <tr>
-            <td><strong>${escHtml(p.name)}</strong><br><span style="font-size:11px; color:var(--mint-bright);">${escHtml(p.qrCode)}</span></td>
-            <td>₹${Number(p.purchasePrice).toFixed(0)}</td>
-            <td>₹${Number(p.sellingPrice).toFixed(0)}</td>
-            <td>${p.discountPct > 0 ? `<span class="chip gold">${p.discountPct}% OFF</span>` : `<span style="color:var(--text-dim);">—</span>`}</td>
-            <td><span class="chip ${isLow ? "danger" : ""}">${p.stockQty} units</span></td>
-            <td>
-              <button type="button" class="btn btn-sm" onclick="editProductById('${p.id}')">✏️ QR/Edit</button>
+            <td data-label="Item & QR"><strong>${escHtml(p.name)}</strong><br><span style="font-size:11px;color:var(--mint-bright);">${escHtml(p.qrCode)}</span></td>
+            <td data-label="Kharid">₹${Number(p.purchasePrice).toFixed(0)}</td>
+            <td data-label="Bechne Rate">₹${Number(p.sellingPrice).toFixed(0)}</td>
+            <td data-label="Offer">${p.discountPct > 0 ? `<span class="chip gold">${p.discountPct}% OFF</span>` : `<span style="color:var(--text-dim);">—</span>`}</td>
+            <td data-label="Bacha Stock"><span class="chip ${isLow ? "danger" : ""}">${p.stockQty} units</span></td>
+            <td data-label="Actions"><div class="stock-card-actions">
+              <button type="button" class="btn btn-sm" onclick="editProductById('${p.id}')">✏️ Edit</button>
               <button type="button" class="btn btn-sm btn-gold" onclick="addProductToBillingCart('${p.id}')">+ Bill</button>
-            </td>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteProductFromQuickTap('${p.id}')">🗑️ Delete</button>
+            </div></td>
           </tr>
         `;
       }).join("");
