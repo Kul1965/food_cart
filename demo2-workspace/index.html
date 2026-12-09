@@ -1050,6 +1050,14 @@
       .app-shell{padding-bottom:80px!important}
     }
 
+
+    /* Make Logs and Setup controls exactly equal-sized */
+    .header-actions>div{display:flex!important;flex:0 0 auto!important;gap:6px!important}
+    .header-actions>div>.icon-btn{flex:0 0 78px!important;width:78px!important;min-width:78px!important;max-width:78px!important;justify-content:center!important;text-align:center!important}
+    @media(max-width:420px){
+      .header-actions>div>.icon-btn{flex-basis:72px!important;width:72px!important;min-width:72px!important;max-width:72px!important}
+    }
+
   </style>
 </head>
 <body>
