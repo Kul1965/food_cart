@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Digital Bill | SmartRetail Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#061b13;color:#eefcf4;font-family:Arial,sans-serif}
+.wrap{max-width:620px;margin:18px auto;background:#0b3022;border:1px solid #b68a24;border-radius:18px;padding:20px;box-shadow:0 12px 28px #0008}
+h1{margin:0;color:#f6ce4d;font-size:23px;text-align:center}.tag{text-align:center;color:#a7d5c1;margin:7px 0 18px}
+.meta{font-size:14px;line-height:1.7;border-block:1px dashed #5d8d76;padding:12px 0}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{padding:10px 6px;border-bottom:1px solid #28513f;text-align:left}th:last-child,td:last-child{text-align:right}
+.totals{margin-left:auto;max-width:300px;font-size:14px;line-height:1.9}.grand{font-size:19px;font-weight:800;color:#f6ce4d;border-top:1px solid #739b85;padding-top:8px}
+.foot{text-align:center;color:#a7d5c1;font-size:12px;margin-top:18px}
+.error{text-align:center;padding:30px 8px;color:#ffd36b}
+</style>
+</head>
+<body><main class="wrap" id="bill"><h1>SMARTRETAIL PRO</h1><div class="tag">Digital Bill</div><div class="error">Bill load ho raha hai…</div></main>
+<script>
+(function(){
+ const root=document.getElementById("bill");
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ try{
+  let token=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/");
+  if(!token) throw new Error("Digital bill QR scan karke is page ko kholein.");
+  token += "=".repeat((4-token.length%4)%4);
+  const binary=atob(token), bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+  const d=JSON.parse(new TextDecoder().decode(bytes));
+  if(!d || !Array.isArray(d.items) || !d.totals) throw new Error("Bill data sahi nahi hai.");
+  const money=n=>"₹"+Number(n||0).toFixed(2);
+  const rows=d.items.map(it=>{const amount=Number(it.rate||0)*Number(it.qty||0)*(1-Number(it.discountPct||0)/100);return "<tr><td>"+esc(it.name)+" × "+esc(it.qty)+"</td><td>"+money(amount)+"</td></tr>";}).join("");
+  root.innerHTML="<h1>"+esc(d.shop||"SMARTRETAIL PRO")+"</h1><div class='tag'>"+esc(d.tagline||"Digital Bill")+"</div>"+
+   "<div class='meta'><b>Bill No:</b> "+esc(d.billNo)+"<br><b>Date:</b> "+esc(new Date(d.date).toLocaleString("en-IN"))+
+   "<br><b>Customer:</b> "+esc(d.customer||"Walk-in Customer")+"<br><b>Payment:</b> "+esc(d.payment||"CASH")+"<br><b>Status:</b> "+esc(d.status||"")+"</div>"+
+   "<table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>"+rows+"</tbody></table>"+
+   "<div class='totals'><div>Subtotal: <b>"+money(d.totals.subtotal)+"</b></div><div>Discount: <b>-"+money(d.totals.discount)+"</b></div>"+
+   "<div>CGST: <b>"+money(d.totals.cgst)+"</b></div><div>SGST: <b>"+money(d.totals.sgst)+"</b></div>"+
+   "<div class='grand'>Grand Total: "+money(d.totals.grandTotal)+"</div></div><div class='foot'>Thank you for shopping with us.</div>";
+ }catch(e){root.innerHTML="<h1>SMARTRETAIL PRO</h1><div class='error'>"+esc(e.message||"Bill open nahi ho paya.")+"</div>";}
+})();
+</script></body></html>
