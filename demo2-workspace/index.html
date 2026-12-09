@@ -2150,7 +2150,7 @@
       </div>
       <div class="receipt-box print-target" id="receiptPrintableContent"></div>
       <div class="no-print" style="display:flex; gap:8px; margin-top:12px; justify-content:flex-end;">
-        <button type="button" class="btn btn-mint btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button type="button" class="btn btn-mint btn-sm" onclick="printBillReport()">🖨️ Print / Save PDF</button>
         <button type="button" class="btn btn-sm" onclick="closeModal('receiptModal')">Close</button>
       </div>
     </div>
@@ -3505,7 +3505,99 @@
       } else {
         upiBox.textContent = "UPI ID Setup mein dalein";
       }
+      state.lastReceiptBillId = bill.id;
       openModal("receiptModal");
+    }
+
+    function printBillReport() {
+      const bill = state.salesOrders.find(order => order.id === state.lastReceiptBillId)
+        || state.salesOrders[0];
+      const content = document.getElementById("receiptPrintableContent");
+      if (!content || !content.innerHTML.trim()) {
+        showToast("Pehle bill receipt kholiye", true);
+        return;
+      }
+
+      const qrData = id => {
+        const box = document.getElementById(id);
+        if (!box) return "";
+        const canvas = box.querySelector("canvas");
+        if (canvas) return canvas.toDataURL("image/png");
+        const image = box.querySelector("img");
+        return image ? image.src : "";
+      };
+      const digitalQr = qrData("receiptDigitalQrBox");
+      const upiQr = qrData("receiptUpiQrBox");
+      const reportHtml = content.innerHTML
+        .replace(/<header class="receipt-report-head">/, '<header class="report-head">')
+        .replace(/<section class="receipt-customer-box">/, '<section class="customer-box">')
+        .replace(/<table class="receipt-items-table">/, '<table class="items-table">')
+        .replace(/<section class="receipt-totals">/, '<section class="totals-box">')
+        .replace(/<section class="receipt-bottom-grid">/, '<section class="qr-grid">')
+        .replace(/class="receipt-bottom-card"/g, 'class="qr-card"')
+        .replace(/class="receipt-qr"/g, 'class="qr-image"');
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showToast("PDF report kholne ke liye popup allow karein", true);
+        return;
+      }
+
+      const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(bill?.billNo || "Retail Bill")} - ${escHtml(state.settings.shopName || "Bill")}</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-width:0;background:#fff;color:#263b32;font-family:Arial,Helvetica,sans-serif}
+body{max-width:1100px;margin:0 auto;padding:18px;font-size:14px;line-height:1.45}
+.report-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin:0 0 18px}
+.report-actions button{border:0;border-radius:8px;padding:11px 18px;background:#087b54;color:#fff;font-size:15px;font-weight:700}
+.report-actions .close{background:#53665b}
+.report{width:100%;max-width:100%}
+.report-head{text-align:center;padding:4px 0 13px;border-bottom:3px solid #c9ad48;margin-bottom:16px}
+.receipt-report-title{font-size:clamp(22px,4vw,30px);font-weight:900;color:#075b43;overflow-wrap:anywhere}
+.receipt-report-subtitle{font-size:13px;color:#52665c;margin-top:4px}
+.receipt-report-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:12px;font-size:13px;text-align:left}
+.customer-box{background:#eff8f1;border:1px solid #d4e5d9;border-radius:8px;padding:12px;margin-bottom:16px}
+.items-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 16px;font-size:13px}
+.items-table th,.items-table td{border:1px solid #cbd8d0;padding:9px 7px;text-align:left;overflow-wrap:anywhere;word-break:break-word}
+.items-table th{background:#eff7f1;color:#244b39;font-weight:800}
+.items-table th:nth-child(n+2),.items-table td:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.totals-box{width:min(100%,390px);margin-left:auto;border-top:2px solid #c9ad48;padding-top:9px}
+.receipt-total-row{display:flex;justify-content:space-between;gap:14px;padding:4px 0}
+.receipt-grand-total{color:#075b43;font-size:19px;font-weight:900;border-top:1px solid #cbd8d0;margin-top:6px;padding-top:9px}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:start;gap:16px;margin-top:22px;text-align:center}
+.qr-card{min-width:0;font-size:12px;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+.qr-card img{display:block;width:auto;max-width:100%;height:auto;margin:8px auto}
+.qr-image{display:flex;width:max-content;max-width:100%;margin:8px auto;padding:5px;background:#fff;border:1px solid #d8e1dc;border-radius:6px;overflow:hidden}
+.qr-image img,.qr-image canvas{display:block;max-width:100%;height:auto}
+.qr-image img{width:196px}
+.report-footer{text-align:center;color:#587064;font-size:12px;margin-top:22px;border-top:1px solid #d7e4dc;padding-top:10px}
+@media(max-width:520px){body{width:100%;min-width:0;max-width:100%;padding:12px;font-size:13px}.items-table{font-size:11px}.items-table th,.items-table td{padding:6px 4px}.qr-grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.qr-image img{width:min(196px,100%)}}
+@page{size:A4 portrait;margin:8mm}
+@media print{html,body{width:100%;height:auto;margin:0;padding:0}body{max-width:none;font-size:10pt}.report{max-width:none}.report-actions{display:none}.items-table{font-size:8.5pt;break-inside:auto}tr{break-inside:avoid;page-break-inside:avoid}.items-table th,.items-table td{padding:5px 4px}.qr-grid,.customer-box,.totals-box{break-inside:avoid;page-break-inside:avoid}.report-footer{margin-top:8px}}
+</style>
+</head>
+<body>
+<div class="report-actions">
+<button type="button" onclick="window.print()">⬇ Print / Save PDF</button>
+<button type="button" class="close" onclick="window.close()">✕ Close</button>
+</div>
+<main class="report">
+${reportHtml}
+<div class="report-footer">Thank you for your business!</div>
+</main>
+<script>
+window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve}))).then(()=>{document.documentElement.dataset.ready="true"})});
+<\/script>
+</body></html>`;
+
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
     }
 
     function saveCustomerSession(e) {
