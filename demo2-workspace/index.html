@@ -2676,6 +2676,11 @@
       showToast("QR PNG download ho gaya");
     }
 
+    function formatMoney(value) {
+      const amount = Number(value || 0);
+      return amount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
     function renderStockTable() {
       const q = (document.getElementById("stockSearchInput").value || "").toLowerCase().trim();
       const tbody = document.getElementById("stockTableTbody");
@@ -2691,8 +2696,8 @@
         return `
           <tr>
             <td data-label="Item & QR"><strong>${escHtml(p.name)}</strong><br><span style="font-size:11px;color:var(--mint-bright);">${escHtml(p.qrCode)}</span></td>
-            <td data-label="Kharid">₹${Number(p.purchasePrice).toFixed(0)}</td>
-            <td data-label="Bechne Rate">₹${Number(p.sellingPrice).toFixed(0)}</td>
+            <td data-label="Kharid">₹${formatMoney(p.purchasePrice)}</td>
+            <td data-label="Bechne Rate">₹${formatMoney(p.sellingPrice)}</td>
             <td data-label="Offer">${p.discountPct > 0 ? `<span class="chip gold">${p.discountPct}% OFF</span>` : `<span style="color:var(--text-dim);">—</span>`}</td>
             <td data-label="Bacha Stock"><span class="chip ${isLow ? "danger" : ""}">${p.stockQty} ${escHtml(p.stockUnit || "pcs")}</span></td>
             <td data-label="Actions"><div class="stock-card-actions">
