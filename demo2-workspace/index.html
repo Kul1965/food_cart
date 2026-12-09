@@ -3496,7 +3496,7 @@
       const digitalBox = document.getElementById("receiptDigitalQrBox");
       digitalBox.innerHTML = "";
       if (typeof QRCode !== "undefined") {
-        new QRCode(digitalBox, { text:digitalBillUrl, width:160, height:160, correctLevel:QRCode.CorrectLevel.L });
+        new QRCode(digitalBox, { text:digitalBillUrl, width:196, height:196, correctLevel:QRCode.CorrectLevel.L });
       } else {
         digitalBox.textContent = "QR library unavailable";
       }
@@ -3504,7 +3504,7 @@
       const upiBox = document.getElementById("receiptUpiQrBox");
       upiBox.innerHTML = "";
       if (upiUri && typeof QRCode !== "undefined") {
-        new QRCode(upiBox, { text:upiUri, width:104, height:104, correctLevel:QRCode.CorrectLevel.M });
+        new QRCode(upiBox, { text:upiUri, width:92, height:92, correctLevel:QRCode.CorrectLevel.M });
       } else {
         upiBox.textContent = "UPI ID Setup mein dalein";
       }
