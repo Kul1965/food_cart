@@ -198,7 +198,8 @@
     <!-- TAB 2: CHAT, IMAGE LOGS & ACTIVITY LOGS -->
     <section id="tab-activity" class="tab-pane">
       <div class="card">
-        <h2>Compressed Image Upload (demo2_image_logs)</h2>
+        <h2>Automatic Photo Compression (demo2_image_logs)</h2>
+        <p class="muted" style="margin: -2px 0 10px;">Photo choose karte hi automatically compress hogi. Preview check karke Upload Compressed Photo dabayein.</p>
         <div class="row" style="margin-bottom: 8px;">
           <input id="img-ref" placeholder="Entity Ref (e.g. ITM-101 or owner)" style="max-width: 210px;" />
           <select id="img-type">
@@ -212,7 +213,7 @@
             <option value="1024">Max 1024px</option>
           </select>
           <input id="img-file" type="file" accept="image/*" onchange="handleImageFileSelected(event)" />
-          <button class="primary" id="img-upload-btn" onclick="uploadCompressedImage()">Compress &amp; Upload</button>
+          <button class="primary" id="img-upload-btn" onclick="uploadCompressedImage()">Upload Compressed Photo</button>
         </div>
         <div class="row" id="img-preview-bar" style="display: none; margin-top: 8px;">
           <img id="img-preview-el" class="thumb" alt="Compressed preview" />
@@ -481,7 +482,7 @@
         alert(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Compress & Upload';
+        btn.textContent = 'Upload Compressed Photo';
       }
     }
 
