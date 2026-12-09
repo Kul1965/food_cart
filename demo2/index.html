@@ -143,7 +143,8 @@
       border-radius: 10px;
     }
 
-    .tab-pane { display: none; }
+    /* Show the complete Demo2 workspace as one continuous page. */
+    .tab-pane { display: block; scroll-margin-top: 16px; }
     .tab-pane.active { display: block; }
   </style>
 </head>
@@ -290,10 +291,11 @@
     ];
 
     function switchTab(tabName) {
-      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.bottom-nav button').forEach(el => el.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-      document.getElementById(`nav-${tabName}`).classList.add('active');
+      const navButton = document.getElementById(`nav-${tabName}`);
+      if (navButton) navButton.classList.add('active');
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function setRtStatus(text) {
