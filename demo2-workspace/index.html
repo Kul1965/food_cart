@@ -1262,6 +1262,11 @@
         <div class="card"><div class="section-sub">Duty Status</div><h3 id="staffDutyStatus">Not on duty</h3><button type="button" class="btn btn-mint" id="staffDutyButton" onclick="memberStaffToggleDuty()">Start Duty</button></div>
         <div class="card"><div class="section-sub">Today Worked</div><h3 id="staffWorkedToday">--</h3><div class="section-sub" id="staffRateText"></div></div>
       </div>
+      <div id="porterAssignedOrdersBox" style="display:none;margin-top:16px;">
+        <h3 class="card-title">🚚 Mere Assigned Deliveries</h3>
+        <p class="section-sub">Yahan sirf aapko assign kiye gaye customer orders dikhenge.</p>
+        <div id="porterAssignedOrdersList"></div>
+      </div>
       <div id="shopkeeperSaleBox" style="display:none;margin-top:14px;">
         <h3>🧾 Record Sale</h3><div class="form-group"><label class="form-label">Sale Amount</label><input class="input" id="staffSaleAmount" type="number" min="0.01" step="0.01" placeholder="Amount"/></div>
         <div class="form-group"><label class="form-label">Details (optional)</label><input class="input" id="staffSaleDetails" placeholder="Bill / QR reference"/></div>
@@ -3705,7 +3710,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
           await renderMemberStaffPanel();
           return;
         }
-        state.customerSession = { name: profile.full_name || profile.username, phone: profile.phone || "", address: "" };
+        state.customerSession = { name: profile.full_name || profile.username, phone: profile.phone || "", address: "", userId: data.user.id, username: profile.username };
         upsertCustomerRecord(state.customerSession);
         saveState();
         document.getElementById("custLoginName").value = state.customerSession.name;
@@ -3720,6 +3725,67 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
     }
     let memberStaffSession = null;
     let memberStaffOpenDuty = null;
+    let demo2PorterOptions = [];
+    let demo2PorterOptionsLoaded = false;
+
+    async function loadDemo2PorterOptions() {
+      if (demo2PorterOptionsLoaded || !supabaseClient) return;
+      const { data, error } = await supabaseClient.from("demo2_user_profiles")
+        .select("id,username,full_name,phone").eq("role", "PORTER").eq("is_active", true).order("full_name");
+      if (error) { console.warn("Porter list load failed:", error.message); return; }
+      demo2PorterOptions = data || [];
+      demo2PorterOptionsLoaded = true;
+      renderOrdersAndCustomers();
+    }
+
+    function assignPorterToOrder(orderId, porterId) {
+      const order = state.salesOrders.find(o => o.id === orderId && o.channel === "CUSTOMER_ONLINE");
+      if (!order) return;
+      const porter = demo2PorterOptions.find(p => p.id === porterId);
+      if (!porterId) {
+        order.assignedPorterId = null; order.assignedPorterName = "";
+        order.assignedPorterPhone = ""; order.assignedPorterUsername = "";
+      } else {
+        if (!porter) { showToast("Porter account list dobara load karein.", true); return; }
+        order.assignedPorterId = porter.id;
+        order.assignedPorterName = porter.full_name || porter.username;
+        order.assignedPorterPhone = porter.phone || "";
+        order.assignedPorterUsername = porter.username;
+        order.porterAssignedAt = new Date().toISOString();
+      }
+      appendActivityLog("DELIVERY", porterId ? ("Porter " + order.assignedPorterName + " assigned to " + order.billNo) : ("Porter unassigned from " + order.billNo));
+      saveState();
+      showToast(porterId ? (order.assignedPorterName + " ko order assign ho gaya.") : "Porter assignment hata diya.");
+    }
+
+    function renderPorterAssignedOrders() {
+      const box = document.getElementById("porterAssignedOrdersList");
+      if (!box || !memberStaffSession || memberStaffSession.role !== "PORTER") return;
+      const mine = (state.salesOrders || []).filter(o => o.channel === "CUSTOMER_ONLINE" && o.assignedPorterId === memberStaffSession.id && o.status !== "RETURNED");
+      if (!mine.length) { box.innerHTML = '<div class="section-sub">Abhi aapko koi delivery assign nahi hui hai.</div>'; return; }
+      box.innerHTML = mine.map(o => {
+        const idx = ORDER_STAGES.indexOf(o.status);
+        const next = ORDER_STAGES[idx + 1];
+        return `<article class="card-3d" style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>${escHtml(o.billNo)} • ${escHtml(o.customerName)}</strong><span class="chip gold">${escHtml(o.status)}</span>
+          </div>
+          <div class="section-sub" style="margin-top:6px;">📞 ${escHtml(o.customerPhone || "Phone nahi diya")}<br>📍 ${escHtml(o.customerAddress || "Address nahi diya")}</div>
+          <div style="margin-top:8px;font-size:12px;color:var(--mint-soft);">${(o.items||[]).map(i=>escHtml(i.name)+" × "+Number(i.qty||0)).join(", ")}</div>
+          <strong style="display:block;margin-top:8px;color:var(--gold-bright);">₹${Number(o.totals?.grandTotal||0).toFixed(2)}</strong>
+          ${next ? `<button type="button" class="btn btn-mint btn-sm" style="margin-top:10px" onclick="porterAdvanceAssignedOrder('${o.id}','${next}')">Update: ${next}</button>` : '<span class="chip" style="margin-top:10px">Delivery complete</span>'}
+        </article>`;
+      }).join("");
+    }
+
+    function porterAdvanceAssignedOrder(orderId, nextStatus) {
+      const order = state.salesOrders.find(o => o.id === orderId);
+      if (!memberStaffSession || memberStaffSession.role !== "PORTER" || !order || order.assignedPorterId !== memberStaffSession.id) {
+        showToast("Yeh order aapko assign nahi hai.", true); return;
+      }
+      advanceOrderStatus(orderId, nextStatus);
+      renderPorterAssignedOrders();
+    }
     async function renderMemberStaffPanel() {
       const panel = document.getElementById("memberStaffPanel");
       const roleNames = { PORTER: "Porter Duty", SHOPKEEPER: "Shopkeeper Workspace", COOK: "Cook Workspace", STOREKEEPER: "Storekeeper Workspace" };
@@ -3727,8 +3793,10 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       document.getElementById("staffPanelWelcome").textContent = "Namaste " + memberStaffSession.name + " — " + memberStaffSession.role;
       document.getElementById("staffRateText").textContent = "Hourly rate: " + memberStaffSession.hourlyRate.toFixed(2);
       document.getElementById("shopkeeperSaleBox").style.display = memberStaffSession.role === "SHOPKEEPER" ? "block" : "none";
+      document.getElementById("porterAssignedOrdersBox").style.display = memberStaffSession.role === "PORTER" ? "block" : "none";
       panel.style.display = "block";
       await memberStaffRefreshDuty();
+      if (memberStaffSession.role === "PORTER") renderPorterAssignedOrders();
     }
     async function memberStaffRefreshDuty() {
       const msg = document.getElementById("staffPanelMessage");
@@ -3888,6 +3956,11 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
         customerName: custName,
         customerPhone: custPhone,
         customerAddress: custAddress,
+        customerUserId: state.customerSession?.userId || null,
+        assignedPorterId: null,
+        assignedPorterName: "",
+        assignedPorterPhone: "",
+        assignedPorterUsername: "",
         items: structuredClone(customerCart),
         totals,
         pointsEarned: Math.max(1, Math.floor(totals.grandTotal / 50)),
@@ -3915,6 +3988,9 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
     function advanceOrderStatus(orderId, nextStatus) {
       const ord = state.salesOrders.find(o => o.id === orderId);
       if (!ord || ord.status === "RETURNED") return;
+      if (memberStaffSession?.role === "PORTER" && ord.assignedPorterId !== memberStaffSession.id) {
+        showToast("Aap sirf apne assigned order ka status badal sakte hain.", true); return;
+      }
 
       const previousIndex = ORDER_STAGES.indexOf(ord.status);
       const nextIndex = ORDER_STAGES.indexOf(nextStatus);
@@ -3930,6 +4006,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       }
       appendActivityLog("ORDER", `Order ${ord.billNo} status -> ${nextStatus}`);
       saveState();
+      if (memberStaffSession?.role === "PORTER") renderPorterAssignedOrders();
       showToast(`Order ${ord.billNo} status: ${nextStatus}`);
     }
     function returnOrCancelOrder(orderId) {
@@ -4337,6 +4414,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
 
     function renderOrdersAndCustomers() {
       const onlineOrders = state.salesOrders.filter(o => o.channel === "CUSTOMER_ONLINE");
+      if (!demo2PorterOptionsLoaded) loadDemo2PorterOptions();
       const adminOrdersBox = document.getElementById("adminOnlineOrdersList");
 
       if (!onlineOrders.length) {
@@ -4354,6 +4432,14 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
                 <div><span class="chip gold">${escHtml(o.status)}</span></div>
               </div>
             </div>
+            <div style="margin-top:10px;padding:9px;border:1px solid var(--border-soft);border-radius:12px;">
+              <label class="form-label" for="porterAssign-${escHtml(o.id)}">🚚 Assign Delivery Porter</label>
+              <select class="input" id="porterAssign-${escHtml(o.id)}" onchange="assignPorterToOrder('${o.id}',this.value)">
+                <option value="">-- Porter assign karein --</option>
+                ${demo2PorterOptions.map(p=>`<option value="${p.id}" ${o.assignedPorterId===p.id?"selected":""}>${escHtml(p.full_name||p.username)} (${escHtml(p.username)})</option>`).join("")}
+              </select>
+              ${o.assignedPorterName?`<div class="section-sub" style="margin-top:5px;">Assigned: <strong>${escHtml(o.assignedPorterName)}</strong> • ${escHtml(o.assignedPorterPhone||"Phone not set")}</div>`:'<div class="section-sub" style="margin-top:5px;">Abhi Porter assign nahi hua.</div>'}
+            </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
               ${ORDER_STAGES.map(st => `
                 <button type="button" class="btn btn-sm ${o.status === st ? "btn-mint" : ""}" onclick="advanceOrderStatus('${o.id}', '${st}')">${st}</button>
@@ -4364,8 +4450,9 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       }
 
       const custTrackerBox = document.getElementById("customerOrdersTrackerList");
-      const myPhone = state.customerSession?.phone;
-      const myOrders = myPhone ? onlineOrders.filter(o => o.customerPhone === myPhone) : onlineOrders.slice(0, 5);
+      const myPhone = String(state.customerSession?.phone || "").replace(/\\s+/g,"").trim();
+      const myUserId = state.customerSession?.userId || null;
+      const myOrders = myUserId ? onlineOrders.filter(o => o.customerUserId === myUserId || (!o.customerUserId && myPhone && String(o.customerPhone||"").replace(/\\s+/g,"").trim()===myPhone)) : (myPhone ? onlineOrders.filter(o => String(o.customerPhone||"").replace(/\\s+/g,"").trim()===myPhone) : []);
 
       if (!myOrders.length) {
         custTrackerBox.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">Abhi koi order place nahi hua hai.</div>`;
@@ -4383,6 +4470,10 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
                   const cls = i < curIdx ? "done" : (i === curIdx ? "current" : "");
                   return `<span class="tracker-step ${cls}">${st}</span>`;
                 }).join("")}
+              </div>
+              <div style="margin-top:10px;padding:9px;border:1px solid var(--border-soft);border-radius:12px;">
+                <strong>🚚 Assigned Porter</strong>
+                ${o.assignedPorterId ? `<div style="margin-top:5px;">${escHtml(o.assignedPorterName||"Porter assigned")}</div><div class="section-sub">${escHtml(o.assignedPorterPhone||"Contact number not available")}</div>` : '<div class="section-sub" style="margin-top:5px;">Porter abhi assign nahi hua hai. Admin assign karte hi yahan dikhega.</div>'}
               </div>
             </div>
           `;
@@ -4536,6 +4627,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
+          if (memberStaffSession?.role === "PORTER") renderPorterAssignedOrders();
         })
         .subscribe();
       return true;
@@ -4609,6 +4701,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       renderCustomerCart();
       renderChatBox();
       renderRatingsSection();
+      if (memberStaffSession?.role === "PORTER") renderPorterAssignedOrders();
       if (document.getElementById("logsViewerModal").classList.contains("open")) {
         renderLogsViewer();
       }
