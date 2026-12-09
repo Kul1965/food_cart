@@ -3563,14 +3563,29 @@
     function returnOrCancelOrder(orderId) {
       const ord = state.salesOrders.find(o => o.id === orderId);
       if (!ord || ord.status === "RETURNED") return;
+
+      // Stock is deducted only when an order reaches DELIVERED.
+      // Cancelling an earlier stage must not increase the available stock.
+      const stockWasDeducted = ord.status === "DELIVERED";
       ord.status = "RETURNED";
-      (ord.items || []).forEach(it => {
-        const prod = state.products.find(p => p.id === it.productId || p.qrCode === it.qrCode);
-        if (prod) prod.stockQty = Number(prod.stockQty || 0) + Number(it.qty || 0);
-      });
-      appendActivityLog("RETURN", `Order/Bill ${ord.billNo} marked RETURNED & stock restored`);
+
+      if (stockWasDeducted) {
+        (ord.items || []).forEach(it => {
+          const prod = state.products.find(p => p.id === it.productId || p.qrCode === it.qrCode);
+          if (prod) prod.stockQty = Number(prod.stockQty || 0) + Number(it.qty || 0);
+        });
+      }
+
+      appendActivityLog(
+        "RETURN",
+        `Order/Bill ${ord.billNo} marked RETURNED${stockWasDeducted ? " & stock restored" : " (stock unchanged; it was not deducted)"}`
+      );
       saveState();
-      showToast(`Order ${ord.billNo} return mark ho gaya aur stock wapas jud gaya`);
+      showToast(
+        stockWasDeducted
+          ? `Order/Bill ${ord.billNo} return mark ho gaya aur stock wapas jud gaya`
+          : `Order ${ord.billNo} cancel ho gaya; stock mein koi badlav nahi hua`
+      );
     }
 
     function handleChatSubmit(e) {
