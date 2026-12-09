@@ -1869,7 +1869,7 @@
       <div class="card-3d gold-border">
         <div class="card-title-row">
           <h3 class="card-title" style="color:var(--gold-bright);">👤 Customer Login / Profile (Auto Admin List Mein Judega)</h3>
-          <span class="chip" id="custSessionStatusChip">Guest Mode</span>
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm btn-mint" onclick="openMemberAuth()">🔐 Member Login</button><span class="chip" id="custSessionStatusChip">Guest Mode</span></span>
         </div>
         <form id="customerLoginForm" onsubmit="saveCustomerSession(event)">
           <div class="grid-3">
