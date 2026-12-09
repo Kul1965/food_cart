@@ -1020,6 +1020,36 @@
     .app-shell{padding-bottom:142px}
     @media(max-width:420px){.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));min-height:108px;max-height:124px;padding:6px 5px max(9px,env(safe-area-inset-bottom));gap:4px 2px}.bottom-nav-btn{font-size:9.5px;min-height:43px;padding:4px 1px}.bottom-nav-btn .b-icon{font-size:16px}.app-shell{padding-bottom:145px}}
 
+
+    /* Compact header controls and single-line horizontal status strip */
+    .header-actions{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;width:100%;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 1px 5px}
+    .header-actions::-webkit-scrollbar,.info-pill-strip::-webkit-scrollbar,.bottom-nav::-webkit-scrollbar{display:none}
+    .header-actions>.icon-btn,.header-actions>div>.icon-btn{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;min-height:32px!important;padding:6px 10px!important;font-size:10px!important;border-radius:10px!important}
+    .header-actions>div{display:flex!important;flex:0 0 auto!important;gap:6px!important}
+    .info-pill-strip{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px!important;width:100%;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 1px 6px;margin-top:8px!important}
+    .info-pill{flex:0 0 auto!important;width:auto!important;max-width:none!important;min-height:27px!important;padding:5px 8px!important;font-size:9.5px!important;line-height:1!important;white-space:nowrap!important;overflow:visible!important;border-radius:999px!important}
+    .info-pill strong{font-size:inherit}
+    .workspace-return-row{margin-top:8px!important}
+    .workspace-return-btn{min-height:34px!important;padding:7px 10px!important;font-size:10px!important;border-radius:10px!important}
+    /* Bottom navbar: one compact horizontal scrolling row, never wraps */
+    .bottom-nav{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center;gap:5px!important;min-height:62px!important;height:62px!important;max-height:62px!important;padding:5px 8px max(7px,env(safe-area-inset-bottom))!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .bottom-nav-btn{flex:0 0 68px!important;width:68px!important;min-width:68px!important;min-height:48px!important;height:48px!important;padding:4px 3px!important;gap:2px!important;font-size:9px!important;white-space:nowrap!important;border-radius:10px!important}
+    .bottom-nav-btn .b-icon{font-size:16px!important}
+    .app-shell{padding-bottom:82px!important}
+    @media(max-width:420px){
+      .top-header{padding:10px!important}
+      .header-main-row{gap:8px!important}
+      .brand-cluster{gap:9px!important}
+      .avatar-wrap,.avatar-circle{width:46px!important;height:46px!important}
+      .shop-title{font-size:17px!important}
+      .shop-tagline{font-size:11px!important}
+      .admin-status-line{font-size:10px!important}
+      .header-actions>.icon-btn,.header-actions>div>.icon-btn{font-size:9.5px!important;padding:5px 8px!important}
+      .info-pill{font-size:9px!important;padding:5px 7px!important}
+      .bottom-nav-btn{flex-basis:64px!important;width:64px!important;min-width:64px!important}
+      .app-shell{padding-bottom:80px!important}
+    }
+
   </style>
 </head>
 <body>
