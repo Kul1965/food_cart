@@ -4088,10 +4088,26 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
     function filterPrivateChatMembers(){const q=(document.getElementById("privateChatSearch")?.value||"").toLowerCase();document.querySelectorAll("#adminMemberChatItems [data-member-card]").forEach(x=>x.style.display=x.dataset.search.includes(q)?"":"none");}
     async function loadPrivateMessenger(target){
       target=target||"main";const staff=target==="staff";
-      const uid=staff?memberStaffSession?.id:(state.activeRole==="ADMIN"?demo2AdminUser?.id:state.customerSession?.userId);
+      let uid=staff?memberStaffSession?.id:(state.activeRole==="ADMIN"?demo2AdminUser?.id:state.customerSession?.userId);
       const box=document.getElementById(staff?"staffPrivateChatMessages":"privateChatMessages"),status=document.getElementById(staff?"staffPrivateChatStatus":"privateChatStatus"),title=document.getElementById(staff?"staffPrivateChatTitle":"privateChatTitle");
-      if(!uid||!supabaseClient){if(status)status.textContent="Login karein.";return;}
-      try{let memberId=uid;const admin=!staff&&state.activeRole==="ADMIN";
+      if(!supabaseClient){if(status)status.textContent="Cloud connection nahi hai.";return;}
+      try{
+        if(!uid){
+          const auth=await supabaseClient.auth.getSession();
+          const authUser=auth.data?.session?.user;
+          if(authUser){
+            const profileResult=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active,phone,hourly_rate").eq("id",authUser.id).maybeSingle();
+            if(profileResult.error)throw profileResult.error;
+            const profile=profileResult.data;
+            if(profile?.is_active){
+              if(profile.role==="ADMIN"){demo2AdminUser=profile;state.activeRole="ADMIN";uid=profile.id;}
+              else if(profile.role==="CUSTOMER"){state.customerSession={...(state.customerSession||{}),userId:profile.id,name:profile.full_name||profile.username,phone:profile.phone||""};state.activeRole="CUSTOMER";uid=profile.id;}
+              else if(!staff){memberStaffSession={id:profile.id,username:profile.username,name:profile.full_name||profile.username,role:profile.role,hourlyRate:Number(profile.hourly_rate||0)};uid=profile.id;}
+            }
+          }
+        }
+        if(!uid){if(status)status.textContent="Login session nahi mili. Apne Admin/Member account se dobara login karein.";return;}
+        let memberId=uid;const admin=!staff&&state.activeRole==="ADMIN";
         if(admin){const q=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role").eq("is_active",true).neq("role","ADMIN").order("full_name");if(q.error)throw q.error;privateChatMembersCache=q.data||[];
           const wrap=document.getElementById("adminMemberChatList"),list=document.getElementById("adminMemberChatItems");if(wrap)wrap.style.display="block";
           if(list)list.innerHTML=privateChatMembersCache.map(m=>{const n=m.full_name||m.username||"Member";return "<button type=\"button\" data-member-card data-search=\""+(n+" "+m.role).toLowerCase()+"\" onclick=\"selectAdminChatMember('"+m.id+"')\" style=\"flex:0 0 145px;border:2px solid "+(m.id===privateAdminSelectedMemberId?"#12b88b":"#275b4d")+";border-radius:20px;padding:12px;background:#0b4034;color:#fff;\"><span style=\"display:block;font-size:32px;\">👤</span><b>"+escHtml(n)+"</b><div style=\"color:#a8f2d6;\">"+escHtml(m.role)+"</div></button>";}).join("")||"Koi active member nahi hai.";
