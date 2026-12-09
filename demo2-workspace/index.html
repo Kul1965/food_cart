@@ -3668,6 +3668,8 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
             if (profile.role === "ADMIN") {
               demo2AdminUser = profile;
               document.getElementById("demo2AdminAuth").style.display = "none";
+              demo2PorterOptionsLoaded = false;
+              await loadDemo2PorterOptions();
               return;
             }
             document.getElementById("demo2AdminAuth").style.display = "none";
@@ -3697,7 +3699,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       }
     }
     async function demo2CreateFirstAdmin(){const username=document.getElementById("demo2AdminUsername").value.trim().toLowerCase(),password=document.getElementById("demo2AdminPassword").value,full_name=document.getElementById("demo2AdminName").value.trim(),msg=document.getElementById("demo2AdminAuthMessage");if(username.length<3||!full_name||password.length<8){msg.textContent="Username 3+, name aur password 8+ characters hona chahiye.";return;}try{const r=await supabaseClient.functions.invoke("demo2-accounts",{body:{action:"bootstrap",username,password,full_name}});if(r.error)throw r.error;if(r.data.error)throw Error(r.data.error);msg.textContent="Admin account ban gaya. Ab login karein.";document.getElementById("demo2AdminSetupFields").style.display="none";document.getElementById("demo2AdminLoginFields").style.display="block";document.getElementById("demo2LoginUsername").value=username;}catch(e){msg.textContent=e.message;}}
-    async function demo2AdminLogin(){const username=document.getElementById("demo2LoginUsername").value.trim().toLowerCase(),password=document.getElementById("demo2LoginPassword").value,msg=document.getElementById("demo2AdminAuthMessage");try{const r=await supabaseClient.auth.signInWithPassword({email:username+"@demo2.local",password});if(r.error)throw r.error;const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",r.data.user.id).single();if(p.error)throw p.error;if(p.data.role!=="ADMIN"||!p.data.is_active)throw Error("Admin permission nahi hai.");demo2AdminUser=p.data;document.getElementById("demo2AdminAuth").style.display="none";showToast("Demo2 Admin login successful.");}catch(e){msg.textContent=e.message;}}
+    async function demo2AdminLogin(){const username=document.getElementById("demo2LoginUsername").value.trim().toLowerCase(),password=document.getElementById("demo2LoginPassword").value,msg=document.getElementById("demo2AdminAuthMessage");try{const r=await supabaseClient.auth.signInWithPassword({email:username+"@demo2.local",password});if(r.error)throw r.error;const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",r.data.user.id).single();if(p.error)throw p.error;if(p.data.role!=="ADMIN"||!p.data.is_active)throw Error("Admin permission nahi hai.");demo2AdminUser=p.data;document.getElementById("demo2AdminAuth").style.display="none";demo2PorterOptionsLoaded=false;await loadDemo2PorterOptions();renderOrdersAndCustomers();showToast("Demo2 Admin login successful.");}catch(e){msg.textContent=e.message;}}
     async function openDemo2Accounts(){if(!demo2AdminUser){document.getElementById("demo2AdminAuthMessage").textContent="Pehle Demo2 Admin login karein.";document.getElementById("demo2AdminAuth").style.display="flex";return;}document.getElementById("demo2AccountsPanel").style.display="block";await demo2LoadMembers();await demo2LoadAccounts();}
     let demo2MemberCache = [];
     async function demo2LoadMembers(){const box=document.getElementById("staffMemberSuggestions");box.textContent="Loading members…";try{const r=await supabaseClient.functions.invoke("demo2-accounts",{body:{action:"list_members"}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);demo2MemberCache=r.data.members||[];box.textContent=demo2MemberCache.length?demo2MemberCache.length+" existing customer(s) ready. Search by first letter.":"No active customer accounts found."; }catch(e){box.textContent="Member list load nahi hui: "+e.message;}}
@@ -3770,7 +3772,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
     let demo2PorterOptionsLoaded = false;
 
     async function loadDemo2PorterOptions() {
-      if (demo2PorterOptionsLoaded || !supabaseClient) return;
+      if (demo2PorterOptionsLoaded || !supabaseClient || !demo2AdminUser) return;
       const { data, error } = await supabaseClient.from("demo2_user_profiles")
         .select("id,username,full_name,phone").eq("role", "PORTER").eq("is_active", true).order("full_name");
       if (error) { console.warn("Porter list load failed:", error.message); return; }
