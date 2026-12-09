@@ -3405,7 +3405,7 @@
       const digitalBox = document.getElementById("receiptDigitalQrBox");
       digitalBox.innerHTML = "";
       if (typeof QRCode !== "undefined") {
-        new QRCode(digitalBox, { text: digitalBillUrl, width: 92, height: 92, correctLevel: QRCode.CorrectLevel.M });
+        new QRCode(digitalBox, { text: digitalBillUrl, width: 196, height: 196, correctLevel: QRCode.CorrectLevel.L });
       }
       const upiBox = document.getElementById("receiptUpiQrBox");
       upiBox.innerHTML = "";
