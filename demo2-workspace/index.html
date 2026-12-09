@@ -1242,6 +1242,22 @@
       <p class="section-sub" id="memberAuthMessage" aria-live="polite" style="margin-top:10px"></p>
     </div>
   </div>
+  <div id="memberStaffPanel" style="display:none;position:fixed;inset:0;z-index:10060;background:rgba(5,20,14,.96);padding:16px;overflow:auto;">
+    <div class="card-3d" style="max-width:720px;margin:18px auto;padding:18px;">
+      <div class="card-title-row"><h2 class="card-title" id="staffPanelTitle">Staff Workspace</h2><button type="button" class="btn btn-sm" onclick="memberStaffLogout()">Logout</button></div>
+      <p class="section-sub" id="staffPanelWelcome"></p>
+      <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0;">
+        <div class="card"><div class="section-sub">Duty Status</div><h3 id="staffDutyStatus">Not on duty</h3><button type="button" class="btn btn-mint" id="staffDutyButton" onclick="memberStaffToggleDuty()">Start Duty</button></div>
+        <div class="card"><div class="section-sub">Today Worked</div><h3 id="staffWorkedToday">--</h3><div class="section-sub" id="staffRateText"></div></div>
+      </div>
+      <div id="shopkeeperSaleBox" style="display:none;margin-top:14px;">
+        <h3>🧾 Record Sale</h3><div class="form-group"><label class="form-label">Sale Amount</label><input class="input" id="staffSaleAmount" type="number" min="0.01" step="0.01" placeholder="Amount"/></div>
+        <div class="form-group"><label class="form-label">Details (optional)</label><input class="input" id="staffSaleDetails" placeholder="Bill / QR reference"/></div>
+        <button type="button" class="btn btn-gold" onclick="memberStaffRecordSale()">Save Sale</button>
+      </div>
+      <p class="section-sub" id="staffPanelMessage" aria-live="polite" style="margin-top:14px;"></p>
+    </div>
+  </div>
   <div class="toast-container" id="toastContainer"></div>
 
   <input type="file" id="adminPhotoFileInput" accept="image/*" style="display:none" />
@@ -2599,8 +2615,7 @@
         { id: "customer-store", label: "🛍️ Offers & Saman" },
         { id: "customer-orders", label: "🛒 Cart & Orders" },
         { id: "chat-hub", label: "💬 Chat Admin" },
-        { id: "ratings-hub", label: "⭐ Ratings" },
-        { id: "admin-home", label: "🛡️ Admin POS" }
+        { id: "ratings-hub", label: "⭐ Ratings" }
       ];
 
       document.querySelectorAll(".page-section").forEach(sec => sec.classList.remove("active"));
@@ -3644,12 +3659,17 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       try {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email: username + "@demo2.local", password });
         if (error) throw error;
-        const { data: profile, error: pErr } = await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,is_active,phone").eq("id", data.user.id).single();
+        const { data: profile, error: pErr } = await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,is_active,phone,hourly_rate").eq("id", data.user.id).single();
         if (pErr) throw pErr;
         if (!profile.is_active) throw new Error("Account band hai. Admin se sampark karein.");
         if (profile.role !== expectedRole) throw new Error("Is account ka role chuna hua role nahi hai.");
         if (profile.role === "ADMIN") throw new Error("Admin ke liye purana login hi use karein.");
-        if (profile.role !== "CUSTOMER") throw new Error("Staff credentials verify ho gaye. Staff dashboard ka agla hissa abhi connect hona baaki hai.");
+        if (profile.role !== "CUSTOMER") {
+          memberStaffSession = { id: data.user.id, username: profile.username, name: profile.full_name || profile.username, role: profile.role, hourlyRate: Number(profile.hourly_rate || 0) };
+          closeMemberAuth();
+          await renderMemberStaffPanel();
+          return;
+        }
         state.customerSession = { name: profile.full_name || profile.username, phone: profile.phone || "", address: "" };
         upsertCustomerRecord(state.customerSession);
         saveState();
@@ -3662,6 +3682,56 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       } catch (err) {
         msg.textContent = err.message || "Login nahi ho saka.";
       }
+    }
+    let memberStaffSession = null;
+    let memberStaffOpenDuty = null;
+    async function renderMemberStaffPanel() {
+      const panel = document.getElementById("memberStaffPanel");
+      const roleNames = { PORTER: "Porter Duty", SHOPKEEPER: "Shopkeeper Workspace", COOK: "Cook Workspace", STOREKEEPER: "Storekeeper Workspace" };
+      document.getElementById("staffPanelTitle").textContent = roleNames[memberStaffSession.role] || "Staff Workspace";
+      document.getElementById("staffPanelWelcome").textContent = "Namaste " + memberStaffSession.name + " — " + memberStaffSession.role;
+      document.getElementById("staffRateText").textContent = "Hourly rate: " + memberStaffSession.hourlyRate.toFixed(2);
+      document.getElementById("shopkeeperSaleBox").style.display = memberStaffSession.role === "SHOPKEEPER" ? "block" : "none";
+      panel.style.display = "block";
+      await memberStaffRefreshDuty();
+    }
+    async function memberStaffRefreshDuty() {
+      const msg = document.getElementById("staffPanelMessage");
+      const { data, error } = await supabaseClient.from("demo2_duty_sessions").select("id,started_at,hourly_rate").eq("user_id", memberStaffSession.id).is("ended_at", null).order("started_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) { msg.textContent = "Duty status load nahi hua: " + error.message; return; }
+      memberStaffOpenDuty = data || null;
+      document.getElementById("staffDutyStatus").textContent = memberStaffOpenDuty ? "ON DUTY" : "Not on duty";
+      document.getElementById("staffDutyButton").textContent = memberStaffOpenDuty ? "End Duty" : "Start Duty";
+      const { data: sessions, error: dayErr } = await supabaseClient.from("demo2_duty_sessions").select("worked_minutes").eq("user_id", memberStaffSession.id).gte("started_at", new Date(new Date().setHours(0,0,0,0)).toISOString());
+      if (!dayErr) { const mins = (sessions || []).reduce((n,x) => n + Number(x.worked_minutes || 0), 0); document.getElementById("staffWorkedToday").textContent = Math.floor(mins/60) + "h " + (mins%60) + "m"; }
+    }
+    async function memberStaffToggleDuty() {
+      const msg = document.getElementById("staffPanelMessage");
+      const btn = document.getElementById("staffDutyButton"); btn.disabled = true;
+      try {
+        if (!memberStaffOpenDuty) {
+          const { data, error } = await supabaseClient.from("demo2_duty_sessions").insert({ user_id: memberStaffSession.id, staff_name: memberStaffSession.name, role: memberStaffSession.role, hourly_rate: memberStaffSession.hourlyRate, started_at: new Date().toISOString() }).select("id,started_at,hourly_rate").single();
+          if (error) throw error; memberStaffOpenDuty = data; msg.textContent = "Duty start ho gayi.";
+        } else {
+          const end = new Date(); const start = new Date(memberStaffOpenDuty.started_at); const minutes = Math.max(0, Math.round((end-start)/60000)); const pay = Math.round((minutes/60)*Number(memberStaffOpenDuty.hourly_rate || memberStaffSession.hourlyRate)*100)/100;
+          const { error } = await supabaseClient.from("demo2_duty_sessions").update({ ended_at: end.toISOString(), worked_minutes: minutes, pay_amount: pay }).eq("id", memberStaffOpenDuty.id);
+          if (error) throw error; memberStaffOpenDuty = null; msg.textContent = "Duty end. Worked " + minutes + " min; pay " + pay.toFixed(2);
+        }
+        await memberStaffRefreshDuty();
+      } catch (err) { msg.textContent = err.message || "Duty update nahi hua."; } finally { btn.disabled = false; }
+    }
+    async function memberStaffRecordSale() {
+      const amount = Number(document.getElementById("staffSaleAmount").value); const msg = document.getElementById("staffPanelMessage");
+      if (!memberStaffOpenDuty) { msg.textContent = "Sale save karne se pehle duty Start karein."; return; }
+      if (!(amount > 0)) { msg.textContent = "Sahi sale amount bharein."; return; }
+      const details = document.getElementById("staffSaleDetails").value.trim();
+      const { error } = await supabaseClient.from("demo2_shop_sales").insert({ shopkeeper_id: memberStaffSession.id, duty_session_id: memberStaffOpenDuty.id, sale_ref: details || null, amount, details: { note: details } });
+      if (error) { msg.textContent = "Sale save nahi hui: " + error.message; return; }
+      document.getElementById("staffSaleAmount").value = ""; document.getElementById("staffSaleDetails").value = ""; msg.textContent = "Sale saved: " + amount.toFixed(2);
+    }
+    async function memberStaffLogout() {
+      try { await supabaseClient.auth.signOut(); } catch (e) {}
+      memberStaffSession = null; memberStaffOpenDuty = null; document.getElementById("memberStaffPanel").style.display = "none"; showToast("Staff logout ho gaya.");
     }
     async function memberCustomerRegister() {
       if (!supabaseClient) initSupabaseClient();
