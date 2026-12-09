@@ -3538,8 +3538,8 @@
         .replace(/class="receipt-bottom-card"/g, 'class="qr-card"')
         .replace(/class="receipt-qr"/g, 'class="qr-image"');
       reportHtml = reportHtml
-        .replace(/<div id="receiptDigitalQrBox"[^>]*>[\\s\\S]*?<\\/div>/, digitalQr ? `<div id="receiptDigitalQrBox" class="qr-image"><img src="${digitalQr}" alt="Digital Bill QR"></div>` : '<div class="qr-image">QR unavailable</div>')
-        .replace(/<div id="receiptUpiQrBox"[^>]*>[\\s\\S]*?<\\/div>/, upiQr ? `<div id="receiptUpiQrBox" class="qr-image"><img src="${upiQr}" alt="UPI QR"></div>` : '<div class="qr-image">UPI QR unavailable</div>');
+        .replace(/<div id="receiptDigitalQrBox"[^>]*>[\s\S]*?<\/div>/, digitalQr ? `<div id="receiptDigitalQrBox" class="qr-image"><img src="${digitalQr}" alt="Digital Bill QR"></div>` : '<div class="qr-image">QR unavailable</div>')
+        .replace(/<div id="receiptUpiQrBox"[^>]*>[\s\S]*?<\/div>/, upiQr ? `<div id="receiptUpiQrBox" class="qr-image"><img src="${upiQr}" alt="UPI QR"></div>` : '<div class="qr-image">UPI QR unavailable</div>');
 
       const win = window.open("", "_blank");
       if (!win) {
