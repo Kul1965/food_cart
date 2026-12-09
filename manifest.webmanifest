@@ -1,7 +1,7 @@
 {
-  "name": "Food Cart",
-  "short_name": "Food Cart",
-  "description": "Food Cart ordering, kitchen, delivery and inventory app",
+  "name": "Acharya Smart Food Cart",
+  "short_name": "Acharya Smart",
+  "description": "Acharya Smart Food Cart ordering, kitchen, delivery and inventory app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
