@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "PING ME MEALS",
+  "short_name": "PING ME",
+  "description": "PING ME MEALS — Your Meal, Just a Ping Away. Install on iPhone and Android.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#003d25",
+  "theme_color": "#003d25",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
