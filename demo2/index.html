@@ -258,7 +258,7 @@
           <button onclick="refreshAll()">Force Reload</button>
         </div>
         <p class="muted" style="margin-top: 10px;">
-          Credentials are stored locally in <code>localStorage</code> under <code>demo2_sb_config</code>.
+          Connected to Food Cart DB. Sign in through the main Food Cart app first; Demo2 uses that authenticated session.
         </p>
       </div>
     </section>
@@ -299,20 +299,17 @@
       document.getElementById('rt-status').textContent = `Realtime: ${text}`;
     }
 
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://kbxpgdpqinwrkjhfafys.supabase.co',
+      key: 'sb_publishable_xmLCfzw3k3sX-EJsEREDiQ_QM-ZId5E'
+    };
+
     function loadSavedConfig() {
-      try {
-        const raw = localStorage.getItem(CONFIG_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (parsed?.url && parsed?.key) {
-          document.getElementById('sb-url').value = parsed.url;
-          document.getElementById('sb-key').value = parsed.key;
-          return parsed;
-        }
-      } catch (e) {
-        console.error('Config load error:', e);
-      }
-      return null;
+      // Always use the Food Cart DB project; replace any old Demo2 workspace URL saved on this device.
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(DEFAULT_SUPABASE_CONFIG));
+      document.getElementById('sb-url').value = DEFAULT_SUPABASE_CONFIG.url;
+      document.getElementById('sb-key').value = DEFAULT_SUPABASE_CONFIG.key;
+      return DEFAULT_SUPABASE_CONFIG;
     }
 
     async function connectSupabase() {
