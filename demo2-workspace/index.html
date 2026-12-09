@@ -3414,7 +3414,10 @@
       return `${location.origin}${basePath}digital-bill.html#${token}`;
     }
 
+    let activeReceiptBillForPrint = null;
+
     function openReceiptModal(bill) {
+      activeReceiptBillForPrint = bill;
       const settings = state.settings;
       const totals = bill.totals || {};
       const upiUri = settings.upiId
@@ -3505,13 +3508,11 @@
       } else {
         upiBox.textContent = "UPI ID Setup mein dalein";
       }
-      state.lastReceiptBillId = bill.id;
       openModal("receiptModal");
     }
 
     function printBillReport() {
-      const bill = state.salesOrders.find(order => order.id === state.lastReceiptBillId)
-        || state.salesOrders[0];
+      const bill = activeReceiptBillForPrint;
       const content = document.getElementById("receiptPrintableContent");
       if (!content || !content.innerHTML.trim()) {
         showToast("Pehle bill receipt kholiye", true);
@@ -3528,7 +3529,7 @@
       };
       const digitalQr = qrData("receiptDigitalQrBox");
       const upiQr = qrData("receiptUpiQrBox");
-      const reportHtml = content.innerHTML
+      let reportHtml = content.innerHTML
         .replace(/<header class="receipt-report-head">/, '<header class="report-head">')
         .replace(/<section class="receipt-customer-box">/, '<section class="customer-box">')
         .replace(/<table class="receipt-items-table">/, '<table class="items-table">')
@@ -3536,6 +3537,9 @@
         .replace(/<section class="receipt-bottom-grid">/, '<section class="qr-grid">')
         .replace(/class="receipt-bottom-card"/g, 'class="qr-card"')
         .replace(/class="receipt-qr"/g, 'class="qr-image"');
+      reportHtml = reportHtml
+        .replace(/<div id="receiptDigitalQrBox"[^>]*>[\\s\\S]*?<\\/div>/, digitalQr ? `<div id="receiptDigitalQrBox" class="qr-image"><img src="${digitalQr}" alt="Digital Bill QR"></div>` : '<div class="qr-image">QR unavailable</div>')
+        .replace(/<div id="receiptUpiQrBox"[^>]*>[\\s\\S]*?<\\/div>/, upiQr ? `<div id="receiptUpiQrBox" class="qr-image"><img src="${upiQr}" alt="UPI QR"></div>` : '<div class="qr-image">UPI QR unavailable</div>');
 
       const win = window.open("", "_blank");
       if (!win) {
