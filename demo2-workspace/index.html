@@ -1226,6 +1226,22 @@
   </style>
 </head>
 <body>
+  <div id="memberAuthPanel" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);padding:18px;overflow:auto;align-items:center;justify-content:center;">
+    <div class="card-3d" style="width:min(460px,100%);margin:auto;border:1px solid var(--mint-primary);">
+      <div class="card-title-row"><h2 class="card-title">🔐 Member / Staff Login</h2><button type="button" class="btn btn-sm" onclick="closeMemberAuth()">✕</button></div>
+      <p class="section-sub">Customer aur staff ke liye alag secure login. Admin ka purana login isse alag rahega.</p>
+      <div class="form-group"><label class="form-label">Account Type</label><select class="input" id="memberAuthRole"><option value="CUSTOMER">Customer</option><option value="PORTER">Staff / Porter</option><option value="SHOPKEEPER">Staff / Shopkeeper</option><option value="COOK">Staff / Cook</option><option value="STOREKEEPER">Staff / Storekeeper</option></select></div>
+      <div class="form-group"><label class="form-label">Username</label><input class="input" id="memberAuthUsername" autocomplete="username" placeholder="Username"/></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="input" id="memberAuthPassword" type="password" autocomplete="current-password" placeholder="Password"/></div>
+      <div class="form-group" id="memberAuthNameWrap" style="display:none"><label class="form-label">Full Name</label><input class="input" id="memberAuthFullName" placeholder="Your full name"/></div>
+      <div class="form-group" id="memberAuthPhoneWrap" style="display:none"><label class="form-label">Mobile (optional)</label><input class="input" id="memberAuthPhone" placeholder="Mobile number (optional)"/></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn btn-gold" id="memberAuthLoginBtn" onclick="memberAccountLogin()">Login</button>
+        <button type="button" class="btn btn-mint" id="memberAuthRegisterBtn" onclick="memberCustomerRegister()">New Customer Account</button>
+      </div>
+      <p class="section-sub" id="memberAuthMessage" aria-live="polite" style="margin-top:10px"></p>
+    </div>
+  </div>
   <div class="toast-container" id="toastContainer"></div>
 
   <input type="file" id="adminPhotoFileInput" accept="image/*" style="display:none" />
@@ -3603,6 +3619,67 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       win.document.write(html);
       win.document.close();
     }
+
+    function openMemberAuth() {
+      const panel = document.getElementById("memberAuthPanel");
+      panel.style.display = "flex";
+      updateMemberAuthMode();
+    }
+    function closeMemberAuth() { document.getElementById("memberAuthPanel").style.display = "none"; }
+    function updateMemberAuthMode() {
+      const role = document.getElementById("memberAuthRole").value;
+      const isCustomer = role === "CUSTOMER";
+      document.getElementById("memberAuthNameWrap").style.display = isCustomer ? "block" : "none";
+      document.getElementById("memberAuthPhoneWrap").style.display = isCustomer ? "block" : "none";
+      document.getElementById("memberAuthRegisterBtn").style.display = isCustomer ? "inline-flex" : "none";
+      document.getElementById("memberAuthMessage").textContent = isCustomer ? "Naya customer account yahin ban sakta hai. Staff account Admin se provision hone ke baad login karega." : "Staff login ke liye Admin-created username/password use karein.";
+    }
+    async function memberAccountLogin() {
+      if (!supabaseClient) initSupabaseClient();
+      const username = document.getElementById("memberAuthUsername").value.trim().toLowerCase();
+      const password = document.getElementById("memberAuthPassword").value;
+      const expectedRole = document.getElementById("memberAuthRole").value;
+      const msg = document.getElementById("memberAuthMessage");
+      if (username.length < 3 || !password) { msg.textContent = "Username aur password bharein."; return; }
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email: username + "@demo2.local", password });
+        if (error) throw error;
+        const { data: profile, error: pErr } = await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,is_active,phone").eq("id", data.user.id).single();
+        if (pErr) throw pErr;
+        if (!profile.is_active) throw new Error("Account band hai. Admin se sampark karein.");
+        if (profile.role !== expectedRole) throw new Error("Is account ka role chuna hua role nahi hai.");
+        if (profile.role === "ADMIN") throw new Error("Admin ke liye purana login hi use karein.");
+        if (profile.role !== "CUSTOMER") throw new Error("Staff credentials verify ho gaye. Staff dashboard ka agla hissa abhi connect hona baaki hai.");
+        state.customerSession = { name: profile.full_name || profile.username, phone: profile.phone || "", address: "" };
+        upsertCustomerRecord(state.customerSession);
+        saveState();
+        document.getElementById("custLoginName").value = state.customerSession.name;
+        document.getElementById("custLoginPhone").value = state.customerSession.phone;
+        closeMemberAuth();
+        state.activeRole = "CUSTOMER";
+        navigateTo("customer-store");
+        showToast("Swagat hai " + state.customerSession.name + "!");
+      } catch (err) {
+        msg.textContent = err.message || "Login nahi ho saka.";
+      }
+    }
+    async function memberCustomerRegister() {
+      if (!supabaseClient) initSupabaseClient();
+      const username = document.getElementById("memberAuthUsername").value.trim().toLowerCase();
+      const password = document.getElementById("memberAuthPassword").value;
+      const fullName = document.getElementById("memberAuthFullName").value.trim();
+      const phone = document.getElementById("memberAuthPhone").value.trim();
+      const msg = document.getElementById("memberAuthMessage");
+      if (username.length < 3 || !fullName || password.length < 8) { msg.textContent = "Username 3+ characters, naam aur password 8+ characters hona chahiye."; return; }
+      try {
+        const { data, error } = await supabaseClient.functions.invoke("demo2-accounts", { body: { action: "register_customer", username, password, full_name: fullName, phone } });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        msg.textContent = "Customer account ban gaya. Ab Login dabayein.";
+        document.getElementById("memberAuthPassword").value = "";
+      } catch (err) { msg.textContent = err.message || "Account nahi ban saka."; }
+    }
+    document.getElementById("memberAuthRole")?.addEventListener("change", updateMemberAuthMode);
 
     function saveCustomerSession(e) {
       e.preventDefault();
