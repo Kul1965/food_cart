@@ -257,7 +257,7 @@ begin
     ])
   loop
     execute format('drop policy if exists "Allow all access on %I" on public.%I', t, t);
-    execute format('create policy "Allow all access on %I" on public.%I for all using (true) with check (true)', t, t);
+    execute format('create policy "Authenticated access on %I" on public.%I for all to authenticated using (auth.role() = ''authenticated'') with check (auth.role() = ''authenticated'')', t, t);
   end loop;
 end $$;
 
