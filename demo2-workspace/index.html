@@ -3308,12 +3308,44 @@
       openReceiptModal(state.salesOrders[0]);
     }
 
+    function makeDigitalBillUrl(bill) {
+      const s = state.settings;
+      const payload = {
+        shop: s.shopName || "SMARTRETAIL PRO",
+        tagline: s.tagline || "",
+        billNo: bill.billNo || "",
+        date: bill.createdAt || new Date().toISOString(),
+        customer: bill.customerName || "Walk-in Customer",
+        payment: bill.paymentMode || "CASH",
+        status: bill.status || "",
+        items: (bill.items || []).map(it => ({
+          name: it.name || "Item",
+          qty: Number(it.qty || 0),
+          rate: Number(it.sellingPrice || 0),
+          discountPct: Number(it.discountPct || 0)
+        })),
+        totals: {
+          subtotal: Number(bill.totals?.subtotal || 0),
+          discount: Number(bill.totals?.discountTotal || 0),
+          cgst: Number(bill.totals?.cgst || 0),
+          sgst: Number(bill.totals?.sgst || 0),
+          grandTotal: Number(bill.totals?.grandTotal || 0)
+        }
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let binary = "";
+      bytes.forEach(byte => binary += String.fromCharCode(byte));
+      const token = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      return `${location.origin}${location.pathname.replace(/index\\.html$/i, "")}digital-bill.html#${token}`;
+    }
+
     function openReceiptModal(bill) {
       const s = state.settings;
       const t = bill.totals || {};
       const upiUri = s.upiId
         ? `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.shopName)}&am=${encodeURIComponent(t.grandTotal || 0)}&cu=INR`
         : "";
+      const digitalBillUrl = makeDigitalBillUrl(bill);
 
       const rowsHtml = (bill.items || []).map(it => {
         const amt = (it.sellingPrice * it.qty * (1 - (it.discountPct || 0) / 100)).toFixed(2);
@@ -3347,19 +3379,35 @@
             <span>GRAND TOTAL:</span><span>₹${Number(t.grandTotal || 0).toFixed(2)}</span>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:12px; gap:10px;">
-          <div id="receiptUpiQrBox"></div>
-          <div style="text-align:center; min-width:120px;">
+        <div style="display:flex; justify-content:space-around; align-items:flex-start; flex-wrap:wrap; margin-top:12px; gap:12px; text-align:center;">
+          <div style="min-width:100px; font-size:10px;">
+            <div style="font-weight:800; margin-bottom:5px;">DIGITAL BILL</div>
+            <div id="receiptDigitalQrBox" style="display:inline-block; background:#fff; padding:5px; border-radius:6px;"></div>
+            <div style="margin-top:4px;">Scan to view bill</div>
+          </div>
+          <div style="min-width:100px; font-size:10px;">
+            <div style="font-weight:800; margin-bottom:5px;">UPI PAYMENT</div>
+            <div id="receiptUpiQrBox" style="display:inline-block; background:#fff; padding:5px; border-radius:6px;"></div>
+            <div style="margin-top:4px;">Scan to pay</div>
+          </div>
+          <div style="text-align:center; min-width:100px; font-size:10px;">
             ${sigHtml}
-            <div style="border-top:1px solid #333; font-size:10.5px;">${escHtml(s.signatureText || "Signature")}</div>
+            <div style="border-top:1px solid #333;">${escHtml(s.signatureText || "Signature")}</div>
           </div>
         </div>
       `;
 
+      const digitalBox = document.getElementById("receiptDigitalQrBox");
+      digitalBox.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(digitalBox, { text: digitalBillUrl, width: 92, height: 92, correctLevel: QRCode.CorrectLevel.M });
+      }
       const upiBox = document.getElementById("receiptUpiQrBox");
       upiBox.innerHTML = "";
       if (upiUri && typeof QRCode !== "undefined") {
-        new QRCode(upiBox, { text: upiUri, width: 78, height: 78 });
+        new QRCode(upiBox, { text: upiUri, width: 92, height: 92, correctLevel: QRCode.CorrectLevel.M });
+      } else {
+        upiBox.textContent = "UPI ID Setup mein dalein";
       }
       openModal("receiptModal");
     }
