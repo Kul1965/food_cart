@@ -1490,8 +1490,10 @@
                 <input type="number" min="0" step="0.01" class="input" id="prodSellingPrice" value="0" required oninput="renderLiveQrPreview()" />
               </div>
               <div class="form-group">
-                <label class="form-label">Shuruati Stock (Qty)</label>
-                <input type="number" min="0" step="1" class="input" id="prodStockQty" value="10" required />
+                <label class="form-label">Shuruati Stock (Quantity)</label>
+                <input type="number" min="0" step="0.001" class="input" id="prodStockQty" value="10" required />
+                <label class="form-label" style="margin-top:6px;">Stock Unit</label>
+                <select class="select" id="prodStockUnit"><option value="pcs" selected>Piece (pcs)</option><option value="kg" >Kilogram (kg)</option><option value="g" >Gram (g)</option><option value="ltr" >Litre (ltr)</option><option value="ml" >Millilitre (ml)</option><option value="pkt" >Packet (pkt)</option><option value="box" >Box</option><option value="dozen" >Dozen</option></select>
               </div>
             </div>
 
@@ -1577,6 +1579,7 @@
 
       <div class="card-3d gold-border">
         <form id="purchaseForm" onsubmit="submitPurchaseEntry(event)">
+          <input type="hidden" id="editingPurchaseId" value="" />
           <div class="grid-3">
             <div class="form-group">
               <label class="form-label">Maujooda Saman Chunein (Optional)</label>
@@ -1597,7 +1600,9 @@
           <div class="grid-4" style="margin-top:10px;">
             <div class="form-group">
               <label class="form-label">Kharid Quantity *</label>
-              <input type="number" min="1" step="1" class="input" id="purchaseQty" value="10" required />
+              <input type="number" min="0.001" step="0.001" class="input" id="purchaseQty" value="10" required />
+              <label class="form-label" style="margin-top:6px;">Unit *</label>
+              <select class="select" id="purchaseUnit"><option value="pcs" selected>Piece (pcs)</option><option value="kg" >Kilogram (kg)</option><option value="g" >Gram (g)</option><option value="ltr" >Litre (ltr)</option><option value="ml" >Millilitre (ml)</option><option value="pkt" >Packet (pkt)</option><option value="box" >Box</option><option value="dozen" >Dozen</option></select>
             </div>
             <div class="form-group">
               <label class="form-label">Kharid Rate (₹ / Unit) *</label>
@@ -1700,6 +1705,7 @@
                 <th>Supplier</th>
                 <th>Qty × Rate</th>
                 <th>Total Kharid</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="hisabPurchaseTbody"></tbody>
@@ -2581,7 +2587,8 @@
       if (!qrCode) qrCode = "QR-" + Date.now().toString().slice(-6);
       const purchasePrice = Number(document.getElementById("prodPurchasePrice").value || 0);
       const sellingPrice = Number(document.getElementById("prodSellingPrice").value || 0);
-      const stockQty = parseInt(document.getElementById("prodStockQty").value || "0", 10);
+      const stockQty = Number(document.getElementById("prodStockQty").value || "0");
+      const stockUnit = document.getElementById("prodStockUnit").value || "pcs";
       const discountPct = Number(document.getElementById("prodDiscountPct").value || 0);
       const gstRate = Number(document.getElementById("prodGstRate").value || 18);
       const category = document.getElementById("prodCategory").value.trim() || "General";
@@ -2591,14 +2598,14 @@
       if (existingIdx >= 0) {
         state.products[existingIdx] = {
           ...state.products[existingIdx],
-          name, qrCode, purchasePrice, sellingPrice, stockQty, discountPct, gstRate, category, offerLabel
+          name, qrCode, purchasePrice, sellingPrice, stockQty, stockUnit, discountPct, gstRate, category, offerLabel
         };
         appendActivityLog("STOCK", `Updated product & QR: ${name} (${qrCode})`);
         showToast(`"${name}" aur QR (${qrCode}) update ho gaya!`);
       } else {
         state.products.unshift({
           id: "p-" + Date.now(),
-          qrCode, name, category, purchasePrice, sellingPrice, discountPct, offerLabel, gstRate, stockQty, lowThreshold: 5
+          qrCode, name, category, purchasePrice, sellingPrice, discountPct, offerLabel, gstRate, stockQty, stockUnit, lowThreshold: 5
         });
         appendActivityLog("STOCK", `Added product & QR: ${name} (${qrCode})`);
         showToast(`Naya saman "${name}" aur QR (${qrCode}) save ho gaya!`);
@@ -2622,6 +2629,7 @@
       document.getElementById("prodPurchasePrice").value = p.purchasePrice;
       document.getElementById("prodSellingPrice").value = p.sellingPrice;
       document.getElementById("prodStockQty").value = p.stockQty;
+      document.getElementById("prodStockUnit").value = p.stockUnit || "pcs";
       document.getElementById("prodDiscountPct").value = p.discountPct;
       document.getElementById("prodGstRate").value = p.gstRate;
       document.getElementById("prodCategory").value = p.category;
@@ -2665,7 +2673,7 @@
             <td data-label="Kharid">₹${Number(p.purchasePrice).toFixed(0)}</td>
             <td data-label="Bechne Rate">₹${Number(p.sellingPrice).toFixed(0)}</td>
             <td data-label="Offer">${p.discountPct > 0 ? `<span class="chip gold">${p.discountPct}% OFF</span>` : `<span style="color:var(--text-dim);">—</span>`}</td>
-            <td data-label="Bacha Stock"><span class="chip ${isLow ? "danger" : ""}">${p.stockQty} units</span></td>
+            <td data-label="Bacha Stock"><span class="chip ${isLow ? "danger" : ""}">${p.stockQty} ${escHtml(p.stockUnit || "pcs")}</span></td>
             <td data-label="Actions"><div class="stock-card-actions">
               <button type="button" class="btn btn-sm" onclick="editProductById('${p.id}')">✏️ Edit</button>
               <button type="button" class="btn btn-sm btn-gold" onclick="addProductToBillingCart('${p.id}')">+ Bill</button>
@@ -2692,13 +2700,16 @@
       document.getElementById("purchaseQrCode").value = p.qrCode;
       document.getElementById("purchaseRate").value = p.purchasePrice;
       document.getElementById("purchaseSellRate").value = p.sellingPrice;
+      document.getElementById("purchaseUnit").value = p.stockUnit || "pcs";
     }
 
     function submitPurchaseEntry(e) {
       e.preventDefault();
       const name = document.getElementById("purchaseProdName").value.trim();
       const qrCode = document.getElementById("purchaseQrCode").value.trim().toUpperCase();
-      const qty = parseInt(document.getElementById("purchaseQty").value || "1", 10);
+      const qty = Number(document.getElementById("purchaseQty").value || "1");
+      const unit = document.getElementById("purchaseUnit").value || "pcs";
+      const editingId = document.getElementById("editingPurchaseId").value;
       const purchaseRate = Number(document.getElementById("purchaseRate").value || 0);
       const sellRate = Number(document.getElementById("purchaseSellRate").value || 0);
       const supplier = document.getElementById("purchaseSupplier").value.trim() || "Direct Supplier";
@@ -2709,31 +2720,43 @@
         prod.name = name;
         prod.purchasePrice = purchaseRate;
         prod.sellingPrice = sellRate;
-        prod.stockQty = Number(prod.stockQty || 0) + qty;
+        prod.stockUnit = unit;
+        if (!editingId) prod.stockQty = Number(prod.stockQty || 0) + qty;
       } else {
         prod = {
           id: "p-" + Date.now(),
           qrCode, name, category: "Kirana",
           purchasePrice: purchaseRate, sellingPrice: sellRate,
-          discountPct: 0, offerLabel: "", gstRate: 5, stockQty: qty, lowThreshold: 5
+          discountPct: 0, offerLabel: "", gstRate: 5, stockQty: editingId ? 0 : qty, stockUnit: unit, lowThreshold: 5
         };
         state.products.unshift(prod);
       }
 
-      const purNo = "PUR-" + Math.floor(1000 + Math.random() * 9000);
-      state.purchases.unshift({
-        id: "pur-" + Date.now(),
-        purchaseNo: purNo,
-        qrCode, productName: name, supplierName: supplier,
-        quantity: qty, purchasePrice: purchaseRate, sellingPrice: sellRate,
-        totalAmount: totalAmt, createdAt: new Date().toISOString()
-      });
-
-      appendActivityLog("PURCHASE", `${purNo}: ${name} (+${qty} units, ₹${totalAmt})`);
+      let purNo;
+      if (editingId) {
+        const oldPurchase = state.purchases.find(x => x.id === editingId);
+        if (!oldPurchase) return;
+        const oldProduct = state.products.find(x => x.qrCode.toUpperCase() === oldPurchase.qrCode.toUpperCase());
+        const delta = unit === (oldPurchase.unit || "pcs") ? qty - Number(oldPurchase.quantity || 0) : null;
+        if (oldProduct && delta !== null) oldProduct.stockQty = Math.max(0, Number(oldProduct.stockQty || 0) + delta);
+        else if (oldProduct && delta === null) {
+          oldProduct.stockQty = Math.max(0, Number(oldProduct.stockQty || 0) - Number(oldPurchase.quantity || 0));
+          prod.stockQty = Number(prod.stockQty || 0) + qty;
+        }
+        Object.assign(oldPurchase, { qrCode, productName:name, supplierName:supplier, quantity:qty, unit, purchasePrice:purchaseRate, sellingPrice:sellRate, totalAmount:totalAmt });
+        purNo = oldPurchase.purchaseNo;
+        appendActivityLog("PURCHASE", `Updated ${purNo}: ${name} (${qty} ${unit}, ₹${totalAmt})`);
+      } else {
+        purNo = "PUR-" + Math.floor(1000 + Math.random() * 9000);
+        state.purchases.unshift({ id:"pur-"+Date.now(), purchaseNo:purNo, qrCode, productName:name, supplierName:supplier, quantity:qty, unit, purchasePrice:purchaseRate, sellingPrice:sellRate, totalAmount:totalAmt, createdAt:new Date().toISOString() });
+        appendActivityLog("PURCHASE", `${purNo}: ${name} (+${qty} ${unit}, ₹${totalAmt})`);
+      }
       document.getElementById("purchaseForm").reset();
       document.getElementById("purchaseQty").value = 10;
+      document.getElementById("purchaseUnit").value = "pcs";
+      document.getElementById("editingPurchaseId").value = "";
       saveState();
-      showToast(`Kharid save ho gayi! "${name}" ka stock +${qty} badh gaya.`);
+      showToast(editingId ? `Purchase ${purNo} update ho gayi.` : `Kharid save ho gayi! "${name}" ka stock +${qty} ${unit} badha.`);
     }
 
     function startCameraScanner() {
@@ -3668,18 +3691,50 @@
 
       const purTbody = document.getElementById("hisabPurchaseTbody");
       if (!filteredPurchases.length) {
-        purTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:14px;">Is avadhi mein koi kharid record nahi hai.</td></tr>`;
+        purTbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:14px;">Is avadhi mein koi kharid record nahi hai.</td></tr>`;
       } else {
         purTbody.innerHTML = filteredPurchases.map(p => `
           <tr>
             <td><strong>${escHtml(p.purchaseNo)}</strong><br><span style="font-size:10.5px; color:var(--text-muted);">${new Date(p.createdAt).toLocaleString("en-IN")}</span></td>
             <td><strong>${escHtml(p.productName)}</strong><br><span style="font-size:10.5px; color:var(--mint-bright);">${escHtml(p.qrCode)}</span></td>
             <td>${escHtml(p.supplierName)}</td>
-            <td>${p.quantity} × ₹${p.purchasePrice}</td>
+            <td>${p.quantity} ${escHtml(p.unit || "pcs")} × ₹${p.purchasePrice}</td>
             <td><strong style="color:var(--gold-bright);">₹${Number(p.totalAmount).toFixed(0)}</strong></td>
+            <td><button type="button" class="btn btn-sm" onclick="editPurchaseEntry('${p.id}')">✏️ Edit</button> <button type="button" class="btn btn-sm btn-danger" onclick="deletePurchaseEntry('${p.id}')">🗑️ Delete</button></td>
           </tr>
         `).join("");
       }
+    }
+
+    function editPurchaseEntry(id) {
+      const p = state.purchases.find(x => x.id === id);
+      if (!p) return;
+      navigateTo("admin-purchase");
+      document.getElementById("editingPurchaseId").value = p.id;
+      document.getElementById("purchaseExistingSelect").value = state.products.find(x => x.qrCode.toUpperCase() === p.qrCode.toUpperCase())?.id || "";
+      document.getElementById("purchaseProdName").value = p.productName;
+      document.getElementById("purchaseQrCode").value = p.qrCode;
+      document.getElementById("purchaseQty").value = p.quantity;
+      document.getElementById("purchaseUnit").value = p.unit || "pcs";
+      document.getElementById("purchaseRate").value = p.purchasePrice;
+      document.getElementById("purchaseSellRate").value = p.sellingPrice;
+      document.getElementById("purchaseSupplier").value = p.supplierName || "";
+      showToast("Purchase edit karein aur Save dabayein.");
+    }
+
+    function deletePurchaseEntry(id) {
+      const p = state.purchases.find(x => x.id === id);
+      if (!p || !confirm(p.productName + " ki purchase entry " + p.quantity + " " + (p.unit || "pcs") + " delete karein? Stock bhi utna hi adjust hoga.")) return;
+      const prod = state.products.find(x => x.qrCode.toUpperCase() === p.qrCode.toUpperCase());
+      if (prod && Number(prod.stockQty || 0) < Number(p.quantity || 0)) {
+        showToast("Is purchase ki quantity ka kuch stock bik chuka hai. Pehle stock movement/return adjust karein.", true);
+        return;
+      }
+      if (prod) prod.stockQty = Number(prod.stockQty || 0) - Number(p.quantity || 0);
+      state.purchases = state.purchases.filter(x => x.id !== id);
+      appendActivityLog("PURCHASE", "Deleted purchase " + p.purchaseNo + " (" + p.productName + ")");
+      saveState();
+      showToast("Purchase record delete ho gaya aur stock adjust ho gaya.");
     }
 
     function renderDashboardKpis() {
@@ -3721,7 +3776,7 @@
           <div class="product-card quick-product-card" onclick="addProductToBillingCart('${p.id}')" style="cursor:pointer;padding:9px 10px;min-height:0;display:flex;flex-direction:column;gap:5px;">
             <div>
               <div style="font-weight:800; font-size:13px;">${escHtml(p.name)}</div>
-              <div style="font-size:10.5px; color:var(--text-muted);">${escHtml(p.qrCode)} • Stock: ${p.stockQty}</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">${escHtml(p.qrCode)} • Stock: ${p.stockQty} ${escHtml(p.stockUnit || "pcs")}</div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
               <strong style="color:var(--gold-bright);">₹${net}</strong>
