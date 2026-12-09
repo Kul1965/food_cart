@@ -1072,6 +1072,49 @@
     .header-actions>div{gap:2px!important;margin:0!important;padding:0!important}
     .header-actions>div>.icon-btn{margin:0!important}
 
+
+    /* Final fit: keep all three header action buttons visible together */
+    .header-actions{
+      display:grid!important;
+      grid-template-columns:minmax(0,1.45fr) minmax(0,.82fr) minmax(0,.82fr)!important;
+      gap:5px!important;
+      width:100%!important;
+      max-width:100%!important;
+      overflow:visible!important;
+      padding:2px 0!important;
+      white-space:normal!important;
+    }
+    .header-actions>.icon-btn.gold,
+    .header-actions>div>.icon-btn{
+      display:flex!important;
+      box-sizing:border-box!important;
+      width:100%!important;
+      min-width:0!important;
+      max-width:none!important;
+      flex:initial!important;
+      min-height:38px!important;
+      height:38px!important;
+      padding:5px 4px!important;
+      justify-content:center!important;
+      align-items:center!important;
+      text-align:center!important;
+      font-size:10px!important;
+      line-height:1.1!important;
+      white-space:normal!important;
+      overflow-wrap:anywhere!important;
+    }
+    .header-actions>div{
+      display:contents!important;
+      margin:0!important;
+      padding:0!important;
+      gap:0!important;
+    }
+    .header-actions>div>.icon-btn span{display:inline!important}
+    @media(max-width:380px){
+      .header-actions{grid-template-columns:minmax(0,1.35fr) minmax(0,.82fr) minmax(0,.82fr)!important;gap:4px!important}
+      .header-actions>.icon-btn.gold,.header-actions>div>.icon-btn{font-size:9px!important;padding:4px 2px!important}
+    }
+
   </style>
 </head>
 <body>
