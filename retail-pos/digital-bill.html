@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087653">
+<title>Digital Bill</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#eef5f0;color:#18352a;font:15px/1.5 Arial,sans-serif}.bill{max-width:620px;margin:0 auto;background:#fff;border:1px solid #d4e4d9;border-radius:16px;overflow:hidden;box-shadow:0 8px 28px #18352a18}.head{padding:22px 18px;background:#087653;color:#fff;border-bottom:5px solid #e8c84c;text-align:center}.head h1{margin:0;font-size:24px}.head p{margin:4px 0 0;color:#e6fff1}.body{padding:18px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}.meta div{padding:10px;background:#f3f8f5;border-radius:9px;overflow-wrap:anywhere}.meta small{display:block;color:#587567;font-size:11px;text-transform:uppercase}.meta b{font-size:13px}.items{width:100%;border-collapse:collapse;margin:8px 0 16px}.items th,.items td{padding:10px 6px;border-bottom:1px solid #e2ebe5;text-align:left}.items th:last-child,.items td:last-child{text-align:right}.totals{margin-left:auto;max-width:300px}.totals div{display:flex;justify-content:space-between;padding:5px 0}.grand{margin-top:6px;padding-top:10px!important;border-top:2px solid #087653;font-size:19px;font-weight:800;color:#087653}.foot{text-align:center;color:#71847a;font-size:12px;padding:0 18px 18px}.error{max-width:620px;margin:30px auto;padding:18px;background:#fff;border:1px solid #e6b5b5;border-radius:12px;color:#9c2525}@media(max-width:420px){body{padding:9px}.body{padding:13px}.meta{grid-template-columns:1fr 1fr;gap:7px}.items th,.items td{font-size:13px;padding:8px 4px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+ const root=document.getElementById("root");
+ try{
+  const encoded=new URLSearchParams(location.search).get("data");
+  if(!encoded)throw new Error("Digital bill data nahi mila.");
+  const bill=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money=v=>"₹"+Number(v||0).toFixed(2);
+  const t=bill.totals||{};
+  const items=(bill.items||[]).map(x=>{
+   const qty=Number(x.qty||0),price=Number(x.sellingPrice||0),discount=Number(x.discountPct||0);
+   return "<tr><td>"+esc(x.name)+"</td><td>"+qty+"</td><td>"+money(price)+"</td><td>"+money(price*qty*(1-discount/100))+"</td></tr>";
+  }).join("");
+  root.innerHTML='<main class="bill"><header class="head"><h1>'+esc(bill.shopName||"Digital Bill")+'</h1><p>'+esc(bill.tagline||"")+'</p></header><section class="body"><div class="meta"><div><small>Bill Number</small><b>'+esc(bill.billNo||"—")+'</b></div><div><small>Date</small><b>'+esc(new Date(bill.createdAt).toLocaleString("en-IN"))+'</b></div><div><small>Customer</small><b>'+esc(bill.customerName||"—")+'</b></div><div><small>Phone</small><b>'+esc(bill.customerPhone||"—")+'</b></div><div><small>Payment</small><b>'+esc(bill.paymentMode||"—")+'</b></div><div><small>Status</small><b>'+esc(bill.status||"—")+'</b></div></div>'+(bill.customerAddress?'<p><b>Address:</b> '+esc(bill.customerAddress)+'</p>':'')+(bill.shopAddress?'<p><b>Shop:</b> '+esc(bill.shopAddress)+'</p>':'')+(bill.shopPhone?'<p><b>Contact:</b> '+esc(bill.shopPhone)+'</p>':'')+(bill.gstin?'<p><b>GSTIN:</b> '+esc(bill.gstin)+'</p>':'')+'<table class="items"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+items+'</tbody></table><div class="totals"><div><span>Subtotal</span><b>'+money(t.subtotal)+'</b></div><div><span>Discount</span><b>-'+money(t.discountTotal)+'</b></div><div><span>CGST</span><b>'+money(t.cgst)+'</b></div><div><span>SGST</span><b>'+money(t.sgst)+'</b></div><div class="grand"><span>GRAND TOTAL</span><span>'+money(t.grandTotal)+'</span></div></div></section><footer class="foot">This is your digital bill. Thank you for shopping!</footer></main>';
+ }catch(e){root.innerHTML='<div class="error"><b>Bill open nahi hua.</b><br>'+String(e.message||e)+'</div>';}
+})();
+</script>
+</body>
+</html>
