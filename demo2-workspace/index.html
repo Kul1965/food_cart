@@ -3545,21 +3545,24 @@
 
     function advanceOrderStatus(orderId, nextStatus) {
       const ord = state.salesOrders.find(o => o.id === orderId);
-      if (!ord) return;
-      const prevStatus = ord.status;
-      ord.status = nextStatus;
+      if (!ord || ord.status === "RETURNED") return;
 
-      if (nextStatus === "DELIVERED" && prevStatus !== "DELIVERED") {
+      const previousIndex = ORDER_STAGES.indexOf(ord.status);
+      const nextIndex = ORDER_STAGES.indexOf(nextStatus);
+      // Status buttons must move forward only. This prevents repeated stock deductions.
+      if (previousIndex < 0 || nextIndex <= previousIndex) return;
+
+      ord.status = nextStatus;
+      if (nextStatus === "DELIVERED") {
         (ord.items || []).forEach(it => {
           const prod = state.products.find(p => p.id === it.productId || p.qrCode === it.qrCode);
-          if (prod) prod.stockQty = Math.max(0, Number(prod.stockQty || 0) - it.qty);
+          if (prod) prod.stockQty = Math.max(0, Number(prod.stockQty || 0) - Number(it.qty || 0));
         });
       }
       appendActivityLog("ORDER", `Order ${ord.billNo} status -> ${nextStatus}`);
       saveState();
       showToast(`Order ${ord.billNo} status: ${nextStatus}`);
     }
-
     function returnOrCancelOrder(orderId) {
       const ord = state.salesOrders.find(o => o.id === orderId);
       if (!ord || ord.status === "RETURNED") return;
@@ -3576,18 +3579,27 @@
         });
       }
 
+      // Reverse the customer totals/points that were credited when this sale/order was created.
+      const customerKey = String(ord.customerPhone || "").replace(/\s+/g, "").trim()
+        || ("WALKIN-" + String(ord.customerName || "").toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+      const customer = state.customers.find(c => c.phone === customerKey);
+      if (customer) {
+        customer.totalSpend = Math.max(0, +(Number(customer.totalSpend || 0) - Number(ord.totals?.grandTotal || 0)).toFixed(2));
+        customer.totalOrders = Math.max(0, Number(customer.totalOrders || 0) - 1);
+        customer.loyaltyPoints = Math.max(0, Number(customer.loyaltyPoints || 0) - Number(ord.pointsEarned || 0));
+      }
+
       appendActivityLog(
         "RETURN",
-        `Order/Bill ${ord.billNo} marked RETURNED${stockWasDeducted ? " & stock restored" : " (stock unchanged; it was not deducted)"}`
+        `Order/Bill ${ord.billNo} marked RETURNED${stockWasDeducted ? " & stock restored" : " (stock unchanged; it was not deducted)"}; customer totals adjusted`
       );
       saveState();
       showToast(
         stockWasDeducted
-          ? `Order/Bill ${ord.billNo} return mark ho gaya aur stock wapas jud gaya`
-          : `Order ${ord.billNo} cancel ho gaya; stock mein koi badlav nahi hua`
+          ? `Order/Bill ${ord.billNo} return mark ho gaya; stock aur customer hisab adjust ho gaya`
+          : `Order ${ord.billNo} cancel ho gaya; stock nahi badla aur customer hisab adjust ho gaya`
       );
     }
-
     function handleChatSubmit(e) {
       e.preventDefault();
       const inp = document.getElementById("chatMessageInput");
