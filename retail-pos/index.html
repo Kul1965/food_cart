@@ -3055,9 +3055,21 @@
     function openReceiptModal(bill) {
       const s = state.settings;
       const t = bill.totals || {};
+      const amount = Number(t.grandTotal || 0).toFixed(2);
       const upiUri = s.upiId
-        ? `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.shopName)}&am=${encodeURIComponent(t.grandTotal || 0)}&cu=INR`
+        ? `upi://pay?pa=${encodeURIComponent(s.upiId)}&pn=${encodeURIComponent(s.shopName)}&am=${amount}&cu=INR`
         : "";
+      const digitalBill = {
+        shopName: s.shopName || "Shop", tagline: s.tagline || "",
+        billNo: bill.billNo || "", createdAt: bill.createdAt || new Date().toISOString(),
+        customerName: bill.customerName || "", customerPhone: bill.customerPhone || "",
+        customerAddress: bill.customerAddress || "", paymentMode: bill.paymentMode || "CASH",
+        status: bill.status || "", items: bill.items || [], totals: t,
+        gstin: s.gstin || "", shopAddress: s.address || "", shopPhone: s.phone || ""
+      };
+      const digitalData = btoa(unescape(encodeURIComponent(JSON.stringify(digitalBill))));
+      const digitalBillUrl = new URL("digital-bill.html", window.location.href);
+      digitalBillUrl.searchParams.set("data", digitalData);
 
       const rowsHtml = (bill.items || []).map(it => {
         const amt = (it.sellingPrice * it.qty * (1 - (it.discountPct || 0) / 100)).toFixed(2);
@@ -3088,12 +3100,21 @@
           <div style="display:flex; justify-content:space-between;"><span>CGST:</span><span>₹${Number(t.cgst || 0).toFixed(2)}</span></div>
           <div style="display:flex; justify-content:space-between;"><span>SGST:</span><span>₹${Number(t.sgst || 0).toFixed(2)}</span></div>
           <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:800; margin-top:4px;">
-            <span>GRAND TOTAL:</span><span>₹${Number(t.grandTotal || 0).toFixed(2)}</span>
+            <span>GRAND TOTAL:</span><span>₹${amount}</span>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:12px; gap:10px;">
-          <div id="receiptUpiQrBox"></div>
-          <div style="text-align:center; min-width:120px;">
+        <div style="display:flex; justify-content:space-around; align-items:flex-start; flex-wrap:wrap; margin-top:12px; gap:12px; text-align:center;">
+          <div style="min-width:104px;">
+            <div id="receiptUpiQrBox" style="display:flex;justify-content:center;"></div>
+            <div style="font-size:10px;font-weight:800;margin-top:4px;">UPI PAYMENT QR</div>
+            <div style="font-size:9px;">Pay ₹${amount}</div>
+          </div>
+          <div style="min-width:104px;">
+            <div id="receiptDigitalQrBox" style="display:flex;justify-content:center;"></div>
+            <div style="font-size:10px;font-weight:800;margin-top:4px;">DIGITAL BILL QR</div>
+            <div style="font-size:9px;">Scan to open full bill</div>
+          </div>
+          <div style="text-align:center; min-width:100px; align-self:flex-end;">
             ${sigHtml}
             <div style="border-top:1px solid #333; font-size:10.5px;">${escHtml(s.signatureText || "Signature")}</div>
           </div>
@@ -3103,8 +3124,13 @@
       const upiBox = document.getElementById("receiptUpiQrBox");
       upiBox.innerHTML = "";
       if (upiUri && typeof QRCode !== "undefined") {
-        new QRCode(upiBox, { text: upiUri, width: 78, height: 78 });
+        new QRCode(upiBox, { text: upiUri, width: 82, height: 82 });
+      } else {
+        upiBox.innerHTML = '<div style="width:82px;height:82px;border:1px dashed #999;display:grid;place-items:center;font-size:9px;">Add UPI ID</div>';
       }
+      const digitalBox = document.getElementById("receiptDigitalQrBox");
+      digitalBox.innerHTML = "";
+      if (typeof QRCode !== "undefined") new QRCode(digitalBox, { text: digitalBillUrl.href, width: 82, height: 82 });
       openModal("receiptModal");
     }
 
