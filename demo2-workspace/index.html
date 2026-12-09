@@ -1483,10 +1483,12 @@
             <div class="grid-3" style="margin-top:8px;">
               <div class="form-group">
                 <label class="form-label">Kharid Rate (₹)</label>
-                <input type="number" min="0" step="0.01" class="input" id="prodPurchasePrice" value="0" required />
+                <input type="number" min="0" step="0.01" class="input" id="prodPurchasePrice" value="0" required oninput="calculateProductSellingPrice()" />
               </div>
               <div class="form-group">
-                <label class="form-label">Bechne Ka Rate (₹)</label>
+                <label class="form-label">Munafa / Margin (%)</label>
+                <input type="number" min="0" step="0.1" class="input" id="prodMarginPct" value="0" oninput="calculateProductSellingPrice()" placeholder="e.g. 20" />
+                <label class="form-label" style="margin-top:6px;">Bechne Ka Rate (₹) (Auto)</label>
                 <input type="number" min="0" step="0.01" class="input" id="prodSellingPrice" value="0" required oninput="renderLiveQrPreview()" />
               </div>
               <div class="form-group">
@@ -1606,10 +1608,14 @@
             </div>
             <div class="form-group">
               <label class="form-label">Kharid Rate (₹ / Unit) *</label>
-              <input type="number" min="0" step="0.01" class="input" id="purchaseRate" value="100" required />
+              <input type="number" min="0" step="0.01" class="input" id="purchaseRate" value="100" required oninput="calculatePurchaseSellingPrice()" />
             </div>
             <div class="form-group">
-              <label class="form-label">Selling Rate (₹ / Unit) *</label>
+              <label class="form-label">Munafa / Margin (%)</label>
+              <input type="number" min="0" step="0.1" class="input" id="purchaseMarginPct" value="20" oninput="calculatePurchaseSellingPrice()" placeholder="e.g. 20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Selling Rate (₹ / Unit) (Auto)</label>
               <input type="number" min="0" step="0.01" class="input" id="purchaseSellRate" value="120" required />
             </div>
             <div class="form-group">
@@ -2580,6 +2586,19 @@
       }
     }
 
+    function calculateProductSellingPrice() {
+      const cost = Number(document.getElementById("prodPurchasePrice").value || 0);
+      const pct = Number(document.getElementById("prodMarginPct").value || 0);
+      document.getElementById("prodSellingPrice").value = (cost * (1 + pct / 100)).toFixed(2);
+      renderLiveQrPreview();
+    }
+
+    function calculatePurchaseSellingPrice() {
+      const cost = Number(document.getElementById("purchaseRate").value || 0);
+      const pct = Number(document.getElementById("purchaseMarginPct").value || 0);
+      document.getElementById("purchaseSellRate").value = (cost * (1 + pct / 100)).toFixed(2);
+    }
+
     function saveProductAndQr(e) {
       e.preventDefault();
       const name = document.getElementById("prodName").value.trim();
@@ -2587,6 +2606,7 @@
       if (!qrCode) qrCode = "QR-" + Date.now().toString().slice(-6);
       const purchasePrice = Number(document.getElementById("prodPurchasePrice").value || 0);
       const sellingPrice = Number(document.getElementById("prodSellingPrice").value || 0);
+      const marginPct = Number(document.getElementById("prodMarginPct").value || 0);
       const stockQty = Number(document.getElementById("prodStockQty").value || "0");
       const stockUnit = document.getElementById("prodStockUnit").value || "pcs";
       const discountPct = Number(document.getElementById("prodDiscountPct").value || 0);
@@ -2598,14 +2618,14 @@
       if (existingIdx >= 0) {
         state.products[existingIdx] = {
           ...state.products[existingIdx],
-          name, qrCode, purchasePrice, sellingPrice, stockQty, stockUnit, discountPct, gstRate, category, offerLabel
+          name, qrCode, purchasePrice, sellingPrice, marginPct, stockQty, stockUnit, discountPct, gstRate, category, offerLabel
         };
         appendActivityLog("STOCK", `Updated product & QR: ${name} (${qrCode})`);
         showToast(`"${name}" aur QR (${qrCode}) update ho gaya!`);
       } else {
         state.products.unshift({
           id: "p-" + Date.now(),
-          qrCode, name, category, purchasePrice, sellingPrice, discountPct, offerLabel, gstRate, stockQty, stockUnit, lowThreshold: 5
+          qrCode, name, category, purchasePrice, sellingPrice, marginPct, discountPct, offerLabel, gstRate, stockQty, stockUnit, lowThreshold: 5
         });
         appendActivityLog("STOCK", `Added product & QR: ${name} (${qrCode})`);
         showToast(`Naya saman "${name}" aur QR (${qrCode}) save ho gaya!`);
@@ -2628,6 +2648,7 @@
       document.getElementById("prodQrCode").value = p.qrCode;
       document.getElementById("prodPurchasePrice").value = p.purchasePrice;
       document.getElementById("prodSellingPrice").value = p.sellingPrice;
+      document.getElementById("prodMarginPct").value = p.marginPct ?? (p.purchasePrice ? ((p.sellingPrice / p.purchasePrice - 1) * 100).toFixed(1) : 0);
       document.getElementById("prodStockQty").value = p.stockQty;
       document.getElementById("prodStockUnit").value = p.stockUnit || "pcs";
       document.getElementById("prodDiscountPct").value = p.discountPct;
@@ -2700,6 +2721,8 @@
       document.getElementById("purchaseQrCode").value = p.qrCode;
       document.getElementById("purchaseRate").value = p.purchasePrice;
       document.getElementById("purchaseSellRate").value = p.sellingPrice;
+      document.getElementById("purchaseMarginPct").value = p.marginPct ?? (p.purchasePrice ? ((p.sellingPrice / p.purchasePrice - 1) * 100).toFixed(1) : 0);
+      document.getElementById("purchaseMarginPct").value = p.purchasePrice ? ((p.sellingPrice / p.purchasePrice - 1) * 100).toFixed(1) : 0;
       document.getElementById("purchaseUnit").value = p.stockUnit || "pcs";
     }
 
@@ -2711,6 +2734,7 @@
       const unit = document.getElementById("purchaseUnit").value || "pcs";
       const editingId = document.getElementById("editingPurchaseId").value;
       const purchaseRate = Number(document.getElementById("purchaseRate").value || 0);
+      const marginPct = Number(document.getElementById("purchaseMarginPct").value || 0);
       const sellRate = Number(document.getElementById("purchaseSellRate").value || 0);
       const supplier = document.getElementById("purchaseSupplier").value.trim() || "Direct Supplier";
       const totalAmt = +(qty * purchaseRate).toFixed(2);
@@ -2720,13 +2744,14 @@
         prod.name = name;
         prod.purchasePrice = purchaseRate;
         prod.sellingPrice = sellRate;
+        prod.marginPct = marginPct;
         prod.stockUnit = unit;
         if (!editingId) prod.stockQty = Number(prod.stockQty || 0) + qty;
       } else {
         prod = {
           id: "p-" + Date.now(),
           qrCode, name, category: "Kirana",
-          purchasePrice: purchaseRate, sellingPrice: sellRate,
+          purchasePrice: purchaseRate, sellingPrice: sellRate, marginPct,
           discountPct: 0, offerLabel: "", gstRate: 5, stockQty: editingId ? 0 : qty, stockUnit: unit, lowThreshold: 5
         };
         state.products.unshift(prod);
@@ -2743,12 +2768,12 @@
           oldProduct.stockQty = Math.max(0, Number(oldProduct.stockQty || 0) - Number(oldPurchase.quantity || 0));
           prod.stockQty = Number(prod.stockQty || 0) + qty;
         }
-        Object.assign(oldPurchase, { qrCode, productName:name, supplierName:supplier, quantity:qty, unit, purchasePrice:purchaseRate, sellingPrice:sellRate, totalAmount:totalAmt });
+        Object.assign(oldPurchase, { qrCode, productName:name, supplierName:supplier, quantity:qty, unit, purchasePrice:purchaseRate, sellingPrice:sellRate, marginPct, totalAmount:totalAmt });
         purNo = oldPurchase.purchaseNo;
         appendActivityLog("PURCHASE", `Updated ${purNo}: ${name} (${qty} ${unit}, ₹${totalAmt})`);
       } else {
         purNo = "PUR-" + Math.floor(1000 + Math.random() * 9000);
-        state.purchases.unshift({ id:"pur-"+Date.now(), purchaseNo:purNo, qrCode, productName:name, supplierName:supplier, quantity:qty, unit, purchasePrice:purchaseRate, sellingPrice:sellRate, totalAmount:totalAmt, createdAt:new Date().toISOString() });
+        state.purchases.unshift({ id:"pur-"+Date.now(), purchaseNo:purNo, qrCode, productName:name, supplierName:supplier, quantity:qty, unit, purchasePrice:purchaseRate, sellingPrice:sellRate, marginPct, totalAmount:totalAmt, createdAt:new Date().toISOString() });
         appendActivityLog("PURCHASE", `${purNo}: ${name} (+${qty} ${unit}, ₹${totalAmt})`);
       }
       document.getElementById("purchaseForm").reset();
