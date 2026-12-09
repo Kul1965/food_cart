@@ -2195,6 +2195,17 @@
         createdAt: new Date().toISOString()
       });
       if (state.activityLogs.length > 200) state.activityLogs.length = 200;
+      if (cloudReady && supabaseClient) {
+        supabaseClient.from("retail_activity_data_logs").insert({
+          log_category: category || "GENERAL",
+          ref_code: "",
+          actor_role: state.activeRole || "ADMIN",
+          summary: String(summary || ""),
+          payload: {}
+        }).then(({ error }) => {
+          if (error) console.warn("Retail activity log cloud insert failed", error.message);
+        });
+      }
     }
 
     function appendImageLog(entityType, entityRef, fileName, dataUrl) {
