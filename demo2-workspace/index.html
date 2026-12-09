@@ -963,25 +963,66 @@
       .receipt-items-table th,.receipt-items-table td { padding:6px 4px; }
     }
 
-    @page { size:A4 portrait; margin:10mm; }
+    @page { size:A4 portrait; margin:8mm; }
     @media print {
-      html,body { width:100% !important; min-width:0 !important; margin:0 !important; padding:0 !important; background:#fff !important; }
-      body * { visibility:hidden !important; }
-      .print-target,.print-target * { visibility:visible !important; }
-      .print-target {
-        position:absolute !important;
-        left:0 !important; top:0 !important;
-        width:100% !important; max-width:none !important;
+      html, body {
+        display:block !important;
+        width:auto !important; height:auto !important;
+        min-width:0 !important; min-height:0 !important;
         margin:0 !important; padding:0 !important;
+        overflow:visible !important;
+        background:#fff !important;
+      }
+
+      /* Remove the app layout from print flow; print only the active bill modal. */
+      body > * { display:none !important; }
+      body > #receiptModal {
+        display:block !important;
+        position:static !important;
+        inset:auto !important;
+        width:100% !important; height:auto !important;
+        min-height:0 !important; max-height:none !important;
+        margin:0 !important; padding:0 !important;
+        overflow:visible !important;
+        background:#fff !important;
+        backdrop-filter:none !important;
+      }
+      #receiptModal .modal-card {
+        display:block !important;
+        position:static !important;
+        width:100% !important; max-width:none !important;
+        height:auto !important; min-height:0 !important; max-height:none !important;
+        margin:0 !important; padding:0 !important;
+        overflow:visible !important;
         border:0 !important; border-radius:0 !important;
         box-shadow:none !important;
         background:#fff !important; color:#17251e !important;
+      }
+      #receiptModal .print-target {
+        display:block !important;
+        position:static !important;
+        width:100% !important; max-width:none !important;
+        height:auto !important; min-height:0 !important; max-height:none !important;
+        margin:0 !important; padding:0 !important;
         overflow:visible !important;
+        border:0 !important; border-radius:0 !important;
+        box-shadow:none !important;
+        background:#fff !important; color:#17251e !important;
+        visibility:visible !important;
         -webkit-print-color-adjust:exact;
         print-color-adjust:exact;
       }
-      .no-print { display:none !important; }
-      .receipt-items-table tr,.receipt-customer-box,.receipt-totals,.receipt-bottom-grid { break-inside:avoid; page-break-inside:avoid; }
+      #receiptModal .print-target * { visibility:visible !important; }
+      #receiptModal .no-print { display:none !important; }
+
+      #receiptModal .receipt-items-table { width:100% !important; }
+      #receiptModal .receipt-items-table tr,
+      #receiptModal .receipt-customer-box,
+      #receiptModal .receipt-totals,
+      #receiptModal .receipt-bottom-grid {
+        break-inside:avoid;
+        page-break-inside:avoid;
+      }
     }
 
     /* Food Cart DB-style compact header refinement */
