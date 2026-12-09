@@ -1115,6 +1115,31 @@
       .header-actions>.icon-btn.gold,.header-actions>div>.icon-btn{font-size:9px!important;padding:4px 2px!important}
     }
 
+
+    .customer-form-layout{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start}
+    .customer-photo-picker{display:flex;flex-direction:column;align-items:center;gap:7px}
+    .customer-photo-preview,.customer-record-avatar{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg-input);border:2px solid var(--gold-bright);font-size:34px;color:var(--mint-soft)}
+    .customer-photo-preview img,.customer-record-avatar img{width:100%;height:100%;object-fit:cover}
+    .customer-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .customer-fields .form-group{margin:0}
+    .customer-form-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+    .customer-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+    .customer-record-card{min-width:0;padding:12px;border-radius:15px;border:1px solid var(--border-soft);background:linear-gradient(145deg,var(--bg-card),var(--bg-input));box-shadow:0 3px 0 rgba(0,0,0,.18)}
+    .customer-record-head{display:flex;align-items:center;gap:10px;min-width:0}
+    .customer-record-avatar{width:58px;height:58px;flex:0 0 58px;font-size:24px}
+    .customer-record-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+    .customer-record-main strong{font-size:14px;color:var(--text-main);overflow-wrap:anywhere}
+    .customer-record-main span,.customer-record-main small{font-size:11px;color:var(--text-muted);overflow-wrap:anywhere}
+    .customer-record-stats{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:8px;border-radius:10px;background:rgba(16,185,129,.08);font-size:11px}
+    .customer-record-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .customer-record-actions .btn{min-width:0;padding:7px 5px;font-size:10px}
+    .customer-bill-btn{width:100%;margin-top:8px}
+    .customer-statement-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+    .customer-statement-summary span{padding:9px;border-radius:10px;background:var(--bg-input);font-size:11px}
+    .customer-statement-content .table-wrap{max-height:55vh;overflow:auto}
+    @media(max-width:520px){.customer-form-layout{grid-template-columns:1fr}.customer-photo-picker{flex-direction:row;justify-content:flex-start;flex-wrap:wrap}.customer-photo-preview{width:68px;height:68px}.customer-fields{grid-template-columns:1fr}.customer-statement-summary{grid-template-columns:1fr}}
+    @media print{#customerStatementModal{position:static;background:#fff!important}.customer-statement-content{color:#111!important}.customer-statement-content *{color:#111!important}}
+
   </style>
 </head>
 <body>
@@ -1679,25 +1704,21 @@
         </div>
       </div>
 
-      <div class="card-3d gold-border">
-        <h3 class="card-title" style="color:var(--gold-bright); margin-bottom:10px;">➕ Naya Customer Jodein</h3>
+      <div class="card-3d gold-border customer-form-card">
+        <h3 class="card-title" style="color:var(--gold-bright); margin-bottom:10px;" id="customerFormHeading">➕ Naya Customer Jodein</h3>
         <form id="adminAddCustomerForm" onsubmit="addCustomerFromAdmin(event)">
-          <div class="grid-4">
-            <div class="form-group">
-              <label class="form-label">Naam *</label>
-              <input type="text" class="input" id="newCustName" required placeholder="Customer ka naam" />
+          <div class="customer-form-layout">
+            <div class="customer-photo-picker">
+              <div class="customer-photo-preview" id="newCustPhotoPreview">👤</div>
+              <input type="file" id="newCustPhotoFile" accept="image/*" capture="environment" hidden onchange="handleCustomerPhotoPick(event)" />
+              <button type="button" class="btn btn-sm btn-mint" onclick="document.getElementById('newCustPhotoFile').click()">📷 Photo Add</button>
+              <button type="button" class="btn btn-sm" id="removeCustomerPhotoBtn" onclick="removeCustomerPhoto()" style="display:none;">Remove</button>
             </div>
-            <div class="form-group">
-              <label class="form-label">Mobile Number *</label>
-              <input type="tel" class="input" id="newCustPhone" required placeholder="10-digit mobile" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Address</label>
-              <input type="text" class="input" id="newCustAddress" placeholder="Address" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Action</label>
-              <button type="submit" class="btn btn-gold">Save Customer</button>
+            <div class="customer-fields">
+              <div class="form-group"><label class="form-label">Naam *</label><input type="text" class="input" id="newCustName" required placeholder="Customer ka naam" /></div>
+              <div class="form-group"><label class="form-label">Mobile Number *</label><input type="tel" class="input" id="newCustPhone" required placeholder="10-digit mobile" /></div>
+              <div class="form-group"><label class="form-label">Address</label><input type="text" class="input" id="newCustAddress" placeholder="Address" /></div>
+              <div class="customer-form-actions"><button type="submit" class="btn btn-gold" id="saveCustomerBtn">Save Customer</button><button type="button" class="btn" id="cancelCustomerEditBtn" onclick="cancelCustomerEdit()" style="display:none;">Cancel Edit</button></div>
             </div>
           </div>
         </form>
@@ -1709,21 +1730,8 @@
       </div>
 
       <div class="card-3d">
-        <h3 class="card-title" style="margin-bottom:10px;">📒 Registered Customers Directory</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Mobile &amp; Address</th>
-                <th>Orders &amp; Spend</th>
-                <th>Points</th>
-                <th>Quick Actions</th>
-              </tr>
-            </thead>
-            <tbody id="customersDirectoryTbody"></tbody>
-          </table>
-        </div>
+        <h3 class="card-title" style="margin-bottom:10px;">📒 Registered Customers</h3>
+        <div id="customersDirectoryCards" class="customer-directory-grid"></div>
       </div>
     </section>
 
@@ -2015,6 +2023,18 @@
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button type="button" class="btn btn-gold" style="flex:1;" onclick="saveAllSettingsFromModal()">💾 Save &amp; Sync</button>
         <button type="button" class="btn" onclick="closeModal('settingsModal'); openModal('logsViewerModal');">📜 Logs Viewer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMER STATEMENT MODAL -->
+  <div class="modal-backdrop" id="customerStatementModal">
+    <div class="modal-card" style="max-width:760px;">
+      <div class="card-title-row no-print"><h3 class="card-title" style="color:var(--gold-bright);">📄 Customer Statement</h3><button type="button" class="btn btn-sm" onclick="closeModal('customerStatementModal')">✕</button></div>
+      <div id="customerStatementContent" class="customer-statement-content"></div>
+      <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-mint btn-sm" onclick="window.print()">🖨️ Print / PDF</button>
+        <button type="button" class="btn btn-sm" onclick="closeModal('customerStatementModal')">Close</button>
       </div>
     </div>
   </div>
@@ -2936,7 +2956,7 @@
       }
     }
 
-    function upsertCustomerRecord({ name, phone, address = "", addSpend = 0, addOrders = 0, addPoints = 0 }) {
+    function upsertCustomerRecord({ name, phone, address = "", photo = undefined, addSpend = 0, addOrders = 0, addPoints = 0 }) {
       const cleanPhone = String(phone || "").replace(/\s+/g, "").trim();
       const cleanName = String(name || "").trim();
       if (!cleanPhone && !cleanName) return null;
@@ -2951,6 +2971,7 @@
           name: cleanName || "Customer",
           phone: keyPhone,
           address: address || "",
+          photo: photo || "",
           notes: "",
           loyaltyPoints: Math.max(0, addPoints),
           totalOrders: Math.max(0, addOrders),
@@ -2969,6 +2990,7 @@
         const existing = state.customers[idx];
         if (cleanName) existing.name = cleanName;
         if (address) existing.address = address;
+        if (photo !== undefined) existing.photo = photo || "";
         existing.totalOrders = Number(existing.totalOrders || 0) + Number(addOrders || 0);
         existing.totalSpend = +(Number(existing.totalSpend || 0) + Number(addSpend || 0)).toFixed(2);
         existing.loyaltyPoints = Number(existing.loyaltyPoints || 0) + Number(addPoints || 0);
@@ -2977,15 +2999,107 @@
       }
     }
 
+    let editingCustomerId = null;
+    let pendingCustomerPhoto = "";
+
+    function handleCustomerPhotoPick(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 420, 0.78).then(dataUrl => {
+        pendingCustomerPhoto = dataUrl;
+        document.getElementById("newCustPhotoPreview").innerHTML = `<img src="${dataUrl}" alt="Customer photo" />`;
+        document.getElementById("removeCustomerPhotoBtn").style.display = "inline-flex";
+        showToast("Customer photo compress hokar ready hai");
+      }).catch(() => showToast("Photo load nahi hui", true));
+    }
+
+    function removeCustomerPhoto() {
+      pendingCustomerPhoto = "";
+      document.getElementById("newCustPhotoPreview").textContent = "👤";
+      document.getElementById("newCustPhotoFile").value = "";
+      document.getElementById("removeCustomerPhotoBtn").style.display = "none";
+    }
+
+    function cancelCustomerEdit() {
+      editingCustomerId = null;
+      pendingCustomerPhoto = "";
+      document.getElementById("adminAddCustomerForm").reset();
+      document.getElementById("newCustPhotoPreview").textContent = "👤";
+      document.getElementById("newCustPhotoFile").value = "";
+      document.getElementById("customerFormHeading").textContent = "➕ Naya Customer Jodein";
+      document.getElementById("saveCustomerBtn").textContent = "Save Customer";
+      document.getElementById("cancelCustomerEditBtn").style.display = "none";
+      document.getElementById("removeCustomerPhotoBtn").style.display = "none";
+    }
+
     function addCustomerFromAdmin(e) {
       e.preventDefault();
       const name = document.getElementById("newCustName").value.trim();
       const phone = document.getElementById("newCustPhone").value.trim();
       const address = document.getElementById("newCustAddress").value.trim();
-      upsertCustomerRecord({ name, phone, address });
-      document.getElementById("adminAddCustomerForm").reset();
+      const cleanPhone = phone.replace(/\\s+/g, "");
+      const duplicate = state.customers.find(x => x.phone === cleanPhone && x.id !== editingCustomerId);
+      if (duplicate) { showToast("Ye mobile number pehle se registered hai", true); return; }
+      let saved;
+      if (editingCustomerId) {
+        const existing = state.customers.find(x => x.id === editingCustomerId);
+        if (!existing) { showToast("Customer record nahi mila", true); cancelCustomerEdit(); return; }
+        existing.name = name; existing.phone = cleanPhone; existing.address = address;
+        if (pendingCustomerPhoto) existing.photo = pendingCustomerPhoto;
+        existing.lastActive = new Date().toISOString();
+        saved = existing;
+        appendActivityLog("CUSTOMER", `Customer updated: ${name} (${cleanPhone})`);
+      } else {
+        saved = upsertCustomerRecord({ name, phone: cleanPhone, address, photo: pendingCustomerPhoto });
+        appendActivityLog("CUSTOMER", `Customer added: ${name} (${cleanPhone})`);
+      }
+      cancelCustomerEdit();
       saveState();
-      showToast(`Customer "${name}" save ho gaya`);
+      showToast(`Customer "${saved.name}" save ho gaya`);
+    }
+
+    function editCustomerRecord(customerId) {
+      const customer = state.customers.find(x => x.id === customerId);
+      if (!customer) return;
+      editingCustomerId = customerId;
+      pendingCustomerPhoto = customer.photo || "";
+      document.getElementById("newCustName").value = customer.name || "";
+      document.getElementById("newCustPhone").value = customer.phone || "";
+      document.getElementById("newCustAddress").value = customer.address || "";
+      document.getElementById("newCustPhotoPreview").innerHTML = customer.photo ? `<img src="${customer.photo}" alt="Customer photo" />` : "👤";
+      document.getElementById("removeCustomerPhotoBtn").style.display = customer.photo ? "inline-flex" : "none";
+      document.getElementById("customerFormHeading").textContent = "✏️ Customer Edit Karein";
+      document.getElementById("saveCustomerBtn").textContent = "Update Customer";
+      document.getElementById("cancelCustomerEditBtn").style.display = "inline-flex";
+      document.getElementById("adminAddCustomerForm").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+
+    function deleteCustomerRecord(customerId) {
+      const customer = state.customers.find(x => x.id === customerId);
+      if (!customer) return;
+      if (!confirm(`"${customer.name}" ko customer directory se delete karein? Purane bills aur statement surakshit rahenge.`)) return;
+      state.customers = state.customers.filter(x => x.id !== customerId);
+      appendActivityLog("CUSTOMER", `Customer deleted from directory: ${customer.name} (${customer.phone})`);
+      saveState();
+      showToast("Customer directory se delete ho gaya; purane bills surakshit hain");
+    }
+
+    function viewCustomerRecord(customerId) {
+      const customer = state.customers.find(x => x.id === customerId);
+      if (!customer) return;
+      const bills = state.salesOrders.filter(o => String(o.customerPhone || "").replace(/\\s+/g,"") === String(customer.phone || "").replace(/\\s+/g,"")).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      const total = bills.reduce((s,o)=>s+Number(o.totals?.grandTotal||0),0);
+      const paid = bills.filter(o=>o.status!=="RETURNED");
+      document.getElementById("customerStatementContent").innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          ${customer.photo ? `<img src="${customer.photo}" alt="" style="width:62px;height:62px;object-fit:cover;border-radius:50%;border:2px solid var(--gold-bright);" />` : ""}
+          <div><strong style="font-size:17px;">${escHtml(customer.name)}</strong><div>${escHtml(customer.phone)}</div><div>${escHtml(customer.address||"")}</div></div>
+        </div>
+        <div class="customer-statement-summary"><span>Total Bills: <b>${bills.length}</b></span><span>Total Spend: <b>₹${total.toFixed(2)}</b></span><span>Net Active: <b>₹${paid.reduce((s,o)=>s+Number(o.totals?.grandTotal||0),0).toFixed(2)}</b></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Bill No.</th><th>Items</th><th>Amount</th><th>Status</th><th>View</th></tr></thead><tbody>
+        ${bills.length ? bills.map(o=>`<tr><td>${new Date(o.createdAt).toLocaleDateString("en-IN")}</td><td>${escHtml(o.billNo)}</td><td>${(o.items||[]).map(i=>escHtml(i.name)+" × "+i.qty).join("<br>")}</td><td>₹${Number(o.totals?.grandTotal||0).toFixed(2)}</td><td>${escHtml(o.status||"—")}</td><td><button class="btn btn-sm" onclick='openReceiptModal(${JSON.stringify(o).replace(/'/g,"&apos;")})'>Bill</button></td></tr>`).join("") : `<tr><td colspan="6" style="text-align:center;">Abhi koi bill nahi hai.</td></tr>`}
+        </tbody></table></div>`;
+      openModal("customerStatementModal");
     }
 
     function addProductToBillingCart(productId) {
@@ -3760,21 +3874,29 @@
         }).join("");
       }
 
-      const custTbody = document.getElementById("customersDirectoryTbody");
+      const custCards = document.getElementById("customersDirectoryCards");
       if (!state.customers.length) {
-        custTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:14px;">Koi customer nahi hai.</td></tr>`;
+        custCards.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:14px;">Koi customer nahi hai.</div>`;
       } else {
-        custTbody.innerHTML = state.customers.map(c => `
-          <tr>
-            <td><strong>${escHtml(c.name)}</strong></td>
-            <td>${escHtml(c.phone)}<br><span style="font-size:11px; color:var(--text-muted);">${escHtml(c.address || "")}</span></td>
-            <td>Orders: <strong>${c.totalOrders || 0}</strong> • Spend: <strong>₹${Number(c.totalSpend || 0).toFixed(0)}</strong></td>
-            <td><span class="chip gold">${c.loyaltyPoints || 0} ★</span></td>
-            <td>
-              <button type="button" class="btn btn-sm btn-mint" onclick="fillBillingFromDirectory('${c.id}')">Bill Mein Bharo</button>
-            </td>
-          </tr>
-        `).join("");
+        custCards.innerHTML = state.customers.map(c => {
+          const photo = c.photo ? `<img src="${c.photo}" alt="${escHtml(c.name)}" />` : "👤";
+          return `
+            <article class="customer-record-card">
+              <div class="customer-record-head">
+                <div class="customer-record-avatar">${photo}</div>
+                <div class="customer-record-main"><strong>${escHtml(c.name)}</strong><span>${escHtml(c.phone)}</span><small>${escHtml(c.address || "Address nahi diya")}</small></div>
+                <span class="chip gold">${Number(c.loyaltyPoints||0)} ★</span>
+              </div>
+              <div class="customer-record-stats"><span>Orders <b>${Number(c.totalOrders||0)}</b></span><span>Spend <b>₹${Number(c.totalSpend||0).toFixed(0)}</b></span></div>
+              <div class="customer-record-actions">
+                <button type="button" class="btn btn-sm" onclick="viewCustomerRecord('${c.id}')">👁️ View</button>
+                <button type="button" class="btn btn-sm" onclick="editCustomerRecord('${c.id}')">✏️ Edit</button>
+                <button type="button" class="btn btn-sm btn-mint" onclick="viewCustomerRecord('${c.id}')">📄 Statement</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="deleteCustomerRecord('${c.id}')">🗑️ Delete</button>
+              </div>
+              <button type="button" class="btn btn-gold btn-sm customer-bill-btn" onclick="fillBillingFromDirectory('${c.id}')">🧾 Bill Mein Bharo</button>
+            </article>`;
+        }).join("");
       }
 
       document.getElementById("customerPhoneDatalist").innerHTML = state.customers.map(c => `<option value="${escHtml(c.phone)}">${escHtml(c.name)}</option>`).join("");
