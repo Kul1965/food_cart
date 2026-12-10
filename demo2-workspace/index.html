@@ -1252,6 +1252,8 @@
         <h3 class="card-title">➕ Member ko Duty Dein</h3>
         <label class="form-label" for="staffRegSearch">Customer / Member Search</label>
         <input class="input" id="staffRegSearch" placeholder="Naam, username ya mobile likhein..." oninput="demo2RenderStaffMembers(this.value)">
+        <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMember(Number(this.value))"><option value="">Customer Member list load ho rahi hai…</option></select>
+        <div id="staffRegMemberCount" class="section-sub" style="margin-top:6px"></div>
         <div id="staffRegMemberList" style="max-height:190px;overflow:auto;margin:8px 0"></div>
         <input type="hidden" id="staffRegMemberId">
         <div class="form-group"><label class="form-label">Selected Member</label><input class="input" id="staffRegMemberName" readonly placeholder="Upar se member select karein"></div>
@@ -3754,15 +3756,23 @@ async function openDemo2StaffRegister(){
   }catch(e){showToast(e.message||"Staff page nahi khula.",true);}
 }
 function demo2RenderStaffMembers(q){
-  const box=document.getElementById("staffRegMemberList"); if(!box)return;
+  const box=document.getElementById("staffRegMemberList"),dropdown=document.getElementById("staffRegMemberDropdown"),count=document.getElementById("staffRegMemberCount");
+  if(!box)return;
   const term=String(q||"").trim().toLowerCase();
-  const rows=demo2MemberCache.filter(m=>m.role==="CUSTOMER" && [m.full_name,m.username,m.phone].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,50);
+  const customers=demo2MemberCache.filter(m=>m.role==="CUSTOMER"&&m.is_active!==false&&m.id&&/^[0-9a-f-]{36}$/i.test(m.id));
+  const rows=customers.filter(m=>[m.full_name,m.username,m.phone].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
   window.demo2StaffVisibleMembers=rows;
-  box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>Koi Customer member nahi mila. Naam ya mobile check karein.</p>";
+  if(count)count.textContent=customers.length+" Customer account available · "+rows.length+" matching";
+  if(dropdown){
+    dropdown.innerHTML='<option value="">'+(customers.length?'Dropdown se member chunein':'Abhi koi Customer login account nahi hai')+'</option>'+
+      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
+  }
+  box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam ya mobile se koi member nahi mila.":"Customer account abhi nahi hai. Pehle Member Registration ya Accounts se Customer ka username/password banayein; phir yahan list mein aa jayega.")+"</p>";
 }
 function demo2ChooseStaffMember(i){
   const m=(window.demo2StaffVisibleMembers||[])[i]; if(!m)return;
   document.getElementById("staffRegMemberId").value=m.id||"";
+  const dd=document.getElementById("staffRegMemberDropdown");if(dd)dd.value=String(i);
   document.getElementById("staffRegMemberName").value=(m.full_name||m.username)+" · "+(m.username||"");
   document.getElementById("staffRegRate").value=m.hourly_rate||"";
   document.getElementById("staffRegMessage").textContent="Member select ho gaya. Ab duty aur rate set karein.";
