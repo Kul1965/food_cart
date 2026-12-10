@@ -1701,6 +1701,38 @@
 #demo2StaffRegisterPanel #staffRegManageList>div[style*="background:#fff"] button{background:#d5ad48!important;color:#17271f!important;border:1px solid #f0d27d!important}
 @media(max-width:520px){#demo2StaffRegisterPanel{padding:12px 10px 100px!important}#demo2StaffRegisterPanel #staffRegManageList article{padding:12px!important}#demo2StaffRegisterPanel #staffRegManageList article [style*="grid-template-columns:1.3fr 1fr 1fr"]{grid-template-columns:1fr 1fr!important}}
 
+
+/* Product QR form: make field values and hints clearly readable on dark inputs */
+#productQrForm .input,
+#productQrForm .select,
+#productQrForm .textarea,
+#productQrForm input,
+#productQrForm select,
+#productQrForm textarea{
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  caret-color:#ffffff!important;
+  opacity:1!important;
+}
+#productQrForm .input::placeholder,
+#productQrForm .textarea::placeholder,
+#productQrForm input::placeholder,
+#productQrForm textarea::placeholder{
+  color:rgba(255,255,255,.76)!important;
+  -webkit-text-fill-color:rgba(255,255,255,.76)!important;
+  opacity:1!important;
+}
+#productQrForm select option{
+  color:#ffffff!important;
+  background:#08291e!important;
+}
+#productQrForm .input:disabled,
+#productQrForm .select:disabled{
+  color:#e7f0eb!important;
+  -webkit-text-fill-color:#e7f0eb!important;
+  opacity:1!important;
+}
+
 </style>
 </head>
 <body>
