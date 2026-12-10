@@ -1,4 +1,4 @@
-const CACHE_NAME = "food-cart-demo2-offline-v18";
+const CACHE_NAME = "food-cart-demo2-offline-v19";
 const APP_SHELL = ["./", "./index.html"];
 
 self.addEventListener("install", event => {
