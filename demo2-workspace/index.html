@@ -5029,18 +5029,25 @@ async function demo2AdminMemberAction(i,action){
     function updateConnectionStatus() {
       const line = document.getElementById("headerAdminLine");
       if (!line) return;
-      const pending = localStorage.getItem(OFFLINE_PENDING_KEY) === "1";
-      line.textContent = `ADMIN: ${state.settings.adminName || "ADMIN"} • ${!navigator.onLine ? "Offline • Device Backup Safe" : pending ? "Online • Sync Pending" : cloudReady ? "Online • Synced" : "Connecting Cloud"}`;
+      // Hide the permanent pending banner, but preserve the real queue and retries.
+      // "Cloud Connected" reports connectivity only, never claims all data is synced.
+      line.textContent = `ADMIN: ${state.settings.adminName || "ADMIN"} • ${!navigator.onLine ? "Offline • Device Backup Safe" : cloudReady ? "Online • Cloud Connected" : "Connecting Cloud"}`;
     }
 
     async function syncNow(showMsg = false) {
       try {
-        await flushOfflineSync(showMsg);
+        const fullySynced = await flushOfflineSync(showMsg);
+        if (!fullySynced) {
+          if (showMsg) showToast("Cloud connected; naye changes background sync mein hain.", true);
+          return false;
+        }
         appendActivityLog("SYNC", "Offline queue synced with demo2-workspace");
         if (showMsg) showToast("Demo2 Workspace cloud sync complete!");
+        return true;
       } catch (e) {
-        if (showMsg) showToast("Sync pending: " + (e.message || "internet / permission check karein"), true);
+        if (showMsg) showToast("Cloud sync abhi complete nahi hua: " + (e.message || "internet / permission check karein"), true);
         updateConnectionStatus();
+        return false;
       }
     }
 
