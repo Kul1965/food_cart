@@ -7,6 +7,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-void: #03110c;
@@ -582,6 +583,25 @@
 
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--gold-primary);
+    }
+
+    /* High-contrast form text and placeholders across every workspace page. */
+    .input, .select, .textarea, input, select, textarea {
+      color: #f0fdf4;
+      caret-color: #fcd34d;
+    }
+    .input::placeholder, .select::placeholder, .textarea::placeholder,
+    input::placeholder, textarea::placeholder {
+      color: #c5ded3 !important;
+      opacity: 1 !important;
+    }
+    select option {
+      color: #f0fdf4;
+      background: #08291e;
+    }
+    input:disabled, select:disabled, textarea:disabled {
+      color: #c5ded3;
+      opacity: 1;
     }
 
     .textarea {
