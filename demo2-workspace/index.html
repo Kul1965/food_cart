@@ -2485,7 +2485,7 @@
       const s = state.settings;
       document.getElementById("headerShopName").textContent = s.shopName || "SMARTRETAIL PRO";
       document.getElementById("headerTagline").textContent = s.tagline || "";
-      document.getElementById("headerAdminLine").textContent = `ADMIN: ${s.adminName || "ADMIN"} • Online`;
+      updateConnectionStatus();
       document.getElementById("headerRoomId").textContent = s.scannerRoomId || "EMPOS-818206";
       document.getElementById("headerImageLogsCount").textContent = String((state.imageLogs || []).length);
 
