@@ -3177,11 +3177,12 @@
 
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient)throw new Error("Supabase client unavailable");
-      // Reuse list_members: this exact endpoint is already confirmed working
-      // on the user's device. It now returns the full retail_customers rows too.
-      const result = await demo2InvokeAccounts({ body: { action: "list_members" } });
-      const rows = result.data?.retail_customers;
-      if (!Array.isArray(rows)) throw new Error("Member API se Customer Table nahi mili.");
+      // Keep the retail customer directory independent from login/staff profiles.
+      // Both endpoints use the same secured service-role Edge Function, but have
+      // distinct response contracts so a profile-list change cannot blank customers.
+      const result = await demo2InvokeAccounts({ body: { action: "list_retail_customers" } });
+      const rows = result.data?.customers;
+      if (!Array.isArray(rows)) throw new Error("Retail Customer API se valid list nahi mili.");
       state.customers=rows.map(c=>({
         id:c.id,name:c.name,phone:c.phone||"",address:c.address||"",photo:c.photo||"",notes:c.notes||"",
         loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
