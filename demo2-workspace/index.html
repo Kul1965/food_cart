@@ -3231,17 +3231,24 @@
       // endpoint must never prevent the retail customer master from rendering.
       const [memberFetch, retailFetch] = await Promise.allSettled([
         demo2InvokeAccounts({ body: { action: "list_members" } }),
-        demo2InvokeAccounts({ body: { action: "list_retail_customers" } })
+        // Retail customer master is a normal Supabase table. Read it directly
+        // so a missing/old Edge Function action cannot silently show 0 customers.
+        supabaseClient.from("retail_customers")
+          .select("id,customer_key,name,phone,address,photo,notes,loyalty_points,total_orders,total_spend,last_active,is_walkin,source,login_user_id,created_at,updated_at,chat_id")
+          .order("created_at", { ascending: false })
       ]);
       const memberData = memberFetch.status === "fulfilled" ? (memberFetch.value.data || {}) : {};
       const memberRetailRows = Array.isArray(memberData.retail_customers) ? memberData.retail_customers : [];
       const memberProfiles = Array.isArray(memberData.members) ? memberData.members : [];
-      const retailData = retailFetch.status === "fulfilled" ? (retailFetch.value.data || {}) : {};
-      const retailRows = Array.isArray(retailData.customers) ? retailData.customers : [];
+      const retailRows = retailFetch.status === "fulfilled" && !retailFetch.value.error
+        ? (Array.isArray(retailFetch.value.data) ? retailFetch.value.data : []) : [];
       if (memberFetch.status === "rejected" && retailFetch.status === "rejected") {
         throw new Error("Dono customer sources fetch nahi hue. Members: " +
           (memberFetch.reason?.message || memberFetch.reason) + " | Retail: " +
           (retailFetch.reason?.message || retailFetch.reason));
+      }
+      if (retailFetch.status === "fulfilled" && retailFetch.value.error) {
+        console.warn("Retail customer table fetch failed:", retailFetch.value.error.message || retailFetch.value.error);
       }
 
       // Merge by normalized phone, otherwise stable ID. Retail master rows
