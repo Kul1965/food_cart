@@ -957,6 +957,34 @@
     .receipt-qr { display:inline-flex; max-width:100%; padding:5px; background:#fff; border:1px solid #d8e1dc; border-radius:6px; overflow:hidden; }
     .receipt-qr img,.receipt-qr canvas { display:block; max-width:100%; height:auto; }
 
+    /* Invoice contrast guard: keep receipt text readable even when app themes change. */
+    #receiptModal .receipt-box,
+    #receiptModal .receipt-box * {
+      opacity: 1 !important;
+      filter: none !important;
+      text-shadow: none !important;
+      color: #17251e !important;
+    }
+    #receiptModal .receipt-box .receipt-report-title,
+    #receiptModal .receipt-box .receipt-grand-total { color: #075b43 !important; }
+    #receiptModal .receipt-box .receipt-items-table th { color: #244b39 !important; }
+    #receiptModal .receipt-box .receipt-report-subtitle,
+    #receiptModal .receipt-box .receipt-report-meta,
+    #receiptModal .receipt-box footer { color: #334b40 !important; }
+    #receiptModal .receipt-box .receipt-qr { background: #ffffff !important; }
+    @media print {
+      #receiptModal .receipt-box,
+      #receiptModal .receipt-box * {
+        opacity: 1 !important;
+        filter: none !important;
+        text-shadow: none !important;
+        color: #17251e !important;
+      }
+      #receiptModal .receipt-box .receipt-report-title,
+      #receiptModal .receipt-box .receipt-grand-total { color: #075b43 !important; }
+      #receiptModal .receipt-box .receipt-items-table th { color: #244b39 !important; }
+    }
+
     @media(max-width:420px) {
       .receipt-box { padding:11px; font-size:12px; border-radius:8px; }
       .receipt-items-table { font-size:11px; }
