@@ -4045,7 +4045,7 @@ function demo2RenderStaffCreateCustomers(q){
   const term=String(q||"").trim().toLowerCase();
   const rows=demo2CustomerAccountRows().filter(m=>[m.full_name,m.username,m.phone].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
   window.demo2StaffCreateCustomerRows=rows;
-  dd.innerHTML='<option value="">'+(rows.length?'Customer record chunein ('+rows.length+')':'Customer record nahi mila — pehle Customers mein save karein')+'</option>'+
+  dd.innerHTML='<option value="">Skip karein — naya Staff banayein'+(rows.length?' · '+rows.length+' existing customers':'')+'</option>'+
     rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username)+' · '+escHtml(m.phone||'')+(m.username?' · '+escHtml(m.username):'')+'</option>').join("");
 }
 function demo2SelectStaffCreateCustomer(v){
