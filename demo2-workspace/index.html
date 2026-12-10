@@ -1251,21 +1251,22 @@
       <div id="staffRegManageList" style="margin-top:8px"></div>
     </div>
   </div>
-  <div id="demo2AddStaffOverlay" style="display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,8,5,.82);backdrop-filter:blur(7px);padding:16px;overflow:auto;align-items:center;justify-content:center">
-    <div class="card-3d" style="width:min(620px,100%);margin:auto;padding:18px;border:1px solid var(--mint-primary);box-shadow:0 18px 60px rgba(0,0,0,.55)">
-      <div class="card-title-row"><h2 class="card-title">➕ Add Staff / Duty Assign</h2><button type="button" class="btn btn-sm" onclick="closeDemo2AddStaffOverlay()">✕ Close</button></div>
-      <p class="section-sub">Customer / Member account select karke duty aur hourly rate set karein.</p>
-      <label class="form-label" for="staffRegSearch">Customer / Member Search</label>
-      <input class="input" id="staffRegSearch" placeholder="Naam, username, mobile ya role (Porter/Cook) likhein..." oninput="demo2RenderStaffMembers(this.value)">
-      <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMemberById(this.value)"><option value="">Member list load ho rahi hai…</option></select>
-      <div id="staffRegMemberCount" class="section-sub" style="margin-top:6px"></div>
-      <div id="staffRegMemberList" style="max-height:150px;overflow:auto;margin:8px 0"></div>
-      <input type="hidden" id="staffRegMemberId">
-      <div class="form-group"><label class="form-label">Selected Member</label><input class="input" id="staffRegMemberName" readonly placeholder="Upar se member select karein"></div>
-      <div class="form-group"><label class="form-label">Duty / Kaam</label><select class="input" id="staffRegRole"><option value="PORTER">Porter / Delivery</option><option value="SHOPKEEPER">Shopkeeper / Sales</option><option value="COOK">Cook</option><option value="STOREKEEPER">Storekeeper / Stock</option></select></div>
-      <div class="form-group"><label class="form-label">Hourly Rate (₹)</label><input class="input" id="staffRegRate" type="number" min="0" step="0.01" placeholder="Jaise 25"></div>
-      <button type="button" class="btn btn-mint" style="width:100%" onclick="demo2AssignStaffRole()">✅ Duty Assign Karein</button>
-      <p class="section-sub" id="staffRegMessage" aria-live="polite"></p>
+  <div id="demo2AddStaffOverlay" style="display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,8,5,.86);backdrop-filter:blur(8px);padding:14px;overflow:auto;align-items:center;justify-content:center">
+    <div class="card-3d" style="width:min(620px,100%);max-height:92vh;overflow:auto;margin:auto;padding:18px;border:1px solid var(--mint-primary);box-shadow:0 18px 60px rgba(0,0,0,.55)">
+      <div class="card-title-row"><h2 class="card-title">➕ Add Staff Account</h2><button type="button" class="btn btn-sm" onclick="closeDemo2AddStaffOverlay()">✕ Close</button></div>
+      <p class="section-sub">Customer record chunein, phir yahin username/password banakar Staff ko Supabase mein save karein.</p>
+      <label class="form-label" for="staffCreateSearch">Customer Search</label>
+      <input class="input" id="staffCreateSearch" placeholder="Naam ya mobile se customer khojein..." oninput="demo2RenderStaffCreateCustomers(this.value)">
+      <select class="input" id="staffCreateCustomer" style="margin-top:8px" onchange="demo2SelectStaffCreateCustomer(this.value)"><option value="">Customer list load ho rahi hai…</option></select>
+      <div class="form-group"><label class="form-label">Full Name</label><input class="input" id="staffCreateName" placeholder="Staff ka poora naam"></div>
+      <div class="form-group"><label class="form-label">Username</label><input class="input" id="staffCreateUsername" autocomplete="off" placeholder="Login username"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="input" id="staffCreatePassword" type="password" autocomplete="new-password" placeholder="Minimum 8 characters"></div>
+      <div class="form-group"><label class="form-label">Role / Duty</label><select class="input" id="staffCreateRole"><option value="PORTER">Porter / Delivery</option><option value="COOK">Cook</option><option value="SHOPKEEPER">Shopkeeper</option><option value="STOREKEEPER">Storekeeper</option></select></div>
+      <div class="form-group"><label class="form-label">Mobile Number</label><input class="input" id="staffCreatePhone" placeholder="Mobile number"></div>
+      <div class="form-group"><label class="form-label">Hourly Rate (₹)</label><input class="input" id="staffCreateRate" type="number" min="0" step="0.01" placeholder="Jaise 25"></div>
+      <input type="hidden" id="staffCreateCustomerId">
+      <button type="button" class="btn btn-mint" style="width:100%" onclick="demo2CreateStaffAccount()">✅ Create Staff Account</button>
+      <p class="section-sub" id="staffCreateMessage" aria-live="polite"></p>
     </div>
   </div>
   <div id="memberAuthPanel" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);padding:18px;overflow:auto;align-items:center;justify-content:center;">
@@ -4033,13 +4034,51 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
 function openDemo2AddStaffOverlay(){
   const panel=document.getElementById("demo2AddStaffOverlay");if(!panel)return;
   panel.style.display="flex";
-  const search=document.getElementById("staffRegSearch");if(search)search.value="";
-  const id=document.getElementById("staffRegMemberId");if(id)id.value="";
-  const name=document.getElementById("staffRegMemberName");if(name)name.value="";
-  const msg=document.getElementById("staffRegMessage");if(msg)msg.textContent="";
-  demo2RenderStaffMembers("");
+  ["staffCreateSearch","staffCreateName","staffCreateUsername","staffCreatePassword","staffCreatePhone","staffCreateRate","staffCreateCustomerId"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  const role=document.getElementById("staffCreateRole");if(role)role.value="PORTER";
+  const msg=document.getElementById("staffCreateMessage");if(msg)msg.textContent="";
+  demo2RenderStaffCreateCustomers("");
 }
 function closeDemo2AddStaffOverlay(){const p=document.getElementById("demo2AddStaffOverlay");if(p)p.style.display="none";}
+function demo2RenderStaffCreateCustomers(q){
+  const dd=document.getElementById("staffCreateCustomer");if(!dd)return;
+  const term=String(q||"").trim().toLowerCase();
+  const rows=demo2CustomerAccountRows().filter(m=>[m.full_name,m.username,m.phone].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
+  window.demo2StaffCreateCustomerRows=rows;
+  dd.innerHTML='<option value="">'+(rows.length?'Customer record chunein ('+rows.length+')':'Customer record nahi mila — pehle Customers mein save karein')+'</option>'+
+    rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username)+' · '+escHtml(m.phone||'')+(m.username?' · '+escHtml(m.username):'')+'</option>').join("");
+}
+function demo2SelectStaffCreateCustomer(v){
+  const m=(window.demo2StaffCreateCustomerRows||[])[Number(v)];if(!m)return;
+  document.getElementById("staffCreateCustomerId").value=m.id||"";
+  document.getElementById("staffCreateName").value=m.full_name||"";
+  document.getElementById("staffCreateUsername").value=m.username||"";
+  document.getElementById("staffCreatePhone").value=m.phone||"";
+}
+async function demo2CreateStaffAccount(){
+  const id=document.getElementById("staffCreateCustomerId").value;
+  const m=demo2CustomerAccountRows().find(x=>String(x.id)===String(id));
+  const full_name=document.getElementById("staffCreateName").value.trim();
+  const username=document.getElementById("staffCreateUsername").value.trim().toLowerCase();
+  const password=document.getElementById("staffCreatePassword").value;
+  const role=document.getElementById("staffCreateRole").value;
+  const phone=document.getElementById("staffCreatePhone").value.trim();
+  const rate=Number(document.getElementById("staffCreateRate").value||0);
+  const msg=document.getElementById("staffCreateMessage");
+  if(!id||!m){msg.textContent="Pehle saved Customer record select karein.";return;}
+  if(!full_name||username.length<3||password.length<8){msg.textContent="Naam, kam se kam 3 character username aur 8 character password zaroori hai.";return;}
+  if(!Number.isFinite(rate)||rate<0){msg.textContent="Sahi hourly rate dalein.";return;}
+  msg.textContent="Staff account Supabase mein save ho raha hai…";
+  try{
+    const r=await demo2InvokeAccounts({body:{action:"promote_member",customer_id:id,username,full_name,phone,role,hourly_rate:rate,password}});
+    if(r.error)throw r.error;
+    if(r.data?.error)throw Error(r.data.error);
+    msg.textContent="Staff account ban gaya. Ab Duty card se ON/OFF karein.";
+    document.getElementById("staffCreatePassword").value="";
+    await demo2LoadMembers(true);
+    await demo2RenderStaffManageList();
+  }catch(e){msg.textContent=e.message||"Staff account create nahi hua.";}
+}
 let demo2StaffPreviousPage="admin-home";
 function closeDemo2StaffRegister(){closeDemo2AddStaffOverlay();const p=document.getElementById("demo2StaffRegisterPanel");if(p)p.style.display="none";state.currentPage=demo2StaffPreviousPage||"admin-home";renderNavAndPages();}
 async function openDemo2StaffRegister(){
@@ -4114,14 +4153,13 @@ async function demo2RenderStaffManageList(){
  const box=document.getElementById('staffRegManageList');if(!box)return;
  const staff=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&['PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.duty_role));
  window.demo2StaffManageMembers=staff;
- if(!staff.length){box.innerHTML='<div class="card-3d" style="padding:22px;text-align:center;background:#083326;border:1px solid #155a45"><p class="section-sub">Abhi staff add nahi hua.</p><button class="btn btn-mint" onclick="openDemo2AddStaffOverlay()">➕ Add Staff</button></div>';return;}
+ if(!staff.length){box.innerHTML='<div class="card-3d" style="padding:22px;text-align:center;background:#083326;border:1px solid #155a45"><p class="section-sub">Abhi staff add nahi hua.</p></div>';return;}
  box.innerHTML='<p class="section-sub">Staff duty records load ho rahe hain…</p>';
  const q=await supabaseClient.from('demo2_duty_sessions').select('id,user_id,started_at,ended_at,worked_minutes,pay_amount,hourly_rate,role').in('user_id',staff.map(m=>m.id)).order('started_at',{ascending:false});
  if(q.error){box.innerHTML='<p class="section-sub">Staff duty record load nahi hua: '+escHtml(q.error.message)+'</p>';return;}
  const sessions=q.data||[];window.demo2StaffSessions=sessions;
  const active=staff.filter(m=>sessions.some(x=>x.user_id===m.id&&!x.ended_at)).length;
- let html='<div style="margin:8px 0 22px"><h2 style="color:#ffdc62;font-size:26px;margin:0 0 4px">Duty Summary</h2><div class="section-sub">'+staff.length+' staff members</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px"><div class="card-3d" style="padding:14px;background:#083326;border:1px solid #20b66f"><b>🟢 ON DUTY</b><div style="font-size:30px;font-weight:900;color:#25d98a;margin:8px 0">'+active+'</div><span class="section-sub">Abhi duty par</span></div><div class="card-3d" style="padding:14px;background:#15170f;border:1px solid #9b8540"><b>⚪ OFF DUTY</b><div style="font-size:30px;font-weight:900;color:#fff;margin:8px 0">'+(staff.length-active)+'</div><span class="section-sub">Abhi duty par nahi</span></div></div></div>';
- html+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 10px"><div><h2 style="color:#ffdc62;font-size:26px;margin:0">Staff Members</h2><div class="section-sub">Duty status yahin se badlein</div></div><button type="button" class="btn btn-mint" onclick="openDemo2AddStaffOverlay()">➕ Add Staff</button></div>';
+ let html='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px"><div><h2 style="color:#ffdc62;font-size:26px;margin:0">Staff Members</h2><div class="section-sub">'+staff.length+' staff accounts</div></div><button type="button" class="btn btn-mint" onclick="openDemo2AddStaffOverlay()">➕ Add Staff</button></div>';
  staff.forEach(function(m,i){
   const rows=sessions.filter(x=>x.user_id===m.id),open=rows.find(x=>!x.ended_at);
   const mins=rows.reduce((n,x)=>n+(x.ended_at?Number(x.worked_minutes||0):Math.max(0,Math.round((Date.now()-new Date(x.started_at).getTime())/60000))),0);
