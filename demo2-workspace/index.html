@@ -2282,6 +2282,9 @@
 
   <script>
     const STORAGE_KEY = "SMARTRETAIL_PRO_V2_DATA";
+    const OFFLINE_CUSTOMERS_KEY = "SMARTRETAIL_OFFLINE_CUSTOMERS_V1";
+    const OFFLINE_DELETES_KEY = "SMARTRETAIL_OFFLINE_CUSTOMER_DELETES_V1";
+    const OFFLINE_PENDING_KEY = "SMARTRETAIL_OFFLINE_SYNC_PENDING_V1";
     const RETAIL_SUPABASE_URL = "https://ndkroajgxvbvnmhldbuz.supabase.co";
     const RETAIL_SUPABASE_KEY = "sb_publishable_fwtkWpGa1TeYJTMR-VhTJw_pGVnIV6y";
     const ORDER_STAGES = ["PENDING", "CONFIRMED", "PACKED", "OUT_FOR_DELIVERY", "DELIVERED"];
@@ -2336,7 +2339,11 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_DATA);
+        if (!raw) {
+          const fresh = structuredClone(DEFAULT_DATA);
+          try { fresh.customers = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]"); } catch (_) {}
+          return fresh;
+        }
         const parsed = JSON.parse(raw);
         const loaded = {
           ...structuredClone(DEFAULT_DATA),
@@ -2358,9 +2365,15 @@
           localStorage.setItem(cleanupKey, "done");
           localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
         }
+        try {
+          const cachedCustomers = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]");
+          if (Array.isArray(cachedCustomers)) loaded.customers = cachedCustomers;
+        } catch (_) {}
         return loaded;
       } catch (e) {
-        return structuredClone(DEFAULT_DATA);
+        const fallback = structuredClone(DEFAULT_DATA);
+        try { fallback.customers = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]"); } catch (_) {}
+        return fallback;
       }
     }
 
@@ -2405,13 +2418,19 @@
     }
 
     function saveState(skipCloudPush = false) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
+        localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || []));
+        localStorage.setItem(OFFLINE_PENDING_KEY, "1");
+      } catch (storageError) {
+        showToast("Device storage full: backup/export karein", true);
+      }
       renderAll();
-      if (!skipCloudPush && cloudReady) {
+      if (!skipCloudPush && cloudReady && navigator.onLine) {
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(() => {
-          pushStateToSupabase().catch(err => showToast("Cloud save failed: " + (err.message || "connection error"), true));
-        }, 500);
+          flushOfflineSync(false).catch(err => console.warn("Offline sync pending:", err.message || err));
+        }, 650);
       }
     }
 
@@ -3126,7 +3145,9 @@
       return "walkin:"+slug;
     }
     async function persistRetailCustomerRecord(customer) {
-      if(!customer||!supabaseClient||!cloudReady)return;
+      if(!customer)return;
+      try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || [])); } catch (_) {}
+      if(!supabaseClient||!cloudReady||!navigator.onLine)return;
       const row={
         id:String(customer.id||("c-"+Date.now())), customer_key:retailCustomerKey(customer),
         name:String(customer.name||"Customer"), phone:String(customer.phone||""), address:String(customer.address||""),
@@ -3182,7 +3203,7 @@
           lastActive: new Date().toISOString()
         };
         state.customers.unshift(newCust);
-        if(cloudReady)persistRetailCustomerRecord(newCust).catch(err=>showToast("Customer Cloud save failed: "+(err.message||err),true));
+        persistRetailCustomerRecord(newCust).catch(err=>console.warn("Customer queued for sync:",err.message||err));
         appendActivityLog("CUSTOMER", `Auto-registered customer: ${newCust.name} (${newCust.phone})`);
         triggerAlertBanner(
           `Naya customer "${newCust.name}" (${newCust.phone}) automatic Admin list mein jud gaya!`,
@@ -3199,7 +3220,7 @@
         existing.totalSpend = +(Number(existing.totalSpend || 0) + Number(addSpend || 0)).toFixed(2);
         existing.loyaltyPoints = Number(existing.loyaltyPoints || 0) + Number(addPoints || 0);
         existing.lastActive = new Date().toISOString();
-        if(cloudReady)persistRetailCustomerRecord(existing).catch(err=>showToast("Customer Cloud update failed: "+(err.message||err),true));
+        persistRetailCustomerRecord(existing).catch(err=>console.warn("Customer update queued for sync:",err.message||err));
         return existing;
       }
     }
@@ -3255,7 +3276,7 @@
         if (pendingCustomerPhoto !== "") existing.photo = pendingCustomerPhoto || "";
         existing.lastActive = new Date().toISOString();
         saved = existing;
-        if(cloudReady)persistRetailCustomerRecord(saved).catch(err=>showToast("Customer Cloud update failed: "+(err.message||err),true));
+        persistRetailCustomerRecord(saved).catch(err=>console.warn("Customer edit queued for sync:",err.message||err));
         appendActivityLog("CUSTOMER", `Customer updated: ${name} (${cleanPhone})`);
       } else {
         saved = upsertCustomerRecord({ name, phone: cleanPhone, address, photo: pendingCustomerPhoto });
@@ -3287,7 +3308,12 @@
       if (!customer) return;
       if (!confirm(`"${customer.name}" ko customer directory se delete karein? Purane bills aur statement surakshit rahenge.`)) return;
       state.customers = state.customers.filter(x => x.id !== customerId);
-      if(supabaseClient&&cloudReady)supabaseClient.from("retail_customers").delete().eq("id",customerId).then(({error})=>{if(error)showToast("Cloud customer delete failed: "+error.message,true);});
+      try {
+        localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers));
+        const pendingDeletes = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
+        if (!pendingDeletes.includes(customerId)) pendingDeletes.push(customerId);
+        localStorage.setItem(OFFLINE_DELETES_KEY, JSON.stringify(pendingDeletes));
+      } catch (_) {}
       appendActivityLog("CUSTOMER", `Customer deleted from directory: ${customer.name} (${customer.phone})`);
       saveState();
       showToast("Customer directory se delete ho gaya; purane bills surakshit hain");
@@ -4805,10 +4831,11 @@ async function demo2AdminMemberAction(i,action){
     async function connectCloudAndHydrate() {
       initSupabaseClient();
       if (!supabaseClient) throw new Error("Supabase JS library unavailable");
+      const hasOfflineChanges = localStorage.getItem(OFFLINE_PENDING_KEY) === "1";
       const { data, error } = await supabaseClient.from("retail_app_state")
         .select("state, updated_at").eq("id", "default_shop").maybeSingle();
       if (error) throw error;
-      if (data && data.state && typeof data.state === "object") {
+      if (!hasOfflineChanges && data && data.state && typeof data.state === "object") {
         const remote = data.state;
         state = {
           ...structuredClone(DEFAULT_DATA),
@@ -4818,13 +4845,16 @@ async function demo2AdminMemberAction(i,action){
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
         renderAll();
-      } else {
-        // First connection: preserve this browser's existing real records as the initial cloud state.
+      } else if (!data || !data.state) {
         await pushStateToSupabase();
       }
-      await loadRetailCustomersFromSupabase(false);
+      if (!hasOfflineChanges) await loadRetailCustomersFromSupabase(false);
+      else {
+        try { state.customers = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]"); } catch (_) { state.customers = []; }
+      }
       renderAll();
       cloudReady = true;
+      if (hasOfflineChanges) await flushOfflineSync(false);
       if (cloudChannel) supabaseClient.removeChannel(cloudChannel);
       if (customerCloudChannel) supabaseClient.removeChannel(customerCloudChannel);
       customerCloudChannel = supabaseClient.channel("retail-customers-cloud")
@@ -4853,15 +4883,41 @@ async function demo2AdminMemberAction(i,action){
       return true;
     }
 
+    async function flushOfflineSync(showMsg = true) {
+      if (!navigator.onLine) throw new Error("Internet abhi band hai");
+      initSupabaseClient();
+      if (!supabaseClient) throw new Error("Supabase client unavailable");
+      await pushStateToSupabase();
+      const customers = state.customers || [];
+      for (const customer of customers) await persistRetailCustomerRecord(customer);
+      const deletes = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
+      if (deletes.length) {
+        const { error } = await supabaseClient.from("retail_customers").delete().in("id", deletes);
+        if (error) throw error;
+        localStorage.removeItem(OFFLINE_DELETES_KEY);
+      }
+      localStorage.removeItem(OFFLINE_PENDING_KEY);
+      localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(customers));
+      if (showMsg) showToast("☁️ Offline backup ka data Supabase mein sync ho gaya");
+      updateConnectionStatus();
+      return true;
+    }
+
+    function updateConnectionStatus() {
+      const line = document.getElementById("headerAdminLine");
+      if (!line) return;
+      const pending = localStorage.getItem(OFFLINE_PENDING_KEY) === "1";
+      line.textContent = `ADMIN: ${state.settings.adminName || "ADMIN"} • ${!navigator.onLine ? "Offline • Device Backup Safe" : pending ? "Online • Sync Pending" : cloudReady ? "Online • Synced" : "Connecting Cloud"}`;
+    }
+
     async function syncNow(showMsg = false) {
       try {
-        initSupabaseClient();
-        await pushStateToSupabase();
-        appendActivityLog("SYNC", "Manual sync with demo2-workspace completed");
-        saveState(true);
+        await flushOfflineSync(showMsg);
+        appendActivityLog("SYNC", "Offline queue synced with demo2-workspace");
         if (showMsg) showToast("Demo2 Workspace cloud sync complete!");
       } catch (e) {
-        if (showMsg) showToast("Cloud sync error: " + (e.message || "tables/permissions check karein"), true);
+        if (showMsg) showToast("Sync pending: " + (e.message || "internet / permission check karein"), true);
+        updateConnectionStatus();
       }
     }
 
@@ -4939,13 +4995,24 @@ async function demo2AdminMemberAction(i,action){
       startClock();
       initSupabaseClient();
       renderAll();
+      updateConnectionStatus();
       renderLiveQrPreview();
       processPendingBridgeEvents();
+      window.addEventListener("online", async () => {
+        updateConnectionStatus();
+        try { await connectCloudAndHydrate(); } catch (err) { console.warn("Reconnect sync will retry:", err.message || err); }
+      });
+      window.addEventListener("offline", updateConnectionStatus);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Offline app shell cache unavailable:", err));
+      }
       connectCloudAndHydrate().then(() => {
+        updateConnectionStatus();
         showToast("☁️ Demo2 Workspace connected");
         demo2CheckSetup();
       }).catch(err => {
-        showToast("Cloud connection failed: " + (err.message || "check network / RLS"), true);
+        updateConnectionStatus();
+        showToast("Offline mode: device backup active • " + (err.message || "cloud reconnect par sync hoga"), true);
         demo2CheckSetup();
       });
     })();
