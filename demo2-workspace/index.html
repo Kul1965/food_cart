@@ -1246,19 +1246,12 @@
 <div id="demo2AccountList"></div></div></div>
   <div id="demo2StaffRegisterPanel" style="display:none;position:fixed;inset:0;z-index:850;background:rgba(2,12,8,.97);padding:14px 14px 100px;overflow:auto">
     <div class="card-3d" style="max-width:760px;margin:14px auto;padding:16px">
-      <div class="card-title-row"><h2 class="card-title">🧑‍🍳 Staff / Duty Register</h2><button class="btn btn-sm" onclick="closeDemo2StaffRegister()">Close</button></div>
-      <p class="section-sub">Yahan sirf wahi Member dikhenge jinka Username / Password Login Account bana hua hai. Sirf unhi ko Duty assign hogi. Duty hatane par wahi account Customer rahega; purana duty aur salary record safe rahega.</p>
-      <div class="card" style="padding:14px;margin:12px 0">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><h3 class="card-title" style="margin:0">👥 Duty Staff</h3><p class="section-sub" style="margin:5px 0 0">Abhi duty par maujood staff aur unka kaam yahan dikhega.</p></div>
-          <button type="button" class="btn btn-mint" onclick="openDemo2AddStaffOverlay()">➕ Add Staff</button>
-        </div>
-        <div id="staffRegManageList" style="margin-top:12px"></div>
-        <h3 class="card-title" style="margin-top:22px">🗂️ Member Duty History</h3><p class="section-sub">Purani duty aur salary history yahan dekhein. History delete karne se account delete nahi hoga.</p><div id="staffRegHistoryList"></div>
-      </div>
+      <div class="card-title-row"><h2 class="card-title">👥 Staff</h2><button class="btn btn-sm" onclick="closeDemo2StaffRegister()">✕</button></div>
+      <div style="display:flex;justify-content:flex-end;margin:12px 0"><button type="button" class="btn btn-mint" onclick="openDemo2AddStaffOverlay()">➕ Add Staff</button></div>
+      <div id="staffRegManageList" style="margin-top:8px"></div>
     </div>
   </div>
-  <div id="demo2AddStaffOverlay" style="display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,8,5,.82);backdrop-filter:blur(7px);padding:16px;overflow:auto;align-items:center;justify-content:center">
+  id="demo2AddStaffOverlay" style="display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,8,5,.82);backdrop-filter:blur(7px);padding:16px;overflow:auto;align-items:center;justify-content:center">
     <div class="card-3d" style="width:min(620px,100%);margin:auto;padding:18px;border:1px solid var(--mint-primary);box-shadow:0 18px 60px rgba(0,0,0,.55)">
       <div class="card-title-row"><h2 class="card-title">➕ Add Staff / Duty Assign</h2><button type="button" class="btn btn-sm" onclick="closeDemo2AddStaffOverlay()">✕ Close</button></div>
       <p class="section-sub">Customer / Member account select karke duty aur hourly rate set karein.</p>
@@ -4115,26 +4108,40 @@ async function demo2AssignStaffRole(){
   }catch(e){msg.textContent=e.message||"Duty assign nahi hui.";}
 }
 async function demo2RenderStaffManageList(){
- const box=document.getElementById("staffRegManageList"),historyBox=document.getElementById("staffRegHistoryList");if(!box)return;
- const staff=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(m.duty_role));window.demo2StaffManageMembers=staff;
- let sessions=[];
- if(staff.length){box.innerHTML="<p class='section-sub'>Duty aur salary hisab load ho raha hai…</p>";const q=await supabaseClient.from("demo2_duty_sessions").select("id,user_id,started_at,ended_at,worked_minutes,pay_amount,hourly_rate,role").in("user_id",staff.map(m=>m.id)).order("started_at",{ascending:false});if(q.error){box.innerHTML="<p class='section-sub'>Duty hisab load nahi hua: "+escHtml(q.error.message)+"</p>";}else sessions=q.data||[];}
- if(!staff.length)box.innerHTML="<p class='section-sub'>Abhi koi member duty par nahi hai.</p>";
- else if(sessions.length||box.textContent.includes("hisab load ho raha")){
-  box.innerHTML=staff.map(function(m,i){
-   const rows=sessions.filter(x=>x.user_id===m.id),open=rows.find(x=>!x.ended_at),now=Date.now();
-   const worked=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.worked_minutes||0):Math.max(0,Math.round((now-new Date(x.started_at).getTime())/60000))),0);
-   const wages=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(Math.max(0,(now-new Date(x.started_at).getTime())/3600000)*Number(x.hourly_rate||m.hourly_rate||0))),0);
-   const hrs=Math.floor(worked/60),mins=worked%60,roleLabel={PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"}[m.duty_role]||m.duty_role;
-   let h='<div class="card-3d" style="padding:14px;margin:10px 0;border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:18px">'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">Member · '+escHtml(roleLabel)+' · '+escHtml(m.phone||m.username||"")+'</div><span style="display:inline-block;margin-top:7px;padding:5px 11px;border-radius:20px;background:'+(open?'rgba(15,185,110,.18)':'rgba(190,50,80,.18)')+';color:'+(open?'#69e6b0':'#ff9aad')+';font-weight:800">'+(open?'● काम चालू':'● काम बंद')+'</span></div><b style="font-size:20px;color:var(--gold-bright);white-space:nowrap">₹'+Number(m.hourly_rate||0).toFixed(0)+' / hour</b></div>';
-   h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);padding:10px 0"><div><div class="section-sub">कुल समय</div><b>'+hrs+'h '+mins+'m</b></div><div><div class="section-sub">कुल मजदूरी</div><b>₹'+wages.toFixed(2)+'</b></div><div><div class="section-sub">काम स्थिति</div><b>'+(open?'ON':'OFF')+'</b></div></div>';
-   h+=open?'<button class="btn btn-gold" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',&#39;stop&#39;)">■ काम बंद करें (Duty OFF)</button>':'<button class="btn btn-mint" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',&#39;start&#39;)">▶ काम शुरू करें (Duty ON)</button>';
-   h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn btn-sm" onclick="demo2AdminMemberAction('+i+',&#39;remove_from_duty&#39;)">Remove कर्मचारी</button><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',&#39;delete_history&#39;)">वेतन / Duty History हटाएँ</button></div></div>';
-   return h;
-  }).join("");
- }
- const all=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&m.role!=="ADMIN");window.demo2StaffHistoryMembers=all;
- if(historyBox)historyBox.innerHTML=all.length?all.map(function(m,i){return '<div class="card" style="padding:10px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(m.username||"")+' · '+escHtml(m.duty_role||"Member")+'</div></div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',&#39;delete_history&#39;)">🗑 Delete History</button></div>';}).join(""):"<p class='section-sub'>Koi member account nahi mila.</p>";
+ const box=document.getElementById("staffRegManageList");if(!box)return;
+ const staff=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(m.duty_role));
+ window.demo2StaffManageMembers=staff;
+ if(!staff.length){box.innerHTML="<div class='card' style='padding:22px;text-align:center'><p class='section-sub'>Abhi staff add nahi hua.</p></div>";return;}
+ box.innerHTML="<p class='section-sub'>Staff cards load ho rahe hain…</p>";
+ const q=await supabaseClient.from("demo2_duty_sessions").select("id,user_id,started_at,ended_at,worked_minutes,pay_amount,hourly_rate,role").in("user_id",staff.map(m=>m.id)).order("started_at",{ascending:false});
+ if(q.error){box.innerHTML="<p class='section-sub'>Staff duty record load nahi hua: "+escHtml(q.error.message)+"</p>";return;}
+ const sessions=q.data||[];window.demo2StaffSessions=sessions;
+ box.innerHTML=staff.map(function(m,i){
+   const rows=sessions.filter(x=>x.user_id===m.id),open=rows.find(x=>!x.ended_at);
+   const worked=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.worked_minutes||0):Math.max(0,Math.round((Date.now()-new Date(x.started_at).getTime())/60000))),0);
+   const wages=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(Math.max(0,(Date.now()-new Date(x.started_at).getTime())/3600000)*Number(x.hourly_rate||m.hourly_rate||0))),0);
+   const roleLabel={PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"}[m.duty_role]||m.duty_role;
+   const statement=rows.length?rows.map(x=>'<div style="padding:8px 0;border-bottom:1px solid var(--border-soft)"><b>'+new Date(x.started_at).toLocaleString()+'</b><div class="section-sub">'+(x.ended_at?'OFF: '+new Date(x.ended_at).toLocaleString():'Duty abhi ON')+' · '+Number(x.worked_minutes||0)+' min · ₹'+Number(x.pay_amount||0).toFixed(2)+'</div></div>').join(""):"<p class='section-sub'>Abhi koi duty statement nahi.</p>";
+   let h='<div class="card-3d" style="padding:14px;margin:12px 0;border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b style="font-size:18px">'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(roleLabel)+' · '+escHtml(m.phone||m.username||"")+'</div><span style="display:inline-block;margin-top:7px;padding:5px 11px;border-radius:20px;background:'+(open?'rgba(15,185,110,.18)':'rgba(190,50,80,.18)')+';color:'+(open?'#69e6b0':'#ff9aad')+';font-weight:800">'+(open?'● Duty ON':'● Duty OFF')+'</span></div><b style="color:var(--gold-bright);white-space:nowrap">₹'+Number(m.hourly_rate||0).toFixed(2)+'/hr</b></div>';
+   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0"><div class="card" style="padding:9px"><div class="section-sub">Total time</div><b>'+Math.floor(worked/60)+'h '+(worked%60)+'m</b></div><div class="card" style="padding:9px"><div class="section-sub">Statement total</div><b>₹'+wages.toFixed(2)+'</b></div></div>';
+   h+=open?'<button class="btn btn-gold" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',\'stop\')">■ Duty OFF</button>':'<button class="btn btn-mint" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',\'start\')">▶ Duty ON</button>';
+   h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn btn-sm" onclick="demo2StaffView('+i+')">👁 View Statement</button><button class="btn btn-sm" onclick="demo2StaffEdit('+i+')">✏️ Edit</button><button class="btn btn-sm btn-gold" onclick="demo2StaffDelete('+i+')">🗑 Delete Staff</button></div>';
+   h+='<div id="demo2StaffStatement'+i+'" style="display:none;margin-top:12px;padding:10px;border-radius:12px;background:rgba(0,0,0,.18)">'+statement+'</div></div>';return h;
+ }).join("");
+}
+function demo2StaffView(i){const p=document.getElementById("demo2StaffStatement"+i);if(p)p.style.display=p.style.display==="none"?"block":"none";}
+async function demo2StaffEdit(i){
+ const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
+ const rate=prompt("Hourly rate (₹)",String(m.hourly_rate||0));if(rate===null)return;
+ if(!Number.isFinite(Number(rate))||Number(rate)<0){showToast("Sahi hourly rate dalein.",true);return;}
+ const role=prompt("Duty role: PORTER, SHOPKEEPER, COOK, STOREKEEPER",m.duty_role||"PORTER");if(!role)return;
+ const normalized=role.trim().toUpperCase();if(!["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(normalized)){showToast("Role sahi nahi hai.",true);return;}
+ try{const r=await demo2InvokeAccounts({body:{action:"promote_member",customer_id:m.id,username:m.username,full_name:m.full_name||m.username,phone:m.phone||"",role:normalized,hourly_rate:Number(rate)}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);showToast("Staff details update ho gaye.");await demo2LoadMembers(true);await demo2RenderStaffManageList();}catch(e){showToast(e.message||"Edit save nahi hua.",true);}
+}
+async function demo2StaffDelete(i){
+ const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
+ if(!confirm((m.full_name||m.username)+" ko Staff list se hatayein? Login account aur duty statement delete nahi honge."))return;
+ try{const r=await demo2InvokeAccounts({body:{action:"remove_from_duty",member_id:m.id}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);showToast("Staff list se hata diya.");await demo2LoadMembers(true);await demo2RenderStaffManageList();}catch(e){showToast(e.message||"Staff delete nahi hua.",true);}
 }
 async function demo2AdminToggleDuty(i,mode){
  const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
