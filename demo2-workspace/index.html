@@ -2294,6 +2294,7 @@
 
   <script>
     const STORAGE_KEY = "SMARTRETAIL_PRO_V2_DATA";
+    const NAV_STATE_KEY = "SMARTRETAIL_PRO_V2_NAV";
     const OFFLINE_CUSTOMERS_KEY = "SMARTRETAIL_OFFLINE_CUSTOMERS_V1";
     const OFFLINE_DELETES_KEY = "SMARTRETAIL_OFFLINE_CUSTOMER_DELETES_V1";
     const OFFLINE_PENDING_KEY = "SMARTRETAIL_OFFLINE_SYNC_PENDING_V1";
@@ -2381,6 +2382,12 @@
         try {
           const cachedCustomers = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]");
           if (Array.isArray(cachedCustomers)) loaded.customers = cachedCustomers;
+        } catch (_) {}
+        // Keep the selected screen as device-local navigation state.
+        try {
+          const nav = JSON.parse(localStorage.getItem(NAV_STATE_KEY) || "null");
+          if (nav && typeof nav.page === "string") loaded.currentPage = nav.page;
+          if (nav && ["ADMIN","CUSTOMER"].includes(nav.role)) loaded.activeRole = nav.role;
         } catch (_) {}
         return loaded;
       } catch (e) {
@@ -2754,6 +2761,7 @@
       state.currentPage = pageId;
       if (pageId.startsWith("customer-")) state.activeRole = "CUSTOMER";
       else if (pageId.startsWith("admin-")) state.activeRole = "ADMIN";
+      try { localStorage.setItem(NAV_STATE_KEY, JSON.stringify({page:state.currentPage,role:state.activeRole})); } catch (_) {}
       saveState(true, false);
       renderNavAndPages();
       if(pageId==="admin-customers" && supabaseClient){
@@ -3952,7 +3960,9 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
           if(!profile.is_active)throw new Error("Yeh account inactive hai. Admin se account enable karwayein.");
           if(profile.role==="ADMIN"){
             demo2AdminUser=profile;document.getElementById("demo2AdminAuth").style.display="none";
-            state.activeRole="ADMIN";demo2PorterOptionsLoaded=false;await loadDemo2PorterOptions();return;
+            state.activeRole="ADMIN";demo2PorterOptionsLoaded=false;await loadDemo2PorterOptions();
+            if(state.currentPage==="admin-staff"){await openDemo2StaffRegister();} else {renderAll();}
+            return;
           }
           document.getElementById("demo2AdminAuth").style.display="none";
           if(!profile.duty_role){
@@ -5203,9 +5213,13 @@ async function deletePrivateMessage(id){if(!confirm("Ye message delete karein?")
       if (error) throw error;
       if (!hasOfflineChanges && data && data.state && typeof data.state === "object") {
         const remote = data.state;
+        const localPage = state.currentPage || "admin-home";
+        const localRole = state.activeRole || "ADMIN";
         state = {
           ...structuredClone(DEFAULT_DATA),
           ...remote,
+          currentPage: localPage,
+          activeRole: localRole,
           settings: { ...DEFAULT_DATA.settings, ...(remote.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
           customerSession: { ...DEFAULT_DATA.customerSession, ...(remote.customerSession || {}) }
         };
@@ -5250,9 +5264,13 @@ async function deletePrivateMessage(id){if(!confirm("Ye message delete karein?")
       cloudChannel = supabaseClient.channel("retail-pos-cloud-state")
         .on("postgres_changes", { event: "*", schema: "public", table: "retail_app_state", filter: "id=eq.default_shop" }, payload => {
           if (!payload.new || !payload.new.state) return;
+          const localPage = state.currentPage || "admin-home";
+          const localRole = state.activeRole || "ADMIN";
           state = {
             ...structuredClone(DEFAULT_DATA),
             ...payload.new.state,
+            currentPage: localPage,
+            activeRole: localRole,
             customers: state.customers || [],
             settings: { ...DEFAULT_DATA.settings, ...(payload.new.state.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
             customerSession: { ...DEFAULT_DATA.customerSession, ...(payload.new.state.customerSession || {}) }
