@@ -2720,11 +2720,14 @@
     }
 
     function navigateTo(pageId) {
-      // The Staff/Duty form is a full-screen panel. Always dismiss it before
-      // switching to another page so it cannot sit above and block navigation.
+      // Close BOTH staff layers before leaving Staff. The Add Staff overlay
+      // is independent of the Staff page panel, so hiding only the page panel
+      // leaves the form floating over Home and other tabs.
       if(pageId!=="admin-staff"){
         const staffPanel=document.getElementById("demo2StaffRegisterPanel");
+        const addStaffOverlay=document.getElementById("demo2AddStaffOverlay");
         if(staffPanel)staffPanel.style.display="none";
+        if(addStaffOverlay) addStaffOverlay.style.display="none";
       }
       if(pageId.startsWith("admin-") && !demo2AdminUser?.id) {
         openAdminLoginPrompt();
