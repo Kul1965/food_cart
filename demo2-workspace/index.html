@@ -4045,7 +4045,7 @@ function openDemo2AddStaffOverlay(){
 }
 function closeDemo2AddStaffOverlay(){const p=document.getElementById("demo2AddStaffOverlay");if(p)p.style.display="none";}
 let demo2StaffPreviousPage="admin-home";
-function closeDemo2StaffRegister(){const p=document.getElementById("demo2StaffRegisterPanel");if(p)p.style.display="none";state.currentPage=demo2StaffPreviousPage||"admin-home";renderNavAndPages();}
+function closeDemo2StaffRegister(){closeDemo2AddStaffOverlay();const p=document.getElementById("demo2StaffRegisterPanel");if(p)p.style.display="none";state.currentPage=demo2StaffPreviousPage||"admin-home";renderNavAndPages();}
 async function openDemo2StaffRegister(){
   try{
     if(!demo2AdminUser){
