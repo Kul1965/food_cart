@@ -2426,6 +2426,7 @@
         showToast("Device storage full: backup/export karein", true);
       }
       renderAll();
+      updateConnectionStatus();
       if (!skipCloudPush && cloudReady && navigator.onLine) {
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(() => {
@@ -3176,6 +3177,7 @@
         loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
         lastActive:c.last_active||c.updated_at||c.created_at
       }));
+      try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
       if(shouldRender){localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,customers:[]}));renderAll();}
       return state.customers;
     }
@@ -5003,6 +5005,11 @@ async function demo2AdminMemberAction(i,action){
         try { await connectCloudAndHydrate(); } catch (err) { console.warn("Reconnect sync will retry:", err.message || err); }
       });
       window.addEventListener("offline", updateConnectionStatus);
+      setInterval(() => {
+        if (navigator.onLine && cloudReady && localStorage.getItem(OFFLINE_PENDING_KEY) === "1") {
+          flushOfflineSync(false).catch(err => console.warn("Automatic retry pending:", err.message || err));
+        }
+      }, 15000);
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Offline app shell cache unavailable:", err));
       }
