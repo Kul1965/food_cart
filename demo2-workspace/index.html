@@ -2632,13 +2632,13 @@
     }
 
     function navigateTo(pageId) {
+      if(pageId==="admin-staff"){openDemo2StaffRegister();return;}
       state.currentPage = pageId;
       if (pageId.startsWith("customer-")) state.activeRole = "CUSTOMER";
       else if (pageId.startsWith("admin-")) state.activeRole = "ADMIN";
       saveState(true);
       renderNavAndPages();
     }
-
     function renderNavAndPages() {
       const adminPills = [
         { id: "admin-home", label: "🏠 Home" },
@@ -2682,6 +2682,7 @@
             { id: "admin-purchase", icon: "📥", label: "Purchase", badge: 0 },
             { id: "admin-hisab", icon: "📊", label: "Hisab", badge: 0 },
             { id: "admin-customers", icon: "👥", label: "Customers", badge: 0 },
+            { id: "admin-staff", icon: "🧑‍🍳", label: "कर्मचारी", badge: 0 },
             { id: "customer-store", icon: "🛍️", label: "Storefront", badge: 0 },
             { id: "chat-hub", icon: "💬", label: "Chat", badge: unreadChat },
             { id: "ratings-hub", icon: "⭐", label: "Ratings", badge: 0 }
