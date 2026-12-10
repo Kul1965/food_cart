@@ -2902,7 +2902,7 @@
       <div class="card-3d gold-border">
         <div class="card-title-row">
           <h3 class="card-title" style="color:var(--gold-bright);">👤 Customer Login / Profile (Auto Admin List Mein Judega)</h3>
-          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm btn-mint" onclick="openMemberAuth()">🔐 Member Login</button><span class="chip" id="custSessionStatusChip">Guest Mode</span></span>
+          <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn-sm btn-mint" id="custMemberLoginBtn" onclick="openMemberAuth()">🔐 Login</button><button type="button" class="btn btn-sm" id="custMemberLogoutBtn" style="display:none" onclick="memberCustomerLogout()">↪ Logout</button><span class="chip" id="custSessionStatusChip">Guest Mode</span></span>
         </div>
         <form id="customerLoginForm" onsubmit="saveCustomerSession(event)">
           <div class="grid-3">
@@ -5482,6 +5482,15 @@ async function demo2AdminMemberAction(i,action){
       try { await supabaseClient.auth.signOut(); } catch (e) {}
       memberStaffSession = null; memberStaffOpenDuty = null; document.getElementById("memberStaffPanel").style.display = "none"; showToast("Staff logout ho gaya.");
     }
+    async function memberCustomerLogout() {
+      try { if(supabaseClient) { const {error}=await supabaseClient.auth.signOut(); if(error) throw error; } }
+      catch(e) { showToast("Logout nahi ho saka: "+(e.message||e),true); return; }
+      state.customerSession=null; state.activeRole="CUSTOMER"; saveState();
+      const pass=document.getElementById("memberAuthPassword");if(pass)pass.value="";
+      const msg=document.getElementById("memberAuthMessage");if(msg)msg.textContent="Aap logout ho gaye. Dobara login karne ke liye username aur password dalein.";
+      renderAll(); document.getElementById("memberAuthRole").value="CUSTOMER"; updateMemberAuthMode(); openMemberAuth();
+      showToast("Customer logout ho gaya.");
+    }
     async function memberCustomerRegister() {
       if (!supabaseClient) initSupabaseClient();
       const username = document.getElementById("memberAuthUsername").value.trim().toLowerCase();
@@ -6020,6 +6029,7 @@ async function deletePrivateMessage(id){if(!confirm("Ye message delete karein?")
 
       const matchedCust = state.customers.find(c => c.phone && c.phone === sess.phone);
       document.getElementById("custSessionStatusChip").textContent = sess.name ? `Logged in: ${sess.name}` : "Guest Mode";
+      const custLoginBtn=document.getElementById("custMemberLoginBtn");const custLogoutBtn=document.getElementById("custMemberLogoutBtn");if(custLoginBtn)custLoginBtn.style.display=sess.userId?"none":"inline-flex";if(custLogoutBtn)custLogoutBtn.style.display=sess.userId?"inline-flex":"none";
       document.getElementById("custLoyaltyInfo").textContent = `Loyalty Points: ${matchedCust ? matchedCust.loyaltyPoints : 0} ★`;
 
       const q = (document.getElementById("storeSearchInput").value || "").toLowerCase().trim();
