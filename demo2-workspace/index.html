@@ -2242,7 +2242,7 @@
         <button type="button" class="btn btn-sm" onclick="closeModal('logsViewerModal')">✕</button>
       </div>
       <p class="section-sub" style="margin-bottom:10px;">
-        Uploaded photos (<code>image_media_logs</code>) aur system activities (<code>activity_data_logs</code>) ka record — zaroorat padne par photo restore bhi kar sakte hain.
+        Uploaded photos (<code>retail_image_media_logs</code>) aur system activities (<code>retail_activity_data_logs</code>) ka cloud record — zaroorat padne par photo restore bhi kar sakte hain.
       </p>
 
       <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
@@ -2417,6 +2417,9 @@
       };
       state.imageLogs.unshift(logEntry);
       if (state.imageLogs.length > 80) state.imageLogs.length = 80;
+      if (cloudReady && supabaseClient) {
+        pushImageLogToSupabase(logEntry).catch(err => console.warn("Image log cloud save failed:", err.message || err));
+      }
       appendActivityLog("IMAGE", `${entityType} logged (${entityRef}, ${Math.round(sizeBytes / 1024)} KB)`);
       return logEntry;
     }
@@ -2453,7 +2456,10 @@
       document.getElementById(id).classList.add("open");
       if (id === "settingsModal") populateSettingsModal();
       if (id === "mobileConnectModal") renderMobilePairModal();
-      if (id === "logsViewerModal") renderLogsViewer();
+      if (id === "logsViewerModal") {
+        renderLogsViewer();
+        loadCloudLogsViewer().catch(err => console.warn("Cloud logs refresh failed:", err.message || err));
+      }
     }
 
     function closeModal(id) {
@@ -2590,6 +2596,49 @@
       document.getElementById("logsTab-activity").style.display = tab === "activity" ? "block" : "none";
       document.getElementById("logTabBtn-images").classList.toggle("btn-gold", tab === "images");
       document.getElementById("logTabBtn-activity").classList.toggle("btn-gold", tab === "activity");
+    }
+
+    async function loadCloudLogsViewer() {
+      if (!navigator.onLine) { renderLogsViewer(); return; }
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) { renderLogsViewer(); return; }
+      const [activityResult, imageResult] = await Promise.all([
+        supabaseClient.from("retail_activity_data_logs")
+          .select("id,log_category,summary,created_at")
+          .order("created_at", { ascending: false }).limit(200),
+        supabaseClient.from("retail_image_media_logs")
+          .select("id,entity_type,entity_ref,file_name,compressed_data_url,size_bytes,created_at")
+          .order("created_at", { ascending: false }).limit(80)
+      ]);
+      if (activityResult.error) console.warn("Cloud activity logs read failed:", activityResult.error.message);
+      else {
+        const combined = new Map();
+        for (const item of (state.activityLogs || [])) {
+          const key = [item.category, item.summary, new Date(item.createdAt).getTime()].join("|");
+          combined.set(key, item);
+        }
+        for (const item of (activityResult.data || [])) {
+          const mapped = { id:item.id, category:item.log_category || "GENERAL", summary:item.summary || "", createdAt:item.created_at };
+          const key = [mapped.category, mapped.summary, new Date(mapped.createdAt).getTime()].join("|");
+          combined.set(key, mapped);
+        }
+        state.activityLogs = Array.from(combined.values())
+          .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0,200);
+      }
+      if (imageResult.error) console.warn("Cloud image logs read failed:", imageResult.error.message);
+      else {
+        const combined = new Map((state.imageLogs || []).map(item => [String(item.id), item]));
+        for (const item of (imageResult.data || [])) {
+          combined.set(String(item.id), {
+            id:item.id, entityType:item.entity_type, entityRef:item.entity_ref,
+            fileName:item.file_name, dataUrl:item.compressed_data_url || "",
+            sizeBytes:Number(item.size_bytes || 0), createdAt:item.created_at
+          });
+        }
+        state.imageLogs = Array.from(combined.values())
+          .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0,80);
+      }
+      renderLogsViewer();
     }
 
     function renderLogsViewer() {
@@ -4934,7 +4983,7 @@ async function demo2AdminMemberAction(i,action){
       if (!logEntry) return;
       if (!supabaseClient) initSupabaseClient();
       if (!supabaseClient) return;
-      await supabaseClient.from("retail_image_media_logs").insert({
+      const { error } = await supabaseClient.from("retail_image_media_logs").insert({
         entity_type: logEntry.entityType,
         entity_ref: logEntry.entityRef,
         file_name: logEntry.fileName,
@@ -4943,6 +4992,7 @@ async function demo2AdminMemberAction(i,action){
         size_bytes: logEntry.sizeBytes,
         uploaded_by: state.settings.adminName || "ADMIN"
       });
+      if (error) throw error;
     }
 
     async function pushStateToSupabase(sourceState = state) {
@@ -5084,6 +5134,8 @@ async function demo2AdminMemberAction(i,action){
 
     async function syncNow(showMsg = false) {
       try {
+        // Manual Cloud Sync must also recover a disconnected startup session.
+        if (!cloudReady) await connectCloudAndHydrate();
         const fullySynced = await flushOfflineSync(showMsg);
         if (!fullySynced) {
           if (showMsg) showToast("Cloud connected; naye changes background sync mein hain.", true);
