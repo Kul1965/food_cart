@@ -1279,6 +1279,33 @@
 :root[data-app-theme="sky"] .input,:root[data-app-theme="sky"] .textarea,:root[data-app-theme="sky"] select{background:#faf8f3;color:#383a35;border-color:#e1dbcf}
 .theme-cycle-btn{border:1px solid var(--gold-bright)!important;border-radius:10px!important;background:linear-gradient(145deg,var(--bg-card-elevated),var(--bg-input))!important;color:var(--text-main)!important;font-weight:800!important;box-shadow:0 3px 10px rgba(0,0,0,.16)!important;white-space:nowrap!important}
 .header-actions>div>.theme-cycle-btn{flex:0 0 88px!important;width:88px!important;min-width:88px!important;max-width:88px!important}
+
+/* Final coordinated, low-glare palettes: backgrounds and panels stay in the same family */
+:root[data-app-theme="mint"]{--bg-void:#263b34;--bg-base:#304840;--bg-surface:#dfe8e1;--bg-card:#e9f0ea;--bg-card-elevated:#dce7df;--bg-input:#f0f4f0;--text-main:#293d34;--text-muted:#63756b;--text-dim:#849188;--mint-primary:#477763;--mint-bright:#668b78;--mint-soft:#d3e1d6;--gold-primary:#9a875f;--gold-bright:#b6a276;--border-soft:rgba(58,91,72,.18);--border-gold:rgba(154,135,95,.28)}
+:root[data-app-theme="mint"] body{background:linear-gradient(180deg,#304840,#263b34)!important;color:#edf2ed!important}
+:root[data-app-theme="mint"] .top-header,:root[data-app-theme="mint"] .bottom-nav{background:linear-gradient(145deg,#354f45,#293e36)!important;color:#edf2ed!important;border-color:#52685d!important}
+:root[data-app-theme="mint"] .card-3d,:root[data-app-theme="mint"] .modal-card,:root[data-app-theme="mint"] .product-card,:root[data-app-theme="mint"] .kpi-card{background:#e5ede6!important;color:#293d34!important;border:1px solid #cbd9ce!important;box-shadow:0 5px 14px rgba(10,25,17,.13)!important}
+:root[data-app-theme="mint"] .input,:root[data-app-theme="mint"] .textarea,:root[data-app-theme="mint"] select{background:#f0f4f0!important;color:#293d34!important;border-color:#cbd8ce!important}
+:root[data-app-theme="ocean"]{--bg-void:#263746;--bg-base:#30485a;--bg-surface:#dce6ec;--bg-card:#e7eef2;--bg-card-elevated:#d9e4eb;--bg-input:#f0f4f6;--text-main:#293d4c;--text-muted:#647785;--text-dim:#8796a0;--mint-primary:#4e7189;--mint-bright:#6c8ca2;--mint-soft:#d1e0e9;--gold-primary:#998765;--gold-bright:#b6a27c;--border-soft:rgba(65,100,125,.18);--border-gold:rgba(153,135,101,.28)}
+:root[data-app-theme="ocean"] body{background:linear-gradient(180deg,#30485a,#263746)!important;color:#edf2f5!important}
+:root[data-app-theme="ocean"] .top-header,:root[data-app-theme="ocean"] .bottom-nav{background:linear-gradient(145deg,#354e60,#293d4c)!important;color:#edf2f5!important;border-color:#526b7b!important}
+:root[data-app-theme="ocean"] .card-3d,:root[data-app-theme="ocean"] .modal-card,:root[data-app-theme="ocean"] .product-card,:root[data-app-theme="ocean"] .kpi-card{background:#e4edf1!important;color:#293d4c!important;border:1px solid #c9d8e0!important;box-shadow:0 5px 14px rgba(10,22,32,.14)!important}
+:root[data-app-theme="ocean"] .input,:root[data-app-theme="ocean"] .textarea,:root[data-app-theme="ocean"] select{background:#f0f4f6!important;color:#293d4c!important;border-color:#c9d8e0!important}
+:root[data-app-theme="berry"]{--bg-void:#252a30;--bg-base:#30373e;--bg-surface:#3b444c;--bg-card:#414b54;--bg-card-elevated:#4a555e;--bg-input:#343d45;--text-main:#edf0f1;--text-muted:#c0c8cd;--text-dim:#9ba7ae;--mint-primary:#9eabb2;--mint-bright:#b7c1c7;--mint-soft:#dce2e5;--gold-primary:#a58c6c;--gold-bright:#bda584;--border-soft:rgba(203,213,219,.16);--border-gold:rgba(165,140,108,.28)}
+:root[data-app-theme="berry"] body{background:linear-gradient(180deg,#30373e,#252a30)!important;color:#edf0f1!important}
+:root[data-app-theme="berry"] .top-header,:root[data-app-theme="berry"] .bottom-nav{background:linear-gradient(145deg,#3b454d,#2a3036)!important;color:#edf0f1!important;border-color:#59636b!important}
+:root[data-app-theme="berry"] .card-3d,:root[data-app-theme="berry"] .modal-card,:root[data-app-theme="berry"] .product-card,:root[data-app-theme="berry"] .kpi-card{background:#414b54!important;color:#edf0f1!important;border:1px solid #59656e!important;box-shadow:0 5px 14px rgba(0,0,0,.2)!important}
+:root[data-app-theme="berry"] .input,:root[data-app-theme="berry"] .textarea,:root[data-app-theme="berry"] select{background:#343d45!important;color:#edf0f1!important;border-color:#59656e!important}
+:root[data-app-theme="sky"]{color-scheme:light;--bg-void:#4a5660;--bg-base:#5b6872;--bg-surface:#e2e8eb;--bg-card:#e9eef0;--bg-card-elevated:#dce5e9;--bg-input:#f0f4f5;--text-main:#34434d;--text-muted:#687780;--text-dim:#89959c;--mint-primary:#607d8a;--mint-bright:#7896a2;--mint-soft:#d5e1e5;--gold-primary:#9b896a;--gold-bright:#b5a17e;--border-soft:rgba(78,111,126,.18);--border-gold:rgba(155,137,106,.28)}
+:root[data-app-theme="sky"] body{background:linear-gradient(180deg,#5b6872,#4a5660)!important;color:#f0f3f4!important}
+:root[data-app-theme="sky"] .top-header,:root[data-app-theme="sky"] .bottom-nav{background:linear-gradient(145deg,#64727c,#4c5962)!important;color:#f0f3f4!important;border-color:#7b8991!important}
+:root[data-app-theme="sky"] .card-3d,:root[data-app-theme="sky"] .modal-card,:root[data-app-theme="sky"] .product-card,:root[data-app-theme="sky"] .kpi-card{background:#e7edef!important;color:#34434d!important;border:1px solid #d0dce0!important;box-shadow:0 5px 14px rgba(20,32,40,.13)!important}
+:root[data-app-theme="sky"] .card-title,:root[data-app-theme="sky"] .section-title,:root[data-app-theme="sky"] .kpi-value,:root[data-app-theme="sky"] .form-label{color:#344b58!important}
+:root[data-app-theme="sky"] .section-sub,:root[data-app-theme="sky"] .kpi-label{color:#687780!important}
+:root[data-app-theme="sky"] .input,:root[data-app-theme="sky"] .textarea,:root[data-app-theme="sky"] select{background:#f0f4f5!important;color:#34434d!important;border-color:#ccd9de!important}
+:root[data-app-theme="sky"] .btn,:root[data-app-theme="sky"] .nav-pill,:root[data-app-theme="sky"] .icon-btn{background:linear-gradient(145deg,#dce6e9,#cbd9de)!important;color:#344b58!important;border-color:#b8c9d0!important}
+:root[data-app-theme="sky"] .btn-gold,:root[data-app-theme="sky"] .nav-pill.active{background:linear-gradient(145deg,#829aa4,#6e8792)!important;color:#fff!important;border-color:#9aafb7!important}
+.theme-cycle-btn{background:linear-gradient(145deg,var(--bg-card-elevated),var(--bg-card))!important;border:1px solid var(--border-gold)!important;box-shadow:0 2px 6px rgba(0,0,0,.14)!important;color:var(--text-main)!important}
 </style>
 </head>
 <body>
