@@ -4063,7 +4063,7 @@ function demo2SelectStaffCreateCustomer(v){
 }
 async function demo2CreateStaffAccount(){
   const id=document.getElementById("staffCreateCustomerId").value;
-  const m=demo2CustomerAccountRows().find(x=>String(x.id)===String(id));
+  const m=id?(window.demo2StaffCreateCustomerRows||[]).find(x=>String(x.id)===String(id)):null;
   const full_name=document.getElementById("staffCreateName").value.trim();
   const username=document.getElementById("staffCreateUsername").value.trim().toLowerCase();
   const password=document.getElementById("staffCreatePassword").value;
@@ -4071,7 +4071,7 @@ async function demo2CreateStaffAccount(){
   const phone=document.getElementById("staffCreatePhone").value.trim();
   const rate=Number(document.getElementById("staffCreateRate").value||0);
   const msg=document.getElementById("staffCreateMessage");
-  if(id&&!m){msg.textContent="Customer selection refresh karein, phir dobara chunein.";return;}
+  if(id&&!m){msg.textContent="Selected customer record list mein nahi mil raha. Customer dropdown se ek baar dobara select karein.";return;}
   if(!full_name||username.length<3){msg.textContent="Naam aur kam se kam 3 character username zaroori hai.";return;}
   if(password&&password.length<8){msg.textContent="Password kam se kam 8 characters ka hona chahiye.";return;}
   if(!password&&(!m||(m.role==="RETAIL_CUSTOMER"&&!m.has_login))){msg.textContent="Naye login account ke liye 8+ character password zaroori hai.";return;}
