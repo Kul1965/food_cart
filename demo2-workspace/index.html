@@ -1244,9 +1244,9 @@
   <button type="button" class="btn btn-mint" onclick="demo2CreateAccount()">🔐 Create Staff Username &amp; Password</button>
 </div>
 <div id="demo2AccountList"></div></div></div>
-  <div id="demo2StaffRegisterPanel" style="display:none;position:fixed;inset:0;z-index:12020;background:rgba(2,12,8,.97);padding:14px;overflow:auto">
+  <div id="demo2StaffRegisterPanel" style="display:none;position:fixed;inset:0;z-index:850;background:rgba(2,12,8,.97);padding:14px 14px 100px;overflow:auto">
     <div class="card-3d" style="max-width:760px;margin:14px auto;padding:16px">
-      <div class="card-title-row"><h2 class="card-title">🧑‍🍳 Staff / Duty Register</h2><button class="btn btn-sm" onclick="document.getElementById('demo2StaffRegisterPanel').style.display='none'">Close</button></div>
+      <div class="card-title-row"><h2 class="card-title">🧑‍🍳 Staff / Duty Register</h2><button class="btn btn-sm" onclick="closeDemo2StaffRegister()">Close</button></div>
       <p class="section-sub">Customer / Member ko yahan se duty dein. Duty hatane par wahi account phir Customer rahega; purana duty aur salary record safe rahega.</p>
       <div class="card" style="padding:12px;margin:12px 0">
         <h3 class="card-title">➕ Member ko Duty Dein</h3>
@@ -3727,6 +3727,8 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
     async function openDemo2Accounts(){try{if(!demo2AdminUser){const s=await supabaseClient.auth.getSession();if(s.error)throw s.error;const user=s.data?.session?.user;if(user){const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",user.id).maybeSingle();if(p.error)throw p.error;if(p.data?.role==="ADMIN"&&p.data.is_active)demo2AdminUser=p.data;}}if(!demo2AdminUser){const msg=document.getElementById("demo2AdminAuthMessage");if(msg)msg.textContent="Admin session nahi mili. Kripya Admin account se login karein.";const auth=document.getElementById("demo2AdminAuth");if(auth)auth.style.display="flex";return;}document.getElementById("demo2AccountsPanel").style.display="block";await demo2LoadMembers();await demo2LoadAccounts();}catch(e){const msg=document.getElementById("demo2AdminAuthMessage");if(msg)msg.textContent="Account khul nahi saka: "+(e.message||e);const auth=document.getElementById("demo2AdminAuth");if(auth)auth.style.display="flex";}}
     let demo2MemberCache = [];
     async function demo2LoadMembers(){const r=await supabaseClient.functions.invoke("demo2-accounts",{body:{action:"list_members"}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);demo2MemberCache=r.data.members||[];return demo2MemberCache;}
+let demo2StaffPreviousPage="admin-home";
+function closeDemo2StaffRegister(){const p=document.getElementById("demo2StaffRegisterPanel");if(p)p.style.display="none";state.currentPage=demo2StaffPreviousPage||"admin-home";renderNavAndPages();}
 async function openDemo2StaffRegister(){
   try{
     if(!demo2AdminUser){
@@ -3738,7 +3740,10 @@ async function openDemo2StaffRegister(){
       }
     }
     if(!demo2AdminUser) throw Error("Admin login required.");
+    if(state.currentPage!=="admin-staff")demo2StaffPreviousPage=state.currentPage||"admin-home";
+    state.currentPage="admin-staff";
     document.getElementById("demo2StaffRegisterPanel").style.display="block";
+    renderNavAndPages();
     document.getElementById("staffRegSearch").value="";
     document.getElementById("staffRegMemberId").value="";
     document.getElementById("staffRegMemberName").value="";
