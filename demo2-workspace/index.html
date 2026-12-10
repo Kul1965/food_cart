@@ -3171,10 +3171,24 @@
     }
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient)throw new Error("Supabase client unavailable");
-      const {data,error}=await supabaseClient.from("retail_customers")
+      let data = null, directError = null;
+      const direct = await supabaseClient.from("retail_customers")
         .select("id,name,phone,address,photo,notes,loyalty_points,total_orders,total_spend,last_active,is_walkin")
         .order("last_active",{ascending:false,nullsFirst:false});
-      if(error)throw error;
+      data = direct.data;
+      directError = direct.error;
+      // If the public table endpoint is blocked by stale grants/schema cache or
+      // returns an empty response, use the Admin-verified service-role endpoint.
+      if (directError || !Array.isArray(data) || data.length === 0) {
+        try {
+          const fallback = await demo2InvokeAccounts({ body: { action: "list_retail_customers" } });
+          if (Array.isArray(fallback.data?.customers) && fallback.data.customers.length) data = fallback.data.customers;
+          else if (directError) throw directError;
+        } catch (fallbackError) {
+          if (directError) throw new Error("Customer fetch failed: " + (directError.message || directError) + "; fallback: " + (fallbackError.message || fallbackError));
+          if (!Array.isArray(data)) throw fallbackError;
+        }
+      }
       state.customers=(data||[]).map(c=>({
         id:c.id,name:c.name,phone:c.phone||"",address:c.address||"",photo:c.photo||"",notes:c.notes||"",
         loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
