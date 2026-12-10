@@ -3904,9 +3904,9 @@ function demo2RenderStaffMembers(q){
   if(count)count.textContent=customers.length+" active login accounts · "+rows.length+" matching (Sirf Username / Password wale accounts)";
   if(dropdown){
     dropdown.innerHTML='<option value="">'+(customers.length?'Member / Staff account dropdown se chunein':'Admin ke alawa koi active login account nahi mila')+'</option>'+
-      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.duty_role||m.role]||(m.duty_role||m.role))+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
+      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(m.duty_role?("Member · "+(roleNames[m.duty_role]||m.duty_role)):"Member")+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
   }
-  box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.role]||m.role)+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam, username, mobile ya role se koi account nahi mila.":"Admin ke alawa koi active login account nahi mila. Accounts se Customer login banayein.")+"</p>";
+  box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(m.duty_role?("Member · "+(roleNames[m.duty_role]||m.duty_role)):"Member")+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam, username, mobile ya role se koi account nahi mila.":"Admin ke alawa koi active login account nahi mila. Accounts se Customer login banayein.")+"</p>";
 }
 
 function demo2ChooseStaffMember(i){
