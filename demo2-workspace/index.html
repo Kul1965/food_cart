@@ -1778,6 +1778,99 @@
   opacity:1!important;
 }
 
+
+/* APP-WIDE READABILITY PASS — text contrast only; preserve every page layout,
+   card fill, button fill, border and action behaviour. */
+:root[data-app-theme="mint"]{
+  --mint-soft:#d9eee2!important;
+  --text-muted:#c5d9ce!important;
+  --text-dim:#afc8ba!important;
+}
+:root[data-app-theme="ocean"]{
+  --mint-soft:#dcebf2!important;
+  --text-muted:#c7d8e1!important;
+  --text-dim:#b0c5d1!important;
+}
+:root[data-app-theme="berry"]{
+  --mint-soft:#e4e9e7!important;
+  --text-muted:#d1d9d7!important;
+  --text-dim:#b9c5c2!important;
+}
+
+/* Labels/captions that were inheriting dark green on dark page surfaces. */
+:root[data-app-theme="mint"] .form-label,
+:root[data-app-theme="mint"] .kpi-label,
+:root[data-app-theme="mint"] .card-title,
+:root[data-app-theme="mint"] .section-sub,
+:root[data-app-theme="mint"] .table-wrap td,
+:root[data-app-theme="mint"] .stock-list-table tbody td:before,
+:root[data-app-theme="mint"] .form-group label,
+:root[data-app-theme="mint"] .hint,
+:root[data-app-theme="mint"] .help-text,
+:root[data-app-theme="mint"] .muted,
+:root[data-app-theme="ocean"] .form-label,
+:root[data-app-theme="ocean"] .kpi-label,
+:root[data-app-theme="ocean"] .card-title,
+:root[data-app-theme="ocean"] .section-sub,
+:root[data-app-theme="ocean"] .table-wrap td,
+:root[data-app-theme="ocean"] .stock-list-table tbody td:before,
+:root[data-app-theme="ocean"] .form-group label,
+:root[data-app-theme="ocean"] .hint,
+:root[data-app-theme="ocean"] .help-text,
+:root[data-app-theme="ocean"] .muted,
+:root[data-app-theme="berry"] .form-label,
+:root[data-app-theme="berry"] .kpi-label,
+:root[data-app-theme="berry"] .card-title,
+:root[data-app-theme="berry"] .section-sub,
+:root[data-app-theme="berry"] .table-wrap td,
+:root[data-app-theme="berry"] .stock-list-table tbody td:before,
+:root[data-app-theme="berry"] .form-group label,
+:root[data-app-theme="berry"] .hint,
+:root[data-app-theme="berry"] .help-text,
+:root[data-app-theme="berry"] .muted{
+  color:#e4eee8!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+
+/* Dynamic inline captions also use these theme variables. */
+:root[data-app-theme="mint"] [style*="var(--mint-soft)"],
+:root[data-app-theme="mint"] [style*="var(--text-muted)"],
+:root[data-app-theme="mint"] [style*="var(--text-dim)"],
+:root[data-app-theme="ocean"] [style*="var(--mint-soft)"],
+:root[data-app-theme="ocean"] [style*="var(--text-muted)"],
+:root[data-app-theme="ocean"] [style*="var(--text-dim)"],
+:root[data-app-theme="berry"] [style*="var(--mint-soft)"],
+:root[data-app-theme="berry"] [style*="var(--text-muted)"],
+:root[data-app-theme="berry"] [style*="var(--text-dim)"]{
+  color:#d9e9e0!important;
+}
+
+/* Keep Warm Ivory's dark lettering on its light background, but strengthen it. */
+:root[data-app-theme="sky"]{
+  --mint-soft:#355b47!important;
+  --text-muted:#4f685a!important;
+  --text-dim:#63796c!important;
+}
+:root[data-app-theme="sky"] .form-label,
+:root[data-app-theme="sky"] .kpi-label,
+:root[data-app-theme="sky"] .card-title,
+:root[data-app-theme="sky"] .section-sub,
+:root[data-app-theme="sky"] .table-wrap td,
+:root[data-app-theme="sky"] .stock-list-table tbody td:before,
+:root[data-app-theme="sky"] .form-group label,
+:root[data-app-theme="sky"] .hint,
+:root[data-app-theme="sky"] .help-text,
+:root[data-app-theme="sky"] .muted{
+  color:#354f41!important;
+  opacity:1!important;
+}
+:root[data-app-theme="sky"] [style*="var(--mint-soft)"],
+:root[data-app-theme="sky"] [style*="var(--text-muted)"],
+:root[data-app-theme="sky"] [style*="var(--text-dim)"]{
+  color:#4b6657!important;
+}
+
 </style>
 </head>
 <body>
