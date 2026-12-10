@@ -1880,13 +1880,15 @@
     <section class="page-section" id="page-admin-customers">
       <div class="section-heading-row">
         <div>
-          <h2 class="section-title">👥 Customers &amp; Online Orders</h2>
-          <p class="section-sub">Customer khud add ho ya aap add karein — poora record aur order status yahin manage hota hai</p>
+          <h2 class="section-title">👥 Customer Members</h2>
+          <p class="section-sub">Customer cards yahin rahenge. Naya customer add karne ke liye form overlay kholein.</p>
         </div>
+        <button type="button" class="btn btn-mint" onclick="openCustomerForm()">＋ Naya Customer</button>
       </div>
 
-      <div class="card-3d gold-border customer-form-card">
-        <h3 class="card-title" style="color:var(--gold-bright); margin-bottom:10px;" id="customerFormHeading">➕ Naya Customer Jodein</h3>
+      <div id="customerFormOverlay" style="display:none;position:fixed;inset:0;z-index:10080;background:rgba(2,12,8,.88);padding:16px 12px 100px;overflow:auto;backdrop-filter:blur(5px)">
+      <div class="card-3d gold-border customer-form-card" style="width:min(680px,100%);margin:20px auto;padding:16px">
+        <div class="card-title-row"><h3 class="card-title" style="color:var(--gold-bright); margin-bottom:10px;" id="customerFormHeading">➕ Naya Customer Jodein</h3><button type="button" class="btn btn-sm" onclick="closeCustomerForm()">Close ✕</button></div>
         <form id="adminAddCustomerForm" onsubmit="addCustomerFromAdmin(event)">
           <div class="customer-form-layout">
             <div class="customer-photo-picker">
@@ -1907,6 +1909,7 @@
             </div>
           </div>
         </form>
+      </div>
       </div>
 
       <div class="card-3d">
@@ -3249,6 +3252,21 @@
       document.getElementById("removeCustomerPhotoBtn").style.display = "none";
     }
 
+    function openCustomerForm() {
+      editingCustomerId = null;
+      pendingCustomerPhoto = "";
+      document.getElementById("adminAddCustomerForm").reset();
+      document.getElementById("newCustPhotoPreview").textContent = "👤";
+      document.getElementById("removeCustomerPhotoBtn").style.display = "none";
+      document.getElementById("customerFormHeading").textContent = "➕ Naya Customer Jodein";
+      document.getElementById("saveCustomerBtn").textContent = "Save Customer";
+      document.getElementById("cancelCustomerEditBtn").style.display = "none";
+      document.getElementById("customerFormOverlay").style.display = "block";
+    }
+    function closeCustomerForm() {
+      document.getElementById("customerFormOverlay").style.display = "none";
+    }
+
     function cancelCustomerEdit() {
       editingCustomerId = null;
       pendingCustomerPhoto = "";
@@ -3260,6 +3278,7 @@
       document.getElementById("saveCustomerBtn").textContent = "Save Customer";
       document.getElementById("cancelCustomerEditBtn").style.display = "none";
       document.getElementById("removeCustomerPhotoBtn").style.display = "none";
+      closeCustomerForm();
     }
 
     function addCustomerFromAdmin(e) {
@@ -3302,7 +3321,7 @@
       document.getElementById("customerFormHeading").textContent = "✏️ Customer Edit Karein";
       document.getElementById("saveCustomerBtn").textContent = "Update Customer";
       document.getElementById("cancelCustomerEditBtn").style.display = "inline-flex";
-      document.getElementById("adminAddCustomerForm").scrollIntoView({behavior:"smooth",block:"center"});
+      document.getElementById("customerFormOverlay").style.display = "block";
     }
 
     function deleteCustomerRecord(customerId) {
@@ -3833,7 +3852,21 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       return result;
     }
     let demo2MemberCache = [];
-    async function demo2LoadMembers(){const r=await demo2InvokeAccounts({body:{action:"list_members"}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);demo2MemberCache=r.data.members||[];demo2RenderAccountCustomerDropdown(document.getElementById("staffMemberSearch")?.value||"");return demo2MemberCache;}
+    let demo2MemberCacheAt = 0;
+    let demo2MemberLoadPromise = null;
+    async function demo2LoadMembers(force = false){
+      if(!force && demo2MemberCache.length && Date.now()-demo2MemberCacheAt < 20000) return demo2MemberCache;
+      if(demo2MemberLoadPromise) return demo2MemberLoadPromise;
+      demo2MemberLoadPromise=(async()=>{
+        const r=await demo2InvokeAccounts({body:{action:"list_members"}});
+        if(r.data?.error)throw Error(r.data.error);
+        demo2MemberCache=r.data.members||[];
+        demo2MemberCacheAt=Date.now();
+        demo2RenderAccountCustomerDropdown(document.getElementById("staffMemberSearch")?.value||"");
+        return demo2MemberCache;
+      })();
+      try{return await demo2MemberLoadPromise;}finally{demo2MemberLoadPromise=null;}
+    }
 let demo2StaffPreviousPage="admin-home";
 function closeDemo2StaffRegister(){const p=document.getElementById("demo2StaffRegisterPanel");if(p)p.style.display="none";state.currentPage=demo2StaffPreviousPage||"admin-home";renderNavAndPages();}
 async function openDemo2StaffRegister(){
@@ -3857,7 +3890,7 @@ async function openDemo2StaffRegister(){
     document.getElementById("staffRegMessage").textContent="";
     await demo2LoadMembers();
     demo2RenderStaffMembers("");
-    demo2RenderStaffManageList();
+    await demo2RenderStaffManageList();
   }catch(e){showToast(e.message||"Staff page nahi khula.",true);}
 }
 function demo2RenderStaffMembers(q){
