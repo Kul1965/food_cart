@@ -3898,13 +3898,13 @@ function demo2RenderStaffMembers(q){
   if(!box)return;
   const term=String(q||"").trim().toLowerCase();
   const customers=demo2MemberCache.filter(m=>m.role!=="ADMIN"&&m.is_active!==false&&m.id&&/^[0-9a-f-]{36}$/i.test(m.id));
-  const roleNames={CUSTOMER:"Customer",PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"};
-  const rows=customers.filter(m=>[m.full_name,m.username,m.phone,m.role,roleNames[m.role]].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
+  const roleNames={CUSTOMER:"Member",PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"};
+  const rows=customers.filter(m=>[m.full_name,m.username,m.phone,m.role,m.duty_role,roleNames[m.duty_role||m.role]].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
   window.demo2StaffVisibleMembers=rows;
   if(count)count.textContent=customers.length+" active login accounts · "+rows.length+" matching (Sirf Username / Password wale accounts)";
   if(dropdown){
     dropdown.innerHTML='<option value="">'+(customers.length?'Member / Staff account dropdown se chunein':'Admin ke alawa koi active login account nahi mila')+'</option>'+
-      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.role]||m.role)+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
+      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.duty_role||m.role]||(m.duty_role||m.role))+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
   }
   box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.role]||m.role)+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam, username, mobile ya role se koi account nahi mila.":"Admin ke alawa koi active login account nahi mila. Accounts se Customer login banayein.")+"</p>";
 }
@@ -3941,7 +3941,7 @@ async function demo2AssignStaffRole(){
 }
 async function demo2RenderStaffManageList(){
  const box=document.getElementById("staffRegManageList"),historyBox=document.getElementById("staffRegHistoryList");if(!box)return;
- const staff=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(m.role));window.demo2StaffManageMembers=staff;
+ const staff=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(m.duty_role));window.demo2StaffManageMembers=staff;
  let sessions=[];
  if(staff.length){box.innerHTML="<p class='section-sub'>Duty aur salary hisab load ho raha hai…</p>";const q=await supabaseClient.from("demo2_duty_sessions").select("id,user_id,started_at,ended_at,worked_minutes,pay_amount,hourly_rate,role").in("user_id",staff.map(m=>m.id)).order("started_at",{ascending:false});if(q.error){box.innerHTML="<p class='section-sub'>Duty hisab load nahi hua: "+escHtml(q.error.message)+"</p>";}else sessions=q.data||[];}
  if(!staff.length)box.innerHTML="<p class='section-sub'>Abhi koi member duty par nahi hai.</p>";
@@ -3950,7 +3950,7 @@ async function demo2RenderStaffManageList(){
    const rows=sessions.filter(x=>x.user_id===m.id),open=rows.find(x=>!x.ended_at),now=Date.now();
    const worked=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.worked_minutes||0):Math.max(0,Math.round((now-new Date(x.started_at).getTime())/60000))),0);
    const wages=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(Math.max(0,(now-new Date(x.started_at).getTime())/3600000)*Number(x.hourly_rate||m.hourly_rate||0))),0);
-   const hrs=Math.floor(worked/60),mins=worked%60,roleLabel={PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"}[m.role]||m.role;
+   const hrs=Math.floor(worked/60),mins=worked%60,roleLabel={PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"}[m.duty_role]||m.duty_role;
    let h='<div class="card-3d" style="padding:14px;margin:10px 0;border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:18px">'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(roleLabel)+' · '+escHtml(m.phone||m.username||"")+'</div><span style="display:inline-block;margin-top:7px;padding:5px 11px;border-radius:20px;background:'+(open?'rgba(15,185,110,.18)':'rgba(190,50,80,.18)')+';color:'+(open?'#69e6b0':'#ff9aad')+';font-weight:800">'+(open?'● काम चालू':'● काम बंद')+'</span></div><b style="font-size:20px;color:var(--gold-bright);white-space:nowrap">₹'+Number(m.hourly_rate||0).toFixed(0)+' / hour</b></div>';
    h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);padding:10px 0"><div><div class="section-sub">कुल समय</div><b>'+hrs+'h '+mins+'m</b></div><div><div class="section-sub">कुल मजदूरी</div><b>₹'+wages.toFixed(2)+'</b></div><div><div class="section-sub">काम स्थिति</div><b>'+(open?'ON':'OFF')+'</b></div></div>';
    h+=open?'<button class="btn btn-gold" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',&#39;stop&#39;)">■ काम बंद करें (Duty OFF)</button>':'<button class="btn btn-mint" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',&#39;start&#39;)">▶ काम शुरू करें (Duty ON)</button>';
@@ -3959,7 +3959,7 @@ async function demo2RenderStaffManageList(){
   }).join("");
  }
  const all=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&m.role!=="ADMIN");window.demo2StaffHistoryMembers=all;
- if(historyBox)historyBox.innerHTML=all.length?all.map(function(m,i){return '<div class="card" style="padding:10px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(m.username||"")+' · '+escHtml(m.role||"CUSTOMER")+'</div></div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',&#39;delete_history&#39;)">🗑 Delete History</button></div>';}).join(""):"<p class='section-sub'>Koi member account nahi mila.</p>";
+ if(historyBox)historyBox.innerHTML=all.length?all.map(function(m,i){return '<div class="card" style="padding:10px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(m.username||"")+' · '+escHtml(m.duty_role||"Member")+'</div></div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',&#39;delete_history&#39;)">🗑 Delete History</button></div>';}).join(""):"<p class='section-sub'>Koi member account nahi mila.</p>";
 }
 async function demo2AdminToggleDuty(i,mode){
  const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
@@ -3994,10 +3994,10 @@ async function demo2AdminMemberAction(i,action){
     function demo2OpenPasswordReset(username){document.getElementById("demo2ResetUsername").value=username;document.getElementById("demo2ResetTitle").textContent="Change password for "+username;document.getElementById("demo2ResetPassword").value="";document.getElementById("demo2PasswordResetBox").style.display="block";document.getElementById("demo2PasswordResetBox").scrollIntoView({behavior:"smooth",block:"center"});}
     async function demo2SaveResetPassword(){const username=document.getElementById("demo2ResetUsername").value,password=document.getElementById("demo2ResetPassword").value,msg=document.getElementById("demo2AccountMessage");if(password.length<8){msg.textContent="Password minimum 8 characters hona chahiye.";return;}try{const r=await demo2InvokeAccounts({body:{action:"reset_password",username,password}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);msg.textContent="Password updated for "+username+". Naya password surakshit jagah note kar lein.";document.getElementById("demo2ResetPassword").value="";document.getElementById("demo2PasswordResetBox").style.display="none";}catch(e){msg.textContent=e.message||"Password update failed.";}}
     let demo2AccountRows=[];
-    async function demo2LoadAccounts(){const box=document.getElementById("demo2AccountList");box.textContent="Loading…";const r=await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,is_active").order("created_at",{ascending:false});if(r.error){box.textContent=r.error.message;return;}demo2AccountRows=r.data||[];box.innerHTML="<h3>Login Accounts (Username / Password wale)</h3><p class=\"section-sub\">Customer ka sirf naam/mobile record yahan nahi aata. Login account banne par yahan apne-aap dikhega.</p>"+demo2AccountRows.map((p,i)=>"<div class=\"card\" style=\"padding:12px;margin:9px 0\"><b>"+escHtml(p.full_name||p.username)+"</b><div class=\"section-sub\">Username: <b>"+escHtml(p.username)+"</b> · "+escHtml(p.role)+" · "+(p.is_active?"Active":"Disabled")+"</div><button class=\"btn btn-sm\" onclick=\"demo2OpenPasswordResetByIndex("+i+")\">Change Password</button> <button class=\"btn btn-sm\" onclick=\"demo2ToggleAccountByIndex("+i+")\">"+(p.is_active?"Disable":"Enable")+"</button> <button class=\"btn btn-sm btn-mint\" onclick=\"demo2ShowAccountQrByIndex("+i+")\">🔳 Account QR</button><div id=\"demo2-account-qr-"+i+"\" style=\"display:none;margin-top:12px;padding:12px;background:#fff;border-radius:12px;color:#111;text-align:center\"><b>"+escHtml(p.full_name||p.username)+" · "+escHtml(p.role)+"</b><div class=\"qr-render-target\" style=\"display:flex;justify-content:center;margin:8px\"></div><div class=\"qr-link-text\" style=\"font-size:11px;word-break:break-all;margin:8px 0\"></div><button class=\"btn btn-sm\" onclick=\"demo2DownloadAccountQr("+i+")\">⬇ Download QR</button> <button class=\"btn btn-sm\" onclick=\"demo2CopyAccountQrLink("+i+")\">Copy Link</button></div></div>").join("");}
+    async function demo2LoadAccounts(){const box=document.getElementById("demo2AccountList");box.textContent="Loading…";const r=await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,duty_role,is_active").order("created_at",{ascending:false});if(r.error){box.textContent=r.error.message;return;}demo2AccountRows=r.data||[];box.innerHTML="<h3>Login Accounts (Username / Password wale)</h3><p class=\"section-sub\">Customer ka sirf naam/mobile record yahan nahi aata. Login account banne par yahan apne-aap dikhega.</p>"+demo2AccountRows.map((p,i)=>"<div class=\"card\" style=\"padding:12px;margin:9px 0\"><b>"+escHtml(p.full_name||p.username)+"</b><div class=\"section-sub\">Username: <b>"+escHtml(p.username)+"</b> · "+escHtml(p.duty_role||"Member")+" · "+(p.is_active?"Active":"Disabled")+"</div><button class=\"btn btn-sm\" onclick=\"demo2OpenPasswordResetByIndex("+i+")\">Change Password</button> <button class=\"btn btn-sm\" onclick=\"demo2ToggleAccountByIndex("+i+")\">"+(p.is_active?"Disable":"Enable")+"</button> <button class=\"btn btn-sm btn-mint\" onclick=\"demo2ShowAccountQrByIndex("+i+")\">🔳 Account QR</button><div id=\"demo2-account-qr-"+i+"\" style=\"display:none;margin-top:12px;padding:12px;background:#fff;border-radius:12px;color:#111;text-align:center\"><b>"+escHtml(p.full_name||p.username)+" · "+escHtml(p.role)+"</b><div class=\"qr-render-target\" style=\"display:flex;justify-content:center;margin:8px\"></div><div class=\"qr-link-text\" style=\"font-size:11px;word-break:break-all;margin:8px 0\"></div><button class=\"btn btn-sm\" onclick=\"demo2DownloadAccountQr("+i+")\">⬇ Download QR</button> <button class=\"btn btn-sm\" onclick=\"demo2CopyAccountQrLink("+i+")\">Copy Link</button></div></div>").join("");}
     function demo2OpenPasswordResetByIndex(i){demo2OpenPasswordReset(demo2AccountRows[i].username);}
     function demo2ToggleAccountByIndex(i){const p=demo2AccountRows[i];demo2ToggleAccount(p.username,!p.is_active);}
-    function demo2AccountLoginUrl(p){const url=new URL(window.location.href);url.search="";url.hash="";url.searchParams.set("staffRole",p.role);url.searchParams.set("staffUser",p.username);return url.toString();}
+    function demo2AccountLoginUrl(p){const url=new URL(window.location.href);url.search="";url.hash="";url.searchParams.set("staffRole",p.duty_role||"CUSTOMER");url.searchParams.set("staffUser",p.username);return url.toString();}
     function demo2ShowAccountQrByIndex(i){const p=demo2AccountRows[i],box=document.getElementById("demo2-account-qr-"+i);const open=box.style.display!=="none";box.style.display=open?"none":"block";if(open)return;const target=box.querySelector(".qr-render-target");target.innerHTML="";const link=demo2AccountLoginUrl(p);box.querySelector(".qr-link-text").textContent=link;if(typeof QRCode==="undefined"){target.textContent="QR library load nahi hui.";return;}new QRCode(target,{text:link,width:190,height:190,colorDark:"#062118",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});}
     function demo2DownloadAccountQr(i){const box=document.getElementById("demo2-account-qr-"+i),canvas=box?.querySelector("canvas"),img=box?.querySelector("img"),src=canvas?canvas.toDataURL("image/png"):img?.src;if(!src){showToast("Pehle QR generate karein.",true);return;}const a=document.createElement("a");a.href=src;a.download="staff-dashboard-qr.png";a.click();}
     async function demo2CopyAccountQrLink(i){const link=document.querySelector("#demo2-account-qr-"+i+" .qr-link-text")?.textContent||"";if(!link)return;try{await navigator.clipboard.writeText(link);showToast("Dashboard link copy ho gaya.");}catch(e){window.prompt("Dashboard link copy karein:",link);}}
@@ -4026,13 +4026,14 @@ async function demo2AdminMemberAction(i,action){
       try {
         const { data, error } = await supabaseClient.auth.signInWithPassword({ email: username + "@demo2.local", password });
         if (error) throw error;
-        const { data: profile, error: pErr } = await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,is_active,phone,hourly_rate").eq("id", data.user.id).single();
+        const { data: profile, error: pErr } = await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,duty_role,is_active,phone,hourly_rate").eq("id", data.user.id).single();
         if (pErr) throw pErr;
         if (!profile.is_active) throw new Error("Account band hai. Admin se sampark karein.");
-        if (profile.role !== expectedRole) throw new Error("Is account ka role chuna hua role nahi hai.");
         if (profile.role === "ADMIN") throw new Error("Admin ke liye purana login hi use karein.");
-        if (profile.role !== "CUSTOMER") {
-          memberStaffSession = { id: data.user.id, username: profile.username, name: profile.full_name || profile.username, role: profile.role, hourlyRate: Number(profile.hourly_rate || 0) };
+        const loginDutyRole = profile.duty_role || null;
+        if (expectedRole !== (loginDutyRole || "CUSTOMER")) throw new Error("Account Member hai. Active Duty: " + (loginDutyRole || "None"));
+        if (loginDutyRole) {
+          memberStaffSession = { id: data.user.id, username: profile.username, name: profile.full_name || profile.username, role: loginDutyRole, hourlyRate: Number(profile.hourly_rate || 0) };
           closeMemberAuth();
           await renderMemberStaffPanel();
           return;
@@ -4058,7 +4059,7 @@ async function demo2AdminMemberAction(i,action){
     async function loadDemo2PorterOptions() {
       if (demo2PorterOptionsLoaded || !supabaseClient || !demo2AdminUser) return;
       const { data, error } = await supabaseClient.from("demo2_user_profiles")
-        .select("id,username,full_name,phone").eq("role", "PORTER").eq("is_active", true).order("full_name");
+        .select("id,username,full_name,phone").eq("duty_role", "PORTER").eq("is_active", true).order("full_name");
       if (error) { console.warn("Porter list load failed:", error.message); return; }
       demo2PorterOptions = data || [];
       demo2PorterOptionsLoaded = true;
