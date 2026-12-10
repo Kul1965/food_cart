@@ -1232,7 +1232,7 @@
   <h3 class="card-title">➕ Create Customer / Staff Login Account</h3>
   <p class="section-sub">Customers list mein pehle naam/mobile se customer select karein. Admin yahin Customer ya Staff ka Username / Password bana sakta hai. Sirf Staff role chunne par duty assign hogi.</p>
   <input type="hidden" id="selectedStaffMemberId">
-  <div class="form-group"><label class="form-label">Customer Register — pehle aaye sabhi grahak</label><input class="input" id="staffMemberSearch" placeholder="Naam ya mobile search karein" oninput="demo2SearchMember(this.value)"><select class="input" id="staffMemberDropdown" style="margin-top:8px" onchange="demo2SelectMemberByIndex(this.value)"><option value="">Customer list load ho rahi hai…</option></select><div id="staffMemberCount" class="section-sub" style="margin-top:6px"></div><div id="staffMemberSuggestions" style="display:none;max-height:180px;overflow:auto;border:1px solid rgba(100,200,160,.3);border-radius:10px"></div></div>
+  <div class="form-group"><label class="form-label">Customer Register — pehle aaye sabhi grahak</label><input class="input" id="staffMemberSearch" placeholder="Naam ya mobile search karein" oninput="demo2SearchMember(this.value)"><select class="input" id="staffMemberDropdown" style="margin-top:8px" onchange="demo2SelectMemberByIndex(this.value)"><option value="">Skip karein — naya Staff banayein</option></select><div id="staffMemberCount" class="section-sub" style="margin-top:6px"></div><div id="staffMemberSuggestions" style="display:none;max-height:180px;overflow:auto;border:1px solid rgba(100,200,160,.3);border-radius:10px"></div></div>
   <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
     <div class="form-group"><label class="form-label">Full Name</label><input class="input" id="newStaffName" placeholder="Member ka naam"></div>
     <div class="form-group"><label class="form-label">Mobile</label><input class="input" id="newStaffPhone" placeholder="Mobile number"></div>
@@ -1254,8 +1254,8 @@
   <div id="demo2AddStaffOverlay" style="display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,8,5,.86);backdrop-filter:blur(8px);padding:14px;overflow:auto;align-items:center;justify-content:center">
     <div class="card-3d" style="width:min(620px,100%);max-height:92vh;overflow:auto;margin:auto;padding:18px;border:1px solid var(--mint-primary);box-shadow:0 18px 60px rgba(0,0,0,.55)">
       <div class="card-title-row"><h2 class="card-title">➕ Add Staff Account</h2><button type="button" class="btn btn-sm" onclick="closeDemo2AddStaffOverlay()">✕ Close</button></div>
-      <p class="section-sub">Customer record chunein, phir yahin username/password banakar Staff ko Supabase mein save karein.</p>
-      <label class="form-label" for="staffCreateSearch">Customer Search</label>
+      <p class="section-sub">Naya staff yahin banayein. Purana customer record ho to optional select karke usse link kar sakte hain.</p>
+      <label class="form-label" for="staffCreateSearch">Existing Customer (optional)</label>
       <input class="input" id="staffCreateSearch" placeholder="Naam ya mobile se customer khojein..." oninput="demo2RenderStaffCreateCustomers(this.value)">
       <select class="input" id="staffCreateCustomer" style="margin-top:8px" onchange="demo2SelectStaffCreateCustomer(this.value)"><option value="">Customer list load ho rahi hai…</option></select>
       <div class="form-group"><label class="form-label">Full Name</label><input class="input" id="staffCreateName" placeholder="Staff ka poora naam"></div>
@@ -4049,11 +4049,14 @@ function demo2RenderStaffCreateCustomers(q){
     rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username)+' · '+escHtml(m.phone||'')+(m.username?' · '+escHtml(m.username):'')+'</option>').join("");
 }
 function demo2SelectStaffCreateCustomer(v){
+  const id=document.getElementById("staffCreateCustomerId");
+  if(!v){if(id)id.value="";return;}
   const m=(window.demo2StaffCreateCustomerRows||[])[Number(v)];if(!m)return;
-  document.getElementById("staffCreateCustomerId").value=m.id||"";
+  if(id)id.value=m.id||"";
   document.getElementById("staffCreateName").value=m.full_name||"";
-  document.getElementById("staffCreateUsername").value=m.username||"";
+  if(m.username)document.getElementById("staffCreateUsername").value=m.username;
   document.getElementById("staffCreatePhone").value=m.phone||"";
+  const msg=document.getElementById("staffCreateMessage");if(msg)msg.textContent=m.has_login?"Existing customer login select hua. Password blank chhod sakte hain.":"Customer record link hoga; naya username/password banega.";
 }
 async function demo2CreateStaffAccount(){
   const id=document.getElementById("staffCreateCustomerId").value;
@@ -4065,14 +4068,14 @@ async function demo2CreateStaffAccount(){
   const phone=document.getElementById("staffCreatePhone").value.trim();
   const rate=Number(document.getElementById("staffCreateRate").value||0);
   const msg=document.getElementById("staffCreateMessage");
-  if(!id||!m){msg.textContent="Pehle saved Customer record select karein.";return;}
-  if(!full_name||username.length<3||password.length<8){msg.textContent="Naam, kam se kam 3 character username aur 8 character password zaroori hai.";return;}
+  if(id&&!m){msg.textContent="Customer selection refresh karein, phir dobara chunein.";return;}
+  if(!full_name||username.length<3){msg.textContent="Naam aur kam se kam 3 character username zaroori hai.";return;}
+  if(password&&password.length<8){msg.textContent="Password kam se kam 8 characters ka hona chahiye.";return;}
+  if(!password&&(!m||(m.role==="RETAIL_CUSTOMER"&&!m.has_login))){msg.textContent="Naye login account ke liye 8+ character password zaroori hai.";return;}
   if(!Number.isFinite(rate)||rate<0){msg.textContent="Sahi hourly rate dalein.";return;}
   msg.textContent="Staff account Supabase mein save ho raha hai…";
   try{
-    const r=await demo2InvokeAccounts({body:{action:"promote_member",customer_id:id,username,full_name,phone,role,hourly_rate:rate,password}});
-    if(r.error)throw r.error;
-    if(r.data?.error)throw Error(r.data.error);
+    await demo2InvokeAccounts({body:{action:"promote_member",customer_id:id||"",username,full_name,phone,role,hourly_rate:rate,password:password||undefined}});
     msg.textContent="Staff account ban gaya. Ab Duty card se ON/OFF karein.";
     document.getElementById("staffCreatePassword").value="";
     await demo2LoadMembers(true);
@@ -4170,7 +4173,7 @@ async function demo2RenderStaffManageList(){
   html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0"><div class="card" style="padding:12px;background:#06251b"><div class="section-sub">WORKED</div><b>'+Math.floor(mins/60)+'h '+(mins%60)+'m</b></div><div class="card" style="padding:12px;background:#06251b"><div class="section-sub">SHIFT PAY</div><b style="color:#ffdc62">₹'+pay.toFixed(2)+'</b></div></div>';
   html+='<label class="form-label">HOURLY RATE (₹)</label><div style="display:flex;gap:8px;margin-bottom:12px"><input class="input" id="demo2StaffRate'+i+'" type="number" min="0" step="0.01" value="'+Number(m.hourly_rate||0).toFixed(2)+'" style="min-width:0;flex:1"><button class="btn btn-mint" onclick="demo2StaffSaveRate('+i+')">Save Rate</button></div>';
   html+=open?'<button class="btn btn-gold" style="width:100%;margin-bottom:9px" onclick="demo2AdminToggleDuty('+i+',\'stop\')">■ DUTY OFF</button>':'<button class="btn btn-mint" style="width:100%;margin-bottom:9px" onclick="demo2AdminToggleDuty('+i+',\'start\')">▶ DUTY ON</button>';
-  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-sm" onclick="demo2StaffView('+i+')">👁 View Statement</button><button class="btn btn-sm" onclick="demo2StaffEdit('+i+')">✏️ Edit</button><button class="btn btn-sm btn-gold" style="grid-column:1/-1" onclick="demo2StaffDelete('+i+')">🗑 Remove Staff</button></div><div id="demo2StaffStatement'+i+'" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:#06251b">'+statement+'</div></div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-sm" onclick="demo2StaffView('+i+')">👁 View Statement</button><button class="btn btn-sm" onclick="demo2StaffStatementPdf('+i+')">📄 Statement / PDF</button><button class="btn btn-sm" onclick="demo2StaffEdit('+i+')">✏️ Edit Staff</button><button class="btn btn-sm btn-gold" onclick="demo2StaffDelete('+i+')">🗑 Remove Staff</button></div><div id="demo2StaffEditPanel'+i+'" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:#06251b"><label class="form-label">Full Name</label><input class="input" id="demo2StaffEditName'+i+'" value="'+escHtml(m.full_name||"")+'"><label class="form-label">Mobile</label><input class="input" id="demo2StaffEditPhone'+i+'" value="'+escHtml(m.phone||"")+'"><label class="form-label">Duty Role</label><select class="input" id="demo2StaffEditRole'+i+'"><option value="PORTER" '+(m.duty_role==="PORTER"?"selected":"")+'>Porter / Delivery</option><option value="COOK" '+(m.duty_role==="COOK"?"selected":"")+'>Cook</option><option value="SHOPKEEPER" '+(m.duty_role==="SHOPKEEPER"?"selected":"")+'>Shopkeeper</option><option value="STOREKEEPER" '+(m.duty_role==="STOREKEEPER"?"selected":"")+'>Storekeeper</option></select><button class="btn btn-mint" style="width:100%;margin-top:10px" onclick="demo2StaffSaveEdit('+i+')">Save Changes</button></div><div id="demo2StaffStatement'+i+'" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:#06251b">'+statement+'</div></div>';
  });
  box.innerHTML=html;
 }
@@ -4181,13 +4184,26 @@ async function demo2StaffSaveRate(i){
  try{const r=await demo2InvokeAccounts({body:{action:'promote_member',customer_id:m.id,username:m.username,full_name:m.full_name||m.username,phone:m.phone||'',role:m.duty_role,hourly_rate:rate}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);showToast('Hourly rate save ho gaya.');await demo2LoadMembers(true);await demo2RenderStaffManageList();}catch(e){showToast(e.message||'Rate save nahi hua.',true);}
 }
 function demo2StaffView(i){const p=document.getElementById("demo2StaffStatement"+i);if(p)p.style.display=p.style.display==="none"?"block":"none";}
-async function demo2StaffEdit(i){
+function demo2StaffEdit(i){const p=document.getElementById("demo2StaffEditPanel"+i);if(p)p.style.display=p.style.display==="none"?"block":"none";}
+async function demo2StaffSaveEdit(i){
  const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
- const rate=prompt("Hourly rate (₹)",String(m.hourly_rate||0));if(rate===null)return;
- if(!Number.isFinite(Number(rate))||Number(rate)<0){showToast("Sahi hourly rate dalein.",true);return;}
- const role=prompt("Duty role: PORTER, SHOPKEEPER, COOK, STOREKEEPER",m.duty_role||"PORTER");if(!role)return;
- const normalized=role.trim().toUpperCase();if(!["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(normalized)){showToast("Role sahi nahi hai.",true);return;}
- try{const r=await demo2InvokeAccounts({body:{action:"promote_member",customer_id:m.id,username:m.username,full_name:m.full_name||m.username,phone:m.phone||"",role:normalized,hourly_rate:Number(rate)}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);showToast("Staff details update ho gaye.");await demo2LoadMembers(true);await demo2RenderStaffManageList();}catch(e){showToast(e.message||"Edit save nahi hua.",true);}
+ const full_name=document.getElementById("demo2StaffEditName"+i).value.trim();
+ const phone=document.getElementById("demo2StaffEditPhone"+i).value.trim();
+ const role=document.getElementById("demo2StaffEditRole"+i).value;
+ const rate=Number(document.getElementById("demo2StaffRate"+i)?.value||m.hourly_rate||0);
+ if(!full_name){showToast("Staff ka naam zaroori hai.",true);return;}
+ if(!["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(role)){showToast("Duty role sahi nahi hai.",true);return;}
+ if(!Number.isFinite(rate)||rate<0){showToast("Sahi hourly rate dalein.",true);return;}
+ try{await demo2InvokeAccounts({body:{action:"promote_member",customer_id:m.id,username:m.username,full_name,phone,role,hourly_rate:rate}});showToast("Staff details update ho gaye.");await demo2LoadMembers(true);await demo2RenderStaffManageList();}catch(e){showToast(e.message||"Edit save nahi hua.",true);}
+}
+function demo2StaffStatementPdf(i){
+ const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
+ const rows=(window.demo2StaffSessions||[]).filter(x=>x.user_id===m.id).slice().sort((a,b)=>new Date(a.started_at)-new Date(b.started_at));
+ const totalMinutes=rows.reduce((n,x)=>n+Number(x.worked_minutes||0),0),totalPay=rows.reduce((n,x)=>n+Number(x.pay_amount||0),0);
+ const tr=rows.map(x=>'<tr><td>'+new Date(x.started_at).toLocaleString()+'</td><td>'+(x.ended_at?new Date(x.ended_at).toLocaleString():"Duty ON")+'</td><td>'+Number(x.worked_minutes||0)+'</td><td>₹'+Number(x.hourly_rate||0).toFixed(2)+'</td><td>₹'+Number(x.pay_amount||0).toFixed(2)+'</td></tr>').join("");
+ const w=window.open("","_blank");if(!w){showToast("PDF ke liye browser popup allow karein.",true);return;}
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Staff Statement</title><style>body{font:14px Arial;padding:24px;color:#111}h1{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:8px;text-align:left}th{background:#eee}.total{margin-top:18px;font-size:18px;font-weight:bold}@media print{button{display:none}}</style></head><body><h1>Staff Duty & Salary Statement</h1><b>'+escHtml(m.full_name||m.username)+'</b><p>Role: '+escHtml(m.duty_role||"Staff")+' · Mobile: '+escHtml(m.phone||"")+'</p><p>Generated: '+new Date().toLocaleString()+'</p><table><thead><tr><th>Duty ON</th><th>Duty OFF</th><th>Minutes</th><th>Rate / hour</th><th>Pay</th></tr></thead><tbody>'+(tr||'<tr><td colspan="5">No duty history</td></tr>')+'</tbody></table><div class="total">Total worked: '+Math.floor(totalMinutes/60)+'h '+(totalMinutes%60)+'m · Total salary: ₹'+totalPay.toFixed(2)+'</div><p><button onclick="window.print()">Print / Save as PDF</button></p></body></html>');
+ w.document.close();
 }
 async function demo2StaffDelete(i){
  const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
@@ -4217,7 +4233,7 @@ async function demo2AdminMemberAction(i,action){
     demo2RenderStaffManageList();
   }catch(e){showToast(e.message||(isHistory?"History delete nahi hui.":"Duty remove nahi hui."),true);}
 }
-    function demo2CustomerAccountRows(){return demo2MemberCache.filter(m=>m.role!=="ADMIN"&&m.is_active!==false&&m.full_name&&m.full_name!=="Walk-in Customer"&&m.phone&&!String(m.phone).toUpperCase().startsWith("WALKIN"));}
+    function demo2CustomerAccountRows(){return demo2MemberCache.filter(m=>m.role!=="ADMIN"&&m.is_active!==false&&!m.duty_role&&m.full_name&&m.full_name!=="Walk-in Customer"&&m.phone&&!String(m.phone).toUpperCase().startsWith("WALKIN"));}
     function demo2RenderAccountCustomerDropdown(q){const rows=demo2CustomerAccountRows(),term=String(q||"").trim().toLowerCase(),matches=rows.filter(m=>[m.full_name,m.username,m.phone,m.role].some(v=>String(v||"").toLowerCase().includes(term)));window.demo2AccountCustomerRows=matches;const dd=document.getElementById("staffMemberDropdown"),count=document.getElementById("staffMemberCount");if(dd){dd.innerHTML='<option value="">'+(matches.length?'Grahak chunein — '+matches.length+' mile':'Koi grahak nahi mila')+'</option>'+matches.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name)+' · '+escHtml(m.phone||"")+' · '+(m.username?'Login: '+escHtml(m.username):'Login abhi nahi bana')+'</option>').join("");}if(count)count.textContent=rows.length+" saved customer records fetched · "+matches.length+" matching. Login account baad mein banega.";}
     function demo2SelectMemberByIndex(v){const m=(window.demo2AccountCustomerRows||[])[Number(v)];if(m)demo2SelectMember(m);}
     function demo2SearchMember(q){const box=document.getElementById("staffMemberSuggestions");if(!box)return;const term=String(q||"").trim().toLowerCase();demo2RenderAccountCustomerDropdown(term);box.innerHTML="";const matches=(window.demo2AccountCustomerRows||[]).slice(0,40);box.style.display="block";if(!matches.length){box.textContent="Is naam ya mobile ka grahak nahi mila. Customer Register mein record save karein.";return;}matches.forEach(m=>{const row=document.createElement("button");row.type="button";row.style.cssText="display:block;width:100%;text-align:left;padding:10px 12px;background:transparent;color:inherit;border:0;border-bottom:1px solid rgba(100,200,160,.2);font-size:14px;";row.textContent=(m.full_name||m.username||"Member")+" · "+(m.phone||"")+(m.username?" · Login: "+m.username:" · Login abhi nahi bana");row.onclick=()=>demo2SelectMember(m);box.appendChild(row);});}
