@@ -3800,21 +3800,23 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
     async function demo2CreateFirstAdmin(){const username=document.getElementById("demo2AdminUsername").value.trim().toLowerCase(),password=document.getElementById("demo2AdminPassword").value,full_name=document.getElementById("demo2AdminName").value.trim(),msg=document.getElementById("demo2AdminAuthMessage");if(username.length<3||!full_name||password.length<8){msg.textContent="Username 3+, name aur password 8+ characters hona chahiye.";return;}try{const r=await demo2InvokeAccounts({body:{action:"bootstrap",username,password,full_name}});if(r.error)throw r.error;if(r.data.error)throw Error(r.data.error);msg.textContent="Admin account ban gaya. Ab login karein.";document.getElementById("demo2AdminSetupFields").style.display="none";document.getElementById("demo2AdminLoginFields").style.display="block";document.getElementById("demo2LoginUsername").value=username;}catch(e){msg.textContent=e.message;}}
     async function demo2AdminLogin(){const username=document.getElementById("demo2LoginUsername").value.trim().toLowerCase(),password=document.getElementById("demo2LoginPassword").value,msg=document.getElementById("demo2AdminAuthMessage");try{const r=await supabaseClient.auth.signInWithPassword({email:username+"@demo2.local",password});if(r.error)throw r.error;const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",r.data.user.id).single();if(p.error)throw p.error;if(p.data.role!=="ADMIN"||!p.data.is_active)throw Error("Admin permission nahi hai.");demo2AdminUser=p.data;document.getElementById("demo2AdminAuth").style.display="none";demo2PorterOptionsLoaded=false;await loadDemo2PorterOptions();renderOrdersAndCustomers();showToast("Demo2 Admin login successful.");}catch(e){msg.textContent=e.message;}}
     async function openDemo2Accounts(){try{if(!demo2AdminUser){const s=await supabaseClient.auth.getSession();if(s.error)throw s.error;const user=s.data?.session?.user;if(user){const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",user.id).maybeSingle();if(p.error)throw p.error;if(p.data?.role==="ADMIN"&&p.data.is_active)demo2AdminUser=p.data;}}if(!demo2AdminUser){const msg=document.getElementById("demo2AdminAuthMessage");if(msg)msg.textContent="Admin session nahi mili. Kripya Admin account se login karein.";const auth=document.getElementById("demo2AdminAuth");if(auth)auth.style.display="flex";return;}document.getElementById("demo2AccountsPanel").style.display="block";await demo2LoadMembers();await demo2LoadAccounts();}catch(e){const msg=document.getElementById("demo2AdminAuthMessage");if(msg)msg.textContent="Account khul nahi saka: "+(e.message||e);const auth=document.getElementById("demo2AdminAuth");if(auth)auth.style.display="flex";}}
-    async function demo2InvokeAccounts(body) {
+    async function demo2InvokeAccounts(options) {
+      // Call sites pass the same options object used by supabase.functions.invoke:
+      // { body: { action, ... } }. Do not wrap it in another { body }.
+      const invokeOptions = options && options.body ? { ...options } : { body: options || {} };
+      const action = String(invokeOptions.body?.action || "");
       const publicActions = ["status", "bootstrap", "register_customer"];
-      let result;
-      if (publicActions.includes(String(body?.action || ""))) {
-        result = await supabaseClient.functions.invoke("demo2-accounts", { body });
-      } else {
+      if (!publicActions.includes(action)) {
         const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
         if (sessionError) throw sessionError;
         const accessToken = sessionData?.session?.access_token;
         if (!accessToken) throw new Error("Admin session expire ho gayi. Admin se dobara login karein.");
-        result = await supabaseClient.functions.invoke("demo2-accounts", {
-          body,
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
+        invokeOptions.headers = {
+          ...(invokeOptions.headers || {}),
+          Authorization: `Bearer ${accessToken}`
+        };
       }
+      const result = await supabaseClient.functions.invoke("demo2-accounts", invokeOptions);
       if (result.error) {
         let detail = result.error.message || "Accounts request failed";
         try {
@@ -3824,7 +3826,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
             if (payload?.error) detail = String(payload.error);
           }
         } catch (_) {}
-        console.error("Demo2 Accounts API:", body?.action, detail);
+        console.error("Demo2 Accounts API:", action, detail);
         throw new Error(detail);
       }
       if (result.data?.error) throw new Error(String(result.data.error));
