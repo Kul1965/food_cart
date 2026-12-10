@@ -2191,6 +2191,21 @@
   </div>
   <button type="button" class="btn btn-mint" onclick="demo2CreateAccount()">🔐 Create Customer / Staff Username &amp; Password</button>
 </div>
+<div class="card" style="padding:14px;margin:12px 0;border:1px solid var(--gold-bright)">
+  <h3 class="card-title">🔗 Customer Dashboard Link Generator</h3>
+  <p class="section-sub">Is link ko customer ko bhejein. Link kholne par Customer login seedha khulega; login ke baad Customer Store / dashboard dikhega.</p>
+  <input class="input" id="demo2CustomerDashboardLink" readonly placeholder="Generate link dabayein" style="margin:8px 0">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn btn-gold btn-sm" type="button" onclick="demo2GenerateCustomerDashboardLink()">🔗 Generate Link &amp; QR</button>
+    <button class="btn btn-sm" type="button" onclick="demo2CopyCustomerDashboardLink()">📋 Copy Link</button>
+    <button class="btn btn-sm" type="button" onclick="demo2DownloadCustomerDashboardQr()">⬇ Download QR</button>
+  </div>
+  <div id="demo2CustomerDashboardQr" style="display:none;margin-top:12px;padding:12px;background:#fff;border-radius:12px;color:#111;text-align:center">
+    <b style="color:#062118">Customer Dashboard Login</b>
+    <div id="demo2CustomerDashboardQrCanvas" style="display:flex;justify-content:center;margin:10px"></div>
+    <small style="color:#062118">Scan karein · Customer login khulega</small>
+  </div>
+</div>
 <div id="demo2AccountList"></div></div></div>
   <div id="demo2StaffRegisterPanel" style="display:none;position:fixed;inset:0;z-index:850;background:#031b13;padding:14px 14px 100px;overflow:auto">
     <div style="max-width:760px;margin:4px auto;padding:8px 10px 12px">
@@ -5236,6 +5251,44 @@ async function demo2AdminMemberAction(i,action){
     async function demo2SaveResetPassword(){const username=document.getElementById("demo2ResetUsername").value,password=document.getElementById("demo2ResetPassword").value,msg=document.getElementById("demo2AccountMessage");if(password.length<8){msg.textContent="Password minimum 8 characters hona chahiye.";return;}try{const r=await demo2InvokeAccounts({body:{action:"reset_password",username,password}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);msg.textContent="Password updated for "+username+". Naya password surakshit jagah note kar lein.";document.getElementById("demo2ResetPassword").value="";document.getElementById("demo2PasswordResetBox").style.display="none";}catch(e){msg.textContent=e.message||"Password update failed.";}}
     let demo2AccountRows=[];
     async function demo2LoadAccounts(){const box=document.getElementById("demo2AccountList");box.textContent="Loading…";const r=await supabaseClient.from("demo2_user_profiles").select("username,full_name,role,duty_role,is_active").order("created_at",{ascending:false});if(r.error){box.textContent=r.error.message;return;}demo2AccountRows=r.data||[];box.innerHTML="<h3>Login Accounts (Username / Password wale)</h3><p class=\"section-sub\">Customer ka sirf naam/mobile record yahan nahi aata. Login account banne par yahan apne-aap dikhega.</p>"+demo2AccountRows.map((p,i)=>"<div class=\"card\" style=\"padding:12px;margin:9px 0\"><b>"+escHtml(p.full_name||p.username)+"</b><div class=\"section-sub\">Username: <b>"+escHtml(p.username)+"</b> · "+escHtml(p.duty_role||"Member")+" · "+(p.is_active?"Active":"Disabled")+"</div><button class=\"btn btn-sm\" onclick=\"demo2OpenPasswordResetByIndex("+i+")\">Change Password</button> <button class=\"btn btn-sm\" onclick=\"demo2ToggleAccountByIndex("+i+")\">"+(p.is_active?"Disable":"Enable")+"</button> <button class=\"btn btn-sm btn-mint\" onclick=\"demo2ShowAccountQrByIndex("+i+")\">🔳 Account QR</button><div id=\"demo2-account-qr-"+i+"\" style=\"display:none;margin-top:12px;padding:12px;background:#fff;border-radius:12px;color:#111;text-align:center\"><b>"+escHtml(p.full_name||p.username)+" · "+escHtml(p.role)+"</b><div class=\"qr-render-target\" style=\"display:flex;justify-content:center;margin:8px\"></div><div class=\"qr-link-text\" style=\"font-size:11px;word-break:break-all;margin:8px 0\"></div><button class=\"btn btn-sm\" onclick=\"demo2DownloadAccountQr("+i+")\">⬇ Download QR</button> <button class=\"btn btn-sm\" onclick=\"demo2CopyAccountQrLink("+i+")\">Copy Link</button></div></div>").join("");}
+    function demo2CustomerDashboardUrl(){
+      const url=new URL(window.location.href);
+      url.search="";
+      url.hash="";
+      url.searchParams.set("staffRole","CUSTOMER");
+      return url.toString();
+    }
+    function demo2GenerateCustomerDashboardLink(){
+      const link=demo2CustomerDashboardUrl();
+      const input=document.getElementById("demo2CustomerDashboardLink");
+      const panel=document.getElementById("demo2CustomerDashboardQr");
+      const target=document.getElementById("demo2CustomerDashboardQrCanvas");
+      input.value=link;
+      panel.style.display="block";
+      target.innerHTML="";
+      if(typeof QRCode==="undefined"){
+        target.textContent="QR library load nahi hui. Link phir bhi copy kar sakte hain.";
+        showToast("QR library abhi load nahi hui; link generate ho gaya.",true);
+        return;
+      }
+      new QRCode(target,{text:link,width:220,height:220,colorDark:"#062118",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+      showToast("Customer dashboard link aur QR ban gaya.");
+    }
+    async function demo2CopyCustomerDashboardLink(){
+      const input=document.getElementById("demo2CustomerDashboardLink");
+      if(!input.value) demo2GenerateCustomerDashboardLink();
+      const link=input.value||demo2CustomerDashboardUrl();
+      try{await navigator.clipboard.writeText(link);showToast("Customer dashboard link copy ho gaya.");}
+      catch(e){input.focus();input.select();document.execCommand("copy");showToast("Customer dashboard link copy ho gaya.");}
+    }
+    function demo2DownloadCustomerDashboardQr(){
+      const target=document.getElementById("demo2CustomerDashboardQrCanvas");
+      const canvas=target?.querySelector("canvas");
+      const img=target?.querySelector("img");
+      const src=canvas?canvas.toDataURL("image/png"):img?.src;
+      if(!src){showToast("Pehle Generate Link & QR dabayein.",true);return;}
+      const a=document.createElement("a");a.href=src;a.download="customer-dashboard-qr.png";a.click();
+    }
     function demo2OpenPasswordResetByIndex(i){demo2OpenPasswordReset(demo2AccountRows[i].username);}
     function demo2ToggleAccountByIndex(i){const p=demo2AccountRows[i];demo2ToggleAccount(p.username,!p.is_active);}
     function demo2AccountLoginUrl(p){const url=new URL(window.location.href);url.search="";url.hash="";url.searchParams.set("staffRole",p.duty_role||"CUSTOMER");url.searchParams.set("staffUser",p.username);return url.toString();}
