@@ -3178,40 +3178,41 @@
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient) throw new Error("Supabase client unavailable");
 
-      // Both endpoints are intentional: list_members supplies member-side
-      // customer accounts/walk-in references; list_retail_customers supplies
-      // the complete retail customer master.
-      const [memberResult, retailResult] = await Promise.all([
+      // Fetch both sources independently. A failure in the member/profile
+      // endpoint must never prevent the retail customer master from rendering.
+      const [memberFetch, retailFetch] = await Promise.allSettled([
         demo2InvokeAccounts({ body: { action: "list_members" } }),
         demo2InvokeAccounts({ body: { action: "list_retail_customers" } })
       ]);
-      const memberData = memberResult.data || {};
-      const memberRetailRows = memberData.retail_customers;
-      const memberProfiles = memberData.members;
-      const retailRows = retailResult.data?.customers;
-      if (!Array.isArray(memberRetailRows) || !Array.isArray(memberProfiles)) {
-        throw new Error("Members API se valid member/customer list nahi mili.");
+      const memberData = memberFetch.status === "fulfilled" ? (memberFetch.value.data || {}) : {};
+      const memberRetailRows = Array.isArray(memberData.retail_customers) ? memberData.retail_customers : [];
+      const memberProfiles = Array.isArray(memberData.members) ? memberData.members : [];
+      const retailData = retailFetch.status === "fulfilled" ? (retailFetch.value.data || {}) : {};
+      const retailRows = Array.isArray(retailData.customers) ? retailData.customers : [];
+      if (memberFetch.status === "rejected" && retailFetch.status === "rejected") {
+        throw new Error("Dono customer sources fetch nahi hue. Members: " +
+          (memberFetch.reason?.message || memberFetch.reason) + " | Retail: " +
+          (retailFetch.reason?.message || retailFetch.reason));
       }
-      if (!Array.isArray(retailRows)) throw new Error("Retail Customer API se valid list nahi mili.");
 
-      // Merge by phone where available, otherwise by stable record ID.
-      // Full retail rows are applied last so address/photo/loyalty fields win.
+      // Merge by normalized phone, otherwise stable ID. Retail master rows
+      // override the lighter member/profile representation for the same person.
       const merged = new Map();
       const keyOf = c => {
         const digits = String(c.phone || "").replace(/[^0-9]/g, "");
         return digits ? "phone:" + digits : (c.id ? "id:" + String(c.id) : "name:" + String(c.name || c.full_name || "").trim().toLowerCase());
       };
-      const add = (c, isFullRetail = false) => {
+      const add = (c, preferFull = false) => {
         if (!c) return;
         const key = keyOf(c);
         if (!key || key === "name:") return;
         const previous = merged.get(key) || {};
-        merged.set(key, isFullRetail ? { ...previous, ...c } : { ...c, ...previous });
+        merged.set(key, preferFull ? { ...previous, ...c } : { ...c, ...previous });
       };
 
-      // Include only customer accounts from member profiles, never staff roles.
+      // Member account list: include customer roles only, not staff duty roles.
       memberProfiles
-        .filter(m => (m.role === "RETAIL_CUSTOMER") || (m.role === "CUSTOMER" && !m.duty_role))
+        .filter(m => m.role === "RETAIL_CUSTOMER" || (m.role === "CUSTOMER" && !m.duty_role))
         .forEach(m => add({
           id:m.id, name:m.full_name||m.username||"Customer", phone:m.phone||"",
           address:"", photo:"", notes:"", loyalty_points:0, total_orders:0,
@@ -3226,7 +3227,7 @@
         lastActive:c.last_active||c.updated_at||c.created_at
       }));
 
-      // Keep all pre-existing offline pending data untouched.
+      // Never overwrite device backup while offline edits are pending.
       if(localStorage.getItem(OFFLINE_PENDING_KEY)!=="1") {
         try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
       }
@@ -3236,7 +3237,12 @@
       }
       const countNode=document.getElementById("customersDirectoryCount");
       if(countNode) countNode.textContent=String(state.customers.length);
-      console.info("Customer directory loaded from list_members + list_retail_customers:", state.customers.length);
+      console.info("Customer directory source counts:", {
+        memberProfiles:memberProfiles.length, memberRetailCustomers:memberRetailRows.length,
+        retailCustomers:retailRows.length, total:state.customers.length,
+        membersError:memberFetch.status==="rejected" ? (memberFetch.reason?.message||String(memberFetch.reason)) : null,
+        retailError:retailFetch.status==="rejected" ? (retailFetch.reason?.message||String(retailFetch.reason)) : null
+      });
       return state.customers;
     }
 
