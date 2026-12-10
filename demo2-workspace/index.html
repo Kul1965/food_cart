@@ -3178,58 +3178,55 @@
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient) throw new Error("Supabase client unavailable");
 
-      // Read both customer sources: list_members carries the member-side
-      // customer records, while list_retail_customers carries the full retail
-      // customer master (including registered/login and walk-in records).
+      // Both endpoints are intentional: list_members supplies member-side
+      // customer accounts/walk-in references; list_retail_customers supplies
+      // the complete retail customer master.
       const [memberResult, retailResult] = await Promise.all([
         demo2InvokeAccounts({ body: { action: "list_members" } }),
         demo2InvokeAccounts({ body: { action: "list_retail_customers" } })
       ]);
-      const memberRetailRows = memberResult.data?.retail_customers;
+      const memberData = memberResult.data || {};
+      const memberRetailRows = memberData.retail_customers;
+      const memberProfiles = memberData.members;
       const retailRows = retailResult.data?.customers;
-      if (!Array.isArray(memberRetailRows)) throw new Error("Members API se customer list nahi mili.");
+      if (!Array.isArray(memberRetailRows) || !Array.isArray(memberProfiles)) {
+        throw new Error("Members API se valid member/customer list nahi mili.");
+      }
       if (!Array.isArray(retailRows)) throw new Error("Retail Customer API se valid list nahi mili.");
 
-      // Prefer the full retail row when the same customer is returned by both
-      // endpoints. Match by stable ID first and normalized phone second.
+      // Merge by phone where available, otherwise by stable record ID.
+      // Full retail rows are applied last so address/photo/loyalty fields win.
       const merged = new Map();
-      const phoneKey = c => {
-        const phone = String(c.phone || "").replace(/[^0-9]/g, "");
-        return phone ? "phone:" + phone : "";
+      const keyOf = c => {
+        const digits = String(c.phone || "").replace(/[^0-9]/g, "");
+        return digits ? "phone:" + digits : (c.id ? "id:" + String(c.id) : "name:" + String(c.name || c.full_name || "").trim().toLowerCase());
       };
-      const addCustomer = (c, prefer = false) => {
+      const add = (c, isFullRetail = false) => {
         if (!c) return;
-        const id = String(c.id || "");
-        const phone = phoneKey(c);
-        const key = id ? "id:" + id : (phone || "name:" + String(c.name || "").trim().toLowerCase());
+        const key = keyOf(c);
         if (!key || key === "name:") return;
-        const prior = merged.get(key);
-        if (!prior || prefer) merged.set(key, { ...(prior || {}), ...c });
-        // Also collapse records with different IDs but the same real phone.
-        if (phone) {
-          const phonePrior = merged.get(phone);
-          if (!phonePrior || prefer) merged.set(phone, { ...(phonePrior || {}), ...c });
-        }
+        const previous = merged.get(key) || {};
+        merged.set(key, isFullRetail ? { ...previous, ...c } : { ...c, ...previous });
       };
-      memberRetailRows.forEach(c => addCustomer(c, false));
-      retailRows.forEach(c => addCustomer(c, true));
 
-      const uniqueRows = [];
-      const seen = new Set();
-      for (const [key, c] of merged) {
-        if (key.startsWith("phone:")) continue;
-        const identity = phoneKey(c) || ("id:" + String(c.id || key));
-        if (seen.has(identity)) continue;
-        seen.add(identity);
-        uniqueRows.push(c);
-      }
-      state.customers = uniqueRows.map(c => ({
-        id:c.id, name:c.name, phone:c.phone||"", address:c.address||"", photo:c.photo||"", notes:c.notes||"",
+      // Include only customer accounts from member profiles, never staff roles.
+      memberProfiles
+        .filter(m => (m.role === "RETAIL_CUSTOMER") || (m.role === "CUSTOMER" && !m.duty_role))
+        .forEach(m => add({
+          id:m.id, name:m.full_name||m.username||"Customer", phone:m.phone||"",
+          address:"", photo:"", notes:"", loyalty_points:0, total_orders:0,
+          total_spend:0, last_active:m.updated_at||m.created_at
+        }));
+      memberRetailRows.forEach(c => add(c));
+      retailRows.forEach(c => add(c, true));
+
+      state.customers = Array.from(merged.values()).map(c => ({
+        id:c.id, name:c.name||c.full_name||"Customer", phone:c.phone||"", address:c.address||"", photo:c.photo||"", notes:c.notes||"",
         loyaltyPoints:Number(c.loyalty_points||0), totalOrders:Number(c.total_orders||0), totalSpend:Number(c.total_spend||0),
         lastActive:c.last_active||c.updated_at||c.created_at
       }));
 
-      // Never overwrite the device backup while offline changes are pending.
+      // Keep all pre-existing offline pending data untouched.
       if(localStorage.getItem(OFFLINE_PENDING_KEY)!=="1") {
         try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
       }
