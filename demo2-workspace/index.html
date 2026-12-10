@@ -5217,7 +5217,9 @@ async function demo2AdminMemberAction(i,action){
       renderOrdersAndCustomers();
       renderCustomerStoreProducts();
       renderCustomerCart();
-      renderChatBox();
+      // The old renderChatBox() renderer was removed when Messenger moved to
+      // loadPrivateMessenger(). Calling the obsolete name aborts renderAll()
+      // and prevents Cloud Sync/hydration from completing.
       renderRatingsSection();
       if (memberStaffSession?.role === "PORTER") renderPorterAssignedOrders();
       if (document.getElementById("logsViewerModal").classList.contains("open")) {
