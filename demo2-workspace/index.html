@@ -5275,7 +5275,7 @@ async function demo2AdminMemberAction(i,action){
         // the customer directory must still load from retail_customers directly.
         try {
           await loadRetailCustomersFromSupabase(true);
-          showToast("Customer records Supabase se load ho gaye; main POS cloud sync abhi pending hai.", true);
+          showToast("Customer records load ho gaye; POS Cloud Sync error: " + (err.message || err), true);
         } catch (customerErr) {
           console.error("Independent customer fetch failed:", customerErr);
           showToast("Customer fetch error: " + (customerErr.message || customerErr), true);
