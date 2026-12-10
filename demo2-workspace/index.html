@@ -3940,9 +3940,6 @@ ${reportHtml}
 <script>
 window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve}))).then(()=>{document.documentElement.dataset.ready="true"})});
 <\/script>
-<script>
-(function(){const allowed=['mint','ocean','berry'];window.setAppTheme=function(t){if(!allowed.includes(t))return;document.documentElement.setAttribute('data-app-theme',t);try{localStorage.setItem('demo2_app_theme',t)}catch(e){}const n={mint:'Mint Green',ocean:'Ocean Blue',berry:'Berry Purple'};const b=document.getElementById('appThemeToggle');if(b)b.textContent='🎨 '+n[t];const p=document.getElementById('appThemeOptions');if(p)p.classList.remove('open')};window.toggleAppThemePicker=function(){const p=document.getElementById('appThemeOptions');if(p)p.classList.toggle('open')};let t='mint';try{t=localStorage.getItem('demo2_app_theme')||'mint'}catch(e){}window.setAppTheme(t)})();
-</script>
 </body></html>`;
 
       win.document.open();
@@ -5510,5 +5507,24 @@ async function deletePrivateMessage(id){if(!confirm("Ye message delete karein?")
       });
     })();
   </script>
+<script>
+(function(){
+ const allowed=['mint','ocean','berry'];
+ window.setAppTheme=function(t){
+  if(!allowed.includes(t))return;
+  document.documentElement.setAttribute('data-app-theme',t);
+  try{localStorage.setItem('demo2_app_theme',t)}catch(e){}
+  const n={mint:'Mint Green',ocean:'Ocean Blue',berry:'Berry Purple'};
+  const b=document.getElementById('appThemeToggle');if(b)b.textContent='🎨 '+n[t];
+  const p=document.getElementById('appThemeOptions');if(p)p.classList.remove('open');
+ };
+ window.toggleAppThemePicker=function(){
+  const p=document.getElementById('appThemeOptions');const b=document.getElementById('appThemeToggle');
+  if(!p)return;const open=p.classList.toggle('open');if(b)b.setAttribute('aria-expanded',String(open));
+ };
+ let t='mint';try{t=localStorage.getItem('demo2_app_theme')||'mint'}catch(e){}
+ window.setAppTheme(t);
+})();
+</script>
 </body>
 </html>
