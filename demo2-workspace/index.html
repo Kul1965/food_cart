@@ -4916,9 +4916,17 @@ async function demo2AdminMemberAction(i,action){
       } else if (!data || !data.state) {
         await pushStateToSupabase();
       }
-      if (!hasOfflineChanges) await loadRetailCustomersFromSupabase(false);
-      else {
-        try { state.customers = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]"); } catch (_) { state.customers = []; }
+      // Customer master always comes from Supabase. The global offline-pending
+      // flag may be set by unrelated POS edits; it must never hide cloud customers.
+      let localCustomerBackup = [];
+      try { localCustomerBackup = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]"); } catch (_) {}
+      await loadRetailCustomersFromSupabase(false);
+      if (hasOfflineChanges && Array.isArray(localCustomerBackup) && localCustomerBackup.length) {
+        const merged = new Map();
+        const keyOf = c => String(c.id || c.phone || (c.name || "").toLowerCase());
+        for (const c of state.customers) merged.set(keyOf(c), c);
+        for (const c of localCustomerBackup) merged.set(keyOf(c), c);
+        state.customers = Array.from(merged.values());
       }
       renderAll();
       cloudReady = true;
