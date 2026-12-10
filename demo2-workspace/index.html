@@ -1871,6 +1871,65 @@
   color:#4b6657!important;
 }
 
+
+/* App-wide contrast repair: make every page's small labels and secondary text readable.
+   This changes text only; existing card, button, and page colours remain intact. */
+:root[data-app-theme="mint"] .page-section :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="mint"] .modal-card :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="mint"] .table-wrap :is(p,span,small,label,td,th,strong,b,li,dt,dd,div),
+:root[data-app-theme="mint"] .product-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="mint"] .kpi-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="mint"] .filter-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="ocean"] .page-section :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="ocean"] .modal-card :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="ocean"] .table-wrap :is(p,span,small,label,td,th,strong,b,li,dt,dd,div),
+:root[data-app-theme="ocean"] .product-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="ocean"] .kpi-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="ocean"] .filter-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="berry"] .page-section :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="berry"] .modal-card :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="berry"] .table-wrap :is(p,span,small,label,td,th,strong,b,li,dt,dd,div),
+:root[data-app-theme="berry"] .product-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="berry"] .kpi-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="berry"] .filter-card :is(p,span,small,label,strong,b,li,div){
+  color:#edf5f0!important; opacity:1!important; text-shadow:none!important;
+}
+:root[data-app-theme="sky"] .page-section :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="sky"] .modal-card :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
+:root[data-app-theme="sky"] .table-wrap :is(p,span,small,label,td,th,strong,b,li,dt,dd,div),
+:root[data-app-theme="sky"] .product-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="sky"] .kpi-card :is(p,span,small,label,strong,b,li,div),
+:root[data-app-theme="sky"] .filter-card :is(p,span,small,label,strong,b,li,div){
+  color:#263d32!important; opacity:1!important; text-shadow:none!important;
+}
+/* Keep important hierarchy and button contrast after the readability reset. */
+:root[data-app-theme="mint"] .page-section :is(.section-title,.page-title,.kpi-value,.amount),
+:root[data-app-theme="mint"] .modal-card :is(.section-title,.page-title,.kpi-value,.amount){color:#f2c94c!important}
+:root[data-app-theme="ocean"] .page-section :is(.section-title,.page-title,.kpi-value,.amount),
+:root[data-app-theme="ocean"] .modal-card :is(.section-title,.page-title,.kpi-value,.amount){color:#efc66b!important}
+:root[data-app-theme="berry"] .page-section :is(.section-title,.page-title,.kpi-value,.amount),
+:root[data-app-theme="berry"] .modal-card :is(.section-title,.page-title,.kpi-value,.amount){color:#e0bd83!important}
+:root[data-app-theme="sky"] .page-section :is(.section-title,.page-title,.kpi-value,.amount),
+:root[data-app-theme="sky"] .modal-card :is(.section-title,.page-title,.kpi-value,.amount){color:#987522!important}
+:root[data-app-theme="mint"] .page-section .btn-gold,
+:root[data-app-theme="mint"] .page-section .btn-gold *,
+:root[data-app-theme="mint"] .modal-card .btn-gold,
+:root[data-app-theme="mint"] .modal-card .btn-gold *,
+:root[data-app-theme="ocean"] .page-section .btn-gold,
+:root[data-app-theme="ocean"] .page-section .btn-gold *,
+:root[data-app-theme="berry"] .page-section .btn-gold,
+:root[data-app-theme="berry"] .page-section .btn-gold *,
+:root[data-app-theme="sky"] .page-section .btn-gold,
+:root[data-app-theme="sky"] .page-section .btn-gold *{color:#172b20!important}
+:root[data-app-theme="mint"] .page-section input::placeholder,
+:root[data-app-theme="mint"] .page-section textarea::placeholder,
+:root[data-app-theme="ocean"] .page-section input::placeholder,
+:root[data-app-theme="ocean"] .page-section textarea::placeholder,
+:root[data-app-theme="berry"] .page-section input::placeholder,
+:root[data-app-theme="berry"] .page-section textarea::placeholder{color:#b9cbc1!important;opacity:1!important}
+:root[data-app-theme="sky"] .page-section input::placeholder,
+:root[data-app-theme="sky"] .page-section textarea::placeholder{color:#64766c!important;opacity:1!important}
+
 </style>
 </head>
 <body>
