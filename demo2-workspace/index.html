@@ -1733,6 +1733,51 @@
   opacity:1!important;
 }
 
+
+/* Global contrast repair: secondary labels must stay readable on the existing dark cards.
+   Keep all card, button, border and background colours unchanged. */
+:root[data-app-theme="mint"]{--mint-soft:#e4f1e8!important}
+:root[data-app-theme="ocean"]{--mint-soft:#dceefa!important}
+:root[data-app-theme="berry"]{--mint-soft:#e5ece9!important}
+:root[data-app-theme="sky"]{--mint-soft:#496454!important}
+
+/* Stock-list cards use a dark surface in every theme, so their field captions stay light. */
+.stock-list-table tbody td:before{
+  color:#eaf5ee!important;
+  opacity:1!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.35)!important;
+}
+
+/* Improve subdued labels and helper text throughout every dark theme. */
+:root[data-app-theme="mint"] .kpi-label,
+:root[data-app-theme="mint"] .form-label,
+:root[data-app-theme="mint"] .section-sub,
+:root[data-app-theme="mint"] .text-muted,
+:root[data-app-theme="mint"] .text-dim,
+:root[data-app-theme="ocean"] .kpi-label,
+:root[data-app-theme="ocean"] .form-label,
+:root[data-app-theme="ocean"] .section-sub,
+:root[data-app-theme="ocean"] .text-muted,
+:root[data-app-theme="ocean"] .text-dim,
+:root[data-app-theme="berry"] .kpi-label,
+:root[data-app-theme="berry"] .form-label,
+:root[data-app-theme="berry"] .section-sub,
+:root[data-app-theme="berry"] .text-muted,
+:root[data-app-theme="berry"] .text-dim{
+  color:#c6d8ce!important;
+  opacity:1!important;
+}
+
+/* Warm Ivory keeps dark text on its light surfaces; no palette or layout changes. */
+:root[data-app-theme="sky"] .kpi-label,
+:root[data-app-theme="sky"] .form-label,
+:root[data-app-theme="sky"] .section-sub,
+:root[data-app-theme="sky"] .text-muted,
+:root[data-app-theme="sky"] .text-dim{
+  color:#52695b!important;
+  opacity:1!important;
+}
+
 </style>
 </head>
 <body>
