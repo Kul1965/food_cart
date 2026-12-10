@@ -2715,10 +2715,11 @@
       else if (pageId.startsWith("admin-")) state.activeRole = "ADMIN";
       saveState(true, false);
       renderNavAndPages();
-      if(pageId==="admin-customers" && supabaseClient && cloudReady){
+      if(pageId==="admin-customers" && supabaseClient){
+        // Customer master is independent of retail_app_state hydration.
         loadRetailCustomersFromSupabase(true).catch(err=>{
           console.error("Admin customer page refresh failed:",err);
-          showToast("Customer sync failed: "+(err.message||err));
+          showToast("Customer sync failed: "+(err.message||err), true);
         });
       }
     }
@@ -5256,9 +5257,18 @@ async function demo2AdminMemberAction(i,action){
         updateConnectionStatus();
         showToast("☁️ Demo2 Workspace connected");
         demo2CheckSetup();
-      }).catch(err => {
+      }).catch(async err => {
         updateConnectionStatus();
-        showToast("Offline mode: device backup active • " + (err.message || "cloud reconnect par sync hoga"), true);
+        console.error("Main cloud hydration failed; trying customer master independently:", err);
+        // Even if retail_app_state or an account Edge Function is unavailable,
+        // the customer directory must still load from retail_customers directly.
+        try {
+          await loadRetailCustomersFromSupabase(true);
+          showToast("Customer records Supabase se load ho gaye; main POS cloud sync abhi pending hai.", true);
+        } catch (customerErr) {
+          console.error("Independent customer fetch failed:", customerErr);
+          showToast("Customer fetch error: " + (customerErr.message || customerErr), true);
+        }
         demo2CheckSetup();
       });
     })();
