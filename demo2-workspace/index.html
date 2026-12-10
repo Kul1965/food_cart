@@ -1872,6 +1872,76 @@
 }
 
 
+
+/* Global form-control readability repair (all pages, forms, modals and themes).
+   Text entered by the user, selected values and placeholders must remain visible. */
+:root[data-app-theme="mint"] :is(input,select,textarea),
+:root[data-app-theme="ocean"] :is(input,select,textarea),
+:root[data-app-theme="berry"] :is(input,select,textarea),
+:root[data-app-theme="mint"] .input,
+:root[data-app-theme="ocean"] .input,
+:root[data-app-theme="berry"] .input,
+:root[data-app-theme="mint"] .select,
+:root[data-app-theme="ocean"] .select,
+:root[data-app-theme="berry"] .select,
+:root[data-app-theme="mint"] .textarea,
+:root[data-app-theme="ocean"] .textarea,
+:root[data-app-theme="berry"] .textarea{
+  color:#f5fff9!important;
+  -webkit-text-fill-color:#f5fff9!important;
+  opacity:1!important;
+  caret-color:#f5c542!important;
+}
+:root[data-app-theme="mint"] :is(input,textarea)::placeholder,
+:root[data-app-theme="ocean"] :is(input,textarea)::placeholder,
+:root[data-app-theme="berry"] :is(input,textarea)::placeholder,
+:root[data-app-theme="mint"] .input::placeholder,
+:root[data-app-theme="ocean"] .input::placeholder,
+:root[data-app-theme="berry"] .input::placeholder,
+:root[data-app-theme="mint"] .textarea::placeholder,
+:root[data-app-theme="ocean"] .textarea::placeholder,
+:root[data-app-theme="berry"] .textarea::placeholder{
+  color:#c6d9cf!important;
+  -webkit-text-fill-color:#c6d9cf!important;
+  opacity:1!important;
+}
+:root[data-app-theme="mint"] select option,
+:root[data-app-theme="ocean"] select option,
+:root[data-app-theme="berry"] select option{
+  color:#f5fff9!important;
+  background:#073b2b!important;
+}
+:root[data-app-theme="mint"] :is(input,select,textarea):disabled,
+:root[data-app-theme="ocean"] :is(input,select,textarea):disabled,
+:root[data-app-theme="berry"] :is(input,select,textarea):disabled,
+:root[data-app-theme="mint"] :is(input,select,textarea)[readonly],
+:root[data-app-theme="ocean"] :is(input,select,textarea)[readonly],
+:root[data-app-theme="berry"] :is(input,select,textarea)[readonly]{
+  color:#dcebe3!important;
+  -webkit-text-fill-color:#dcebe3!important;
+  opacity:1!important;
+}
+/* Warm-ivory theme keeps dark form text for its light surfaces. */
+:root[data-app-theme="sky"] :is(input,select,textarea),
+:root[data-app-theme="sky"] .input,
+:root[data-app-theme="sky"] .select,
+:root[data-app-theme="sky"] .textarea{
+  color:#263d32!important;
+  -webkit-text-fill-color:#263d32!important;
+  opacity:1!important;
+}
+:root[data-app-theme="sky"] :is(input,textarea)::placeholder,
+:root[data-app-theme="sky"] .input::placeholder,
+:root[data-app-theme="sky"] .textarea::placeholder{
+  color:#65796e!important;
+  -webkit-text-fill-color:#65796e!important;
+  opacity:1!important;
+}
+:root[data-app-theme="sky"] select option{
+  color:#263d32!important;
+  background:#f4f7f2!important;
+}
+
 /* App-wide contrast repair: make every page's small labels and secondary text readable.
    This changes text only; existing card, button, and page colours remain intact. */
 :root[data-app-theme="mint"] .page-section :is(p,span,small,label,td,th,strong,b,li,dt,dd,div,h1,h2,h3,h4),
