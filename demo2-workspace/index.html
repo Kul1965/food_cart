@@ -2330,6 +2330,7 @@
     let cloudSyncTimer = null;
     let cloudReady = false;
     let cloudChannel = null;
+    let customerCloudChannel = null;
     let lastAlertAction = null;
 
     function loadState() {
@@ -2404,7 +2405,7 @@
     }
 
     function saveState(skipCloudPush = false) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
       renderAll();
       if (!skipCloudPush && cloudReady) {
         clearTimeout(cloudSyncTimer);
@@ -3118,6 +3119,41 @@
       }
     }
 
+    function retailCustomerKey(customer) {
+      const digits=String(customer.phone||"").replace(/[^0-9]/g,"");
+      if(digits && !String(customer.phone||"").toUpperCase().startsWith("WALKIN")) return "phone:"+digits;
+      const slug=String(customer.name||"walk-in-customer").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"walk-in-customer";
+      return "walkin:"+slug;
+    }
+    async function persistRetailCustomerRecord(customer) {
+      if(!customer||!supabaseClient||!cloudReady)return;
+      const row={
+        id:String(customer.id||("c-"+Date.now())), customer_key:retailCustomerKey(customer),
+        name:String(customer.name||"Customer"), phone:String(customer.phone||""), address:String(customer.address||""),
+        photo:String(customer.photo||""), notes:String(customer.notes||""), loyalty_points:Number(customer.loyaltyPoints||0),
+        total_orders:Number(customer.totalOrders||0), total_spend:Number(customer.totalSpend||0),
+        last_active:customer.lastActive||new Date().toISOString(),
+        is_walkin:!String(customer.phone||"").replace(/[^0-9]/g,"")||String(customer.phone||"").toUpperCase().startsWith("WALKIN")||customer.name==="Walk-in Customer",
+        source:"retail_pos", updated_at:new Date().toISOString()
+      };
+      const {error}=await supabaseClient.from("retail_customers").upsert(row,{onConflict:"customer_key"});
+      if(error)throw error;
+    }
+    async function loadRetailCustomersFromSupabase(shouldRender=true) {
+      if(!supabaseClient)throw new Error("Supabase client unavailable");
+      const {data,error}=await supabaseClient.from("retail_customers")
+        .select("id,name,phone,address,photo,notes,loyalty_points,total_orders,total_spend,last_active,is_walkin")
+        .order("last_active",{ascending:false,nullsFirst:false});
+      if(error)throw error;
+      state.customers=(data||[]).map(c=>({
+        id:c.id,name:c.name,phone:c.phone||"",address:c.address||"",photo:c.photo||"",notes:c.notes||"",
+        loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
+        lastActive:c.last_active||c.updated_at||c.created_at
+      }));
+      if(shouldRender){localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,customers:[]}));renderAll();}
+      return state.customers;
+    }
+
     function upsertCustomerRecord({ name, phone, address = "", photo = undefined, addSpend = 0, addOrders = 0, addPoints = 0 }) {
       const cleanPhone = String(phone || "").replace(/\s+/g, "").trim();
       const cleanName = String(name || "").trim();
@@ -3141,6 +3177,7 @@
           lastActive: new Date().toISOString()
         };
         state.customers.unshift(newCust);
+        if(cloudReady)persistRetailCustomerRecord(newCust).catch(err=>showToast("Customer Cloud save failed: "+(err.message||err),true));
         appendActivityLog("CUSTOMER", `Auto-registered customer: ${newCust.name} (${newCust.phone})`);
         triggerAlertBanner(
           `Naya customer "${newCust.name}" (${newCust.phone}) automatic Admin list mein jud gaya!`,
@@ -3157,6 +3194,7 @@
         existing.totalSpend = +(Number(existing.totalSpend || 0) + Number(addSpend || 0)).toFixed(2);
         existing.loyaltyPoints = Number(existing.loyaltyPoints || 0) + Number(addPoints || 0);
         existing.lastActive = new Date().toISOString();
+        if(cloudReady)persistRetailCustomerRecord(existing).catch(err=>showToast("Customer Cloud update failed: "+(err.message||err),true));
         return existing;
       }
     }
@@ -3212,6 +3250,7 @@
         if (pendingCustomerPhoto !== "") existing.photo = pendingCustomerPhoto || "";
         existing.lastActive = new Date().toISOString();
         saved = existing;
+        if(cloudReady)persistRetailCustomerRecord(saved).catch(err=>showToast("Customer Cloud update failed: "+(err.message||err),true));
         appendActivityLog("CUSTOMER", `Customer updated: ${name} (${cleanPhone})`);
       } else {
         saved = upsertCustomerRecord({ name, phone: cleanPhone, address, photo: pendingCustomerPhoto });
@@ -3243,6 +3282,7 @@
       if (!customer) return;
       if (!confirm(`"${customer.name}" ko customer directory se delete karein? Purane bills aur statement surakshit rahenge.`)) return;
       state.customers = state.customers.filter(x => x.id !== customerId);
+      if(supabaseClient&&cloudReady)supabaseClient.from("retail_customers").delete().eq("id",customerId).then(({error})=>{if(error)showToast("Cloud customer delete failed: "+error.message,true);});
       appendActivityLog("CUSTOMER", `Customer deleted from directory: ${customer.name} (${customer.phone})`);
       saveState();
       showToast("Customer directory se delete ho gaya; purane bills surakshit hain");
@@ -4744,7 +4784,7 @@ async function demo2AdminMemberAction(i,action){
     async function pushStateToSupabase() {
       if (!supabaseClient) initSupabaseClient();
       if (!supabaseClient) throw new Error("Supabase client unavailable");
-      const payload = JSON.parse(JSON.stringify(state));
+      const payload = JSON.parse(JSON.stringify({ ...state, customers: [] }));
       const { error } = await supabaseClient.from("retail_app_state").upsert({
         id: "default_shop",
         state: payload,
@@ -4767,24 +4807,35 @@ async function demo2AdminMemberAction(i,action){
           settings: { ...DEFAULT_DATA.settings, ...(remote.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
           customerSession: { ...DEFAULT_DATA.customerSession, ...(remote.customerSession || {}) }
         };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
         renderAll();
       } else {
         // First connection: preserve this browser's existing real records as the initial cloud state.
         await pushStateToSupabase();
       }
+      await loadRetailCustomersFromSupabase(false);
+      renderAll();
       cloudReady = true;
       if (cloudChannel) supabaseClient.removeChannel(cloudChannel);
+      if (customerCloudChannel) supabaseClient.removeChannel(customerCloudChannel);
+      customerCloudChannel = supabaseClient.channel("retail-customers-cloud")
+        .on("postgres_changes", { event: "*", schema: "public", table: "retail_customers" }, async () => {
+          try {
+            await loadRetailCustomersFromSupabase(true);
+            if(state.activeRole==="ADMIN"&&state.currentPage==="chat-hub")loadPrivateMessenger("main");
+          } catch(err) { console.warn("Customer table refresh failed:",err.message||err); }
+        }).subscribe();
       cloudChannel = supabaseClient.channel("retail-pos-cloud-state")
         .on("postgres_changes", { event: "*", schema: "public", table: "retail_app_state", filter: "id=eq.default_shop" }, payload => {
           if (!payload.new || !payload.new.state) return;
           state = {
             ...structuredClone(DEFAULT_DATA),
             ...payload.new.state,
+            customers: state.customers || [],
             settings: { ...DEFAULT_DATA.settings, ...(payload.new.state.settings || {}), supabaseUrl: RETAIL_SUPABASE_URL, supabaseKey: RETAIL_SUPABASE_KEY },
             customerSession: { ...DEFAULT_DATA.customerSession, ...(payload.new.state.customerSession || {}) }
           };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
           renderAll();
           if (memberStaffSession?.role === "PORTER") renderPorterAssignedOrders();
           if (state.activeRole === "ADMIN" && state.currentPage === "chat-hub") loadPrivateMessenger("main");
