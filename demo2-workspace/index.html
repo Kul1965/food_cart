@@ -2420,11 +2420,12 @@
       return logEntry;
     }
 
-    function saveState(skipCloudPush = false) {
+    function saveState(skipCloudPush = false, markPending = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
         localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || []));
-        localStorage.setItem(OFFLINE_PENDING_KEY, "1");
+        // Navigation-only local saves must not create a fake pending sync.
+        if (markPending) localStorage.setItem(OFFLINE_PENDING_KEY, "1");
       } catch (storageError) {
         showToast("Device storage full: backup/export karein", true);
       }
@@ -2662,7 +2663,7 @@
       state.currentPage = pageId;
       if (pageId.startsWith("customer-")) state.activeRole = "CUSTOMER";
       else if (pageId.startsWith("admin-")) state.activeRole = "ADMIN";
-      saveState(true);
+      saveState(true, false);
       renderNavAndPages();
       if(pageId==="admin-customers" && supabaseClient && cloudReady){
         loadRetailCustomersFromSupabase(true).catch(err=>{
