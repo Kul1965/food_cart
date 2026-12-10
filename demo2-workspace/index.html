@@ -1001,13 +1001,14 @@
                 <span class="text-[11px] font-bold text-amber-300">Supabase SQL Editor mein ye Table Banayein:</span>
                 <button onclick="copySupabaseSql()" class="text-[11px] font-bold text-emerald-300 underline">Copy SQL</button>
               </div>
-              <pre id="sb-sql-snippet" class="text-[10px] font-mono-num text-emerald-200 overflow-x-auto p-2 bg-black/40 rounded-lg">create table if not exists shop_state (
+              <pre id="sb-sql-snippet" class="text-[10px] font-mono-num text-emerald-200 overflow-x-auto p-2 bg-black/40 rounded-lg">create table if not exists public.shop_state (
   id text primary key,
   payload jsonb not null,
   updated_at timestamptz default now()
 );
-alter table shop_state enable row level security;
-create policy "Public access" on shop_state for all using (true) with check (true);</pre>
+alter table public.shop_state enable row level security;
+drop policy if exists "Public access" on public.shop_state;
+create policy "Public access" on public.shop_state for all using (true) with check (true);</pre>
             </div>
           </div>
         </section>
@@ -3524,18 +3525,32 @@ create policy "Public access" on shop_state for all using (true) with check (tru
         document.getElementById('cloud-status-text').textContent = 'Cloud: Local + SB';
         if (!silent) showToast('☁️ Supabase Cloud Connected!', 'success');
       } catch (err) {
-        console.error(err);
-        document.getElementById('cloud-status-text').textContent = 'Cloud: Local';
-        if (!silent) showToast('Supabase connect error! SQL table check karein.', 'error');
+        console.error('Supabase connection failed:', err);
+        supabaseClient = null;
+        const status = document.getElementById('cloud-status-text');
+        if (status) status.textContent = 'Cloud: Error';
+        const detail = err && err.message ? err.message : String(err || 'Unknown error');
+        if (!silent) showToast('Supabase error: ' + detail, 'error');
       }
     }
 
     async function pushLocalToSupabase(silent = false) {
-      if (!supabaseClient) return;
+      if (!supabaseClient) {
+        if (!silent) showToast('Supabase connected nahi hai. Pehle Connect & Sync Now dabayein.', 'warning');
+        return false;
+      }
       try {
-        await supabaseClient.from('shop_state').upsert({ id: 'main_shop', payload: appState, updated_at: new Date().toISOString() });
+        const { error } = await supabaseClient
+          .from('shop_state')
+          .upsert({ id: 'main_shop', payload: appState, updated_at: new Date().toISOString() });
+        if (error) throw error;
         if (!silent) showToast('⬆️ Data Cloud par Save ho gaya!', 'success');
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        console.error('Supabase upload failed:', e);
+        if (!silent) showToast('Cloud save error: ' + (e && e.message ? e.message : String(e)), 'error');
+        return false;
+      }
     }
 
     function copySupabaseSql() {
