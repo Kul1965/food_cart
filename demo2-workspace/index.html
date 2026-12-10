@@ -1547,6 +1547,87 @@
 :root[data-app-theme="sky"] select{color:#263d32!important}
 :root[data-app-theme="sky"] input::placeholder,
 :root[data-app-theme="sky"] textarea::placeholder{color:#78887f!important;opacity:1!important}
+
+/* Unified deep-green card and button treatment across every colour theme */
+:root[data-app-theme]{
+ --ui-deep-green:#073b2a;
+ --ui-deep-green-2:#0b4a34;
+ --ui-green-edge:#176044;
+ --ui-white-text:#f7fbf8;
+}
+:root[data-app-theme] .card-3d,
+:root[data-app-theme] .modal-card,
+:root[data-app-theme] .product-card,
+:root[data-app-theme] .kpi-card,
+:root[data-app-theme] .filter-card,
+:root[data-app-theme] .table-wrap{
+ background:linear-gradient(145deg,var(--ui-deep-green-2),var(--ui-deep-green))!important;
+ border:1.5px solid var(--ui-green-edge)!important;
+ color:var(--ui-white-text)!important;
+ box-shadow:0 4px 0 rgba(0,0,0,.25),0 9px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.09)!important;
+}
+:root[data-app-theme] .card-3d *,
+:root[data-app-theme] .modal-card *,
+:root[data-app-theme] .product-card *,
+:root[data-app-theme] .kpi-card *,
+:root[data-app-theme] .filter-card *,
+:root[data-app-theme] .table-wrap *{
+ color:var(--ui-white-text)!important;
+ text-shadow:none!important;
+}
+:root[data-app-theme] .card-3d .section-sub,
+:root[data-app-theme] .card-3d small,
+:root[data-app-theme] .modal-card small,
+:root[data-app-theme] .kpi-label,
+:root[data-app-theme] .table-wrap th{color:#d7e8de!important}
+:root[data-app-theme] .card-3d .kpi-value,
+:root[data-app-theme] .kpi-value,
+:root[data-app-theme] .card-3d .amount,
+:root[data-app-theme] .modal-card .amount{color:#f2c94c!important}
+:root[data-app-theme] .btn,
+:root[data-app-theme] button.btn,
+:root[data-app-theme] .icon-btn,
+:root[data-app-theme] .nav-pill,
+:root[data-app-theme] .theme-cycle-btn,
+:root[data-app-theme] .info-pill,
+:root[data-app-theme] #rangeBtn-today,
+:root[data-app-theme] #rangeBtn-7d,
+:root[data-app-theme] #rangeBtn-30d,
+:root[data-app-theme] #rangeBtn-all{
+ background:linear-gradient(145deg,#0d5038,#073b2a)!important;
+ border:1.5px solid #267653!important;
+ color:#f7fbf8!important;
+ opacity:1!important;
+ text-shadow:none!important;
+ box-shadow:0 3px 0 #032719,0 7px 13px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+:root[data-app-theme] .btn *,
+:root[data-app-theme] .icon-btn *,
+:root[data-app-theme] .nav-pill *,
+:root[data-app-theme] .theme-cycle-btn *,
+:root[data-app-theme] .info-pill *{color:#f7fbf8!important}
+:root[data-app-theme] .btn-gold,
+:root[data-app-theme] .nav-pill.active{
+ background:linear-gradient(145deg,#d9ad2b,#bd8c13)!important;
+ border:1.5px solid #f0cf69!important;
+ color:#173526!important;
+}
+:root[data-app-theme] .btn-gold *,
+:root[data-app-theme] .nav-pill.active *{color:#173526!important}
+:root[data-app-theme] .card-3d input,
+:root[data-app-theme] .card-3d textarea,
+:root[data-app-theme] .card-3d select,
+:root[data-app-theme] .modal-card input,
+:root[data-app-theme] .modal-card textarea,
+:root[data-app-theme] .modal-card select{
+ background:#f5f8f6!important;color:#183d2d!important;border:1.5px solid #176044!important;
+}
+:root[data-app-theme] .card-3d input::placeholder,
+:root[data-app-theme] .card-3d textarea::placeholder,
+:root[data-app-theme] .modal-card input::placeholder{color:#64786d!important;opacity:1!important}
+:root[data-app-theme="sky"] .top-header .shop-title,
+:root[data-app-theme="sky"] .top-header .shop-tagline,
+:root[data-app-theme="sky"] .top-header .admin-status-line{color:#174b35!important}
 </style>
 </head>
 <body>
