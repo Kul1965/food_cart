@@ -3918,51 +3918,64 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
 
     let demo2AdminUser = null;
     async function demo2CheckSetup(){
+      const authBox=document.getElementById("demo2AdminAuth"),msg=document.getElementById("demo2AdminAuthMessage");
       try {
-        const sessionResult = await supabaseClient.auth.getSession();
-        if (sessionResult.error) throw sessionResult.error;
-        const session = sessionResult.data?.session;
-        if (session?.user) {
-          const p = await supabaseClient.from("demo2_user_profiles")
+        const sessionResult=await supabaseClient.auth.getSession();
+        if(sessionResult.error)throw sessionResult.error;
+        const session=sessionResult.data?.session;
+        if(session?.user){
+          const p=await supabaseClient.from("demo2_user_profiles")
             .select("id,username,full_name,role,duty_role,is_active,phone,hourly_rate")
-            .eq("id", session.user.id).maybeSingle();
-          if (!p.error && p.data && p.data.is_active) {
-            const profile = p.data;
-            if (profile.role === "ADMIN") {
-              demo2AdminUser = profile;
-              document.getElementById("demo2AdminAuth").style.display = "none";
-              demo2PorterOptionsLoaded = false;
-              await loadDemo2PorterOptions();
-              return;
-            }
-            document.getElementById("demo2AdminAuth").style.display = "none";
-            if (!profile.duty_role) {
-              state.customerSession = { ...(state.customerSession || {}), name: profile.full_name || profile.username, phone: profile.phone || state.customerSession?.phone || "", userId: profile.id, username: profile.username };
-              upsertCustomerRecord(state.customerSession);
-              state.activeRole = "CUSTOMER";
-              navigateTo("customer-store");
-              return;
-            }
-            memberStaffSession = { id: profile.id, username: profile.username, name: profile.full_name || profile.username, role: profile.duty_role, hourlyRate: Number(profile.hourly_rate || 0) };
-            await renderMemberStaffPanel();
-            return;
+            .eq("id",session.user.id).maybeSingle();
+          // A transient profile/network/RLS read error must never silently sign out a valid user.
+          if(p.error)throw new Error("Login session maujood hai, lekin profile verify nahi ho payi: "+p.error.message);
+          if(!p.data)throw new Error("Login session maujood hai, lekin user profile nahi mili. Dobara refresh karke dekhein; session ko sign out nahi kiya gaya.");
+          const profile=p.data;
+          if(!profile.is_active)throw new Error("Yeh account inactive hai. Admin se account enable karwayein.");
+          if(profile.role==="ADMIN"){
+            demo2AdminUser=profile;document.getElementById("demo2AdminAuth").style.display="none";
+            state.activeRole="ADMIN";demo2PorterOptionsLoaded=false;await loadDemo2PorterOptions();return;
           }
-          await supabaseClient.auth.signOut();
+          document.getElementById("demo2AdminAuth").style.display="none";
+          if(!profile.duty_role){
+            state.customerSession={...(state.customerSession||{}),name:profile.full_name||profile.username,phone:profile.phone||state.customerSession?.phone||"",userId:profile.id,username:profile.username};
+            upsertCustomerRecord(state.customerSession);state.activeRole="CUSTOMER";navigateTo("customer-store");return;
+          }
+          memberStaffSession={id:profile.id,username:profile.username,name:profile.full_name||profile.username,role:profile.duty_role,hourlyRate:Number(profile.hourly_rate||0)};
+          await renderMemberStaffPanel();return;
         }
-        const r = await demo2InvokeAccounts( { body: { action: "status" } });
-        if (r.error) throw r.error;
-        const setup = !!r.data.setup_required;
-        document.getElementById("demo2AdminSetupFields").style.display = setup ? "block" : "none";
-        document.getElementById("demo2AdminLoginFields").style.display = setup ? "none" : "block";
-        document.getElementById("demo2AdminAuthIntro").textContent = setup ? "Pehli baar apna Admin username aur password banayein." : "Admin username aur password se login karein.";
-        document.getElementById("demo2AdminAuth").style.display = "flex";
-      } catch (e) {
-        document.getElementById("demo2AdminAuthMessage").textContent = e.message;
-        document.getElementById("demo2AdminAuth").style.display = "flex";
+        const r=await demo2InvokeAccounts({body:{action:"status"}});
+        if(r.error)throw r.error;
+        const setup=!!r.data.setup_required;
+        document.getElementById("demo2AdminSetupFields").style.display=setup?"block":"none";
+        document.getElementById("demo2AdminLoginFields").style.display=setup?"none":"block";
+        document.getElementById("demo2AdminAuthIntro").textContent=setup?"Pehli baar apna Admin username aur password banayein.":"Admin username ya registered email aur password se login karein.";
+        authBox.style.display="flex";
+      }catch(e){
+        if(msg)msg.textContent=e.message||"Session verify nahi ho payi.";
+        // Keep any existing Supabase session intact so a temporary read failure cannot log the user out.
+        if(authBox)authBox.style.display="flex";
       }
     }
     async function demo2CreateFirstAdmin(){const username=document.getElementById("demo2AdminUsername").value.trim().toLowerCase(),password=document.getElementById("demo2AdminPassword").value,full_name=document.getElementById("demo2AdminName").value.trim(),msg=document.getElementById("demo2AdminAuthMessage");if(username.length<3||!full_name||password.length<8){msg.textContent="Username 3+, name aur password 8+ characters hona chahiye.";return;}try{const r=await demo2InvokeAccounts({body:{action:"bootstrap",username,password,full_name}});if(r.error)throw r.error;if(r.data.error)throw Error(r.data.error);msg.textContent="Admin account ban gaya. Ab login karein.";document.getElementById("demo2AdminSetupFields").style.display="none";document.getElementById("demo2AdminLoginFields").style.display="block";document.getElementById("demo2LoginUsername").value=username;}catch(e){msg.textContent=e.message;}}
-    async function demo2AdminLogin(){const username=document.getElementById("demo2LoginUsername").value.trim().toLowerCase(),password=document.getElementById("demo2LoginPassword").value,msg=document.getElementById("demo2AdminAuthMessage");try{const r=await supabaseClient.auth.signInWithPassword({email:username+"@demo2.local",password});if(r.error)throw r.error;const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",r.data.user.id).single();if(p.error)throw p.error;if(p.data.role!=="ADMIN"||!p.data.is_active)throw Error("Admin permission nahi hai.");demo2AdminUser=p.data;document.getElementById("demo2AdminAuth").style.display="none";state.activeRole="ADMIN";state.currentPage="admin-home";demo2PorterOptionsLoaded=false;try{await connectCloudAndHydrate();await loadDemo2PorterOptions();renderAll();renderNavAndPages();renderOrdersAndCustomers();showToast("Demo2 Admin login aur Cloud Member Sync successful.");}catch(syncError){updateConnectionStatus();showToast("Admin login ho gaya, lekin Cloud/Member Sync abhi fail hai: "+(syncError.message||syncError),true);}}catch(e){msg.textContent=e.message;}}
+    async function demo2AdminLogin(){
+      const entered=document.getElementById("demo2LoginUsername").value.trim().toLowerCase();
+      const password=document.getElementById("demo2LoginPassword").value;
+      const msg=document.getElementById("demo2AdminAuthMessage");
+      if(!entered||!password){msg.textContent="Username/email aur password dono bharein.";return;}
+      const email=entered.includes("@")?entered:entered+"@demo2.local";
+      try{
+        const r=await supabaseClient.auth.signInWithPassword({email,password});
+        if(r.error)throw r.error;
+        const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,duty_role,is_active,phone,hourly_rate").eq("id",r.data.user.id).single();
+        if(p.error)throw p.error;
+        if(p.data.role!=="ADMIN"||!p.data.is_active)throw Error("Admin permission nahi hai.");
+        demo2AdminUser=p.data;document.getElementById("demo2AdminAuth").style.display="none";
+        state.activeRole="ADMIN";state.currentPage="admin-home";demo2PorterOptionsLoaded=false;
+        try{await connectCloudAndHydrate();await loadDemo2PorterOptions();renderAll();renderNavAndPages();renderOrdersAndCustomers();showToast("Demo2 Admin login aur Cloud Member Sync successful.");}
+        catch(syncError){updateConnectionStatus();showToast("Admin login ho gaya, lekin Cloud/Member Sync abhi fail hai: "+(syncError.message||syncError),true);}
+      }catch(e){msg.textContent=e.message||"Login nahi ho paya.";}
+    }
     async function openDemo2Accounts(){try{if(!demo2AdminUser){const s=await supabaseClient.auth.getSession();if(s.error)throw s.error;const user=s.data?.session?.user;if(user){const p=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active").eq("id",user.id).maybeSingle();if(p.error)throw p.error;if(p.data?.role==="ADMIN"&&p.data.is_active)demo2AdminUser=p.data;}}if(!demo2AdminUser){const msg=document.getElementById("demo2AdminAuthMessage");if(msg)msg.textContent="Admin session nahi mili. Kripya Admin account se login karein.";const auth=document.getElementById("demo2AdminAuth");if(auth)auth.style.display="flex";return;}document.getElementById("demo2AccountsPanel").style.display="block";await demo2LoadMembers(true);await demo2LoadAccounts();}catch(e){const msg=document.getElementById("demo2AdminAuthMessage");if(msg)msg.textContent="Account khul nahi saka: "+(e.message||e);const auth=document.getElementById("demo2AdminAuth");if(auth)auth.style.display="flex";}}
     async function demo2InvokeAccounts(options) {
       // Call sites pass the same options object used by supabase.functions.invoke:
