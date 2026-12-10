@@ -2334,6 +2334,7 @@
     let html5QrScannerBridge = null;
     let supabaseClient = null;
     let cloudSyncTimer = null;
+    let offlineSyncPromise = null;
     let cloudReady = false;
     let cloudChannel = null;
     let customerCloudChannel = null;
@@ -3156,20 +3157,24 @@
       return "walkin:"+slug;
     }
     async function persistRetailCustomerRecord(customer) {
-      if(!customer)return;
-      try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || [])); } catch (_) {}
-      if(!cloudReady||!navigator.onLine)return;
+      if(!customer) throw new Error("Customer record missing.");
+      try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || [])); }
+      catch (storageError) { throw new Error("Customer ka phone backup save nahi hua: " + (storageError.message || storageError)); }
+      if(!navigator.onLine || !cloudReady) return { queued:true, synced:false };
       const row={
         id:String(customer.id||("c-"+Date.now())), customer_key:retailCustomerKey(customer),
         name:String(customer.name||"Customer"), phone:String(customer.phone||""), address:String(customer.address||""),
-        photo:String(customer.photo||""), notes:String(customer.notes||""), loyalty_points:Number(customer.loyaltyPoints||0),
-        total_orders:Number(customer.totalOrders||0), total_spend:Number(customer.totalSpend||0),
-        last_active:customer.lastActive||new Date().toISOString(),
+        photo:String(customer.photo||""), notes:String(customer.notes||""),
+        loyalty_points:Number(customer.loyaltyPoints||0), total_orders:Number(customer.totalOrders||0),
+        total_spend:Number(customer.totalSpend||0), last_active:customer.lastActive||new Date().toISOString(),
         is_walkin:!String(customer.phone||"").replace(/[^0-9]/g,"")||String(customer.phone||"").toUpperCase().startsWith("WALKIN")||customer.name==="Walk-in Customer",
         source:"retail_pos"
       };
-      await demo2InvokeAccounts({body:{action:"upsert_retail_customer",customer:row}});
+      const result=await demo2InvokeAccounts({body:{action:"upsert_retail_customer",customer:row}});
+      if(!result.data?.success || !result.data?.id) throw new Error("Customer API ne save confirmation nahi diya.");
+      return { queued:false, synced:true, id:result.data.id };
     }
+
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient)throw new Error("Supabase client unavailable");
       // Reuse list_members: this exact endpoint is already confirmed working
@@ -3182,7 +3187,9 @@
         loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
         lastActive:c.last_active||c.updated_at||c.created_at
       }));
-      try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
+      if(localStorage.getItem(OFFLINE_PENDING_KEY)!=="1") {
+        try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
+      }
       if(shouldRender){localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,customers:[]}));renderAll();}
       const countNode=document.getElementById("customersDirectoryCount");
       if(countNode)countNode.textContent=String(state.customers.length);
@@ -4889,16 +4896,18 @@ async function demo2AdminMemberAction(i,action){
       });
     }
 
-    async function pushStateToSupabase() {
+    async function pushStateToSupabase(sourceState = state) {
       if (!supabaseClient) initSupabaseClient();
       if (!supabaseClient) throw new Error("Supabase client unavailable");
-      const payload = JSON.parse(JSON.stringify({ ...state, customers: [] }));
-      const { error } = await supabaseClient.from("retail_app_state").upsert({
+      const payload = JSON.parse(JSON.stringify({ ...sourceState, customers: [] }));
+      const { data, error } = await supabaseClient.from("retail_app_state").upsert({
         id: "default_shop",
         state: payload,
         updated_at: new Date().toISOString()
-      }, { onConflict: "id" });
+      }, { onConflict: "id" }).select("id,updated_at").single();
       if (error) throw error;
+      if (!data || data.id !== "default_shop") throw new Error("Cloud State save verify nahi hua.");
+      return data;
     }
 
     async function connectCloudAndHydrate() {
@@ -4926,10 +4935,11 @@ async function demo2AdminMemberAction(i,action){
       let localCustomerBackup = [];
       try { localCustomerBackup = JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY) || "[]"); } catch (_) {}
       await loadRetailCustomersFromSupabase(false);
-      if (hasOfflineChanges && Array.isArray(localCustomerBackup) && localCustomerBackup.length) {
+      if (hasOfflineChanges && Array.isArray(localCustomerBackup)) {
         const merged = new Map();
-        const keyOf = c => String(c.id || c.phone || (c.name || "").toLowerCase());
+        const keyOf = c => retailCustomerKey(c);
         for (const c of state.customers) merged.set(keyOf(c), c);
+        // Local offline values win on a matching phone/customer key.
         for (const c of localCustomerBackup) merged.set(keyOf(c), c);
         state.customers = Array.from(merged.values());
       }
@@ -4965,22 +4975,54 @@ async function demo2AdminMemberAction(i,action){
     }
 
     async function flushOfflineSync(showMsg = true) {
-      if (!navigator.onLine) throw new Error("Internet abhi band hai");
-      initSupabaseClient();
-      if (!supabaseClient) throw new Error("Supabase client unavailable");
-      await pushStateToSupabase();
-      const customers = state.customers || [];
-      for (const customer of customers) await persistRetailCustomerRecord(customer);
-      const deletes = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
-      if (deletes.length) {
-        await demo2InvokeAccounts({body:{action:"delete_retail_customers",ids:deletes}});
-        localStorage.removeItem(OFFLINE_DELETES_KEY);
-      }
-      localStorage.removeItem(OFFLINE_PENDING_KEY);
-      localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(customers));
-      if (showMsg) showToast("☁️ Offline backup ka data Supabase mein sync ho gaya");
-      updateConnectionStatus();
-      return true;
+      if (offlineSyncPromise) return offlineSyncPromise;
+      offlineSyncPromise = (async () => {
+        if (!navigator.onLine) throw new Error("Internet abhi band hai");
+        if (!cloudReady) throw new Error("Supabase Cloud abhi poori tarah ready nahi hai; phone backup safe hai.");
+        initSupabaseClient();
+        if (!supabaseClient) throw new Error("Supabase client unavailable");
+
+        // Freeze one consistent batch. Any edits made while this batch uploads
+        // remain pending for the next pass instead of being marked as synced.
+        const stateBatch = JSON.parse(JSON.stringify(state));
+        const stateBatchForCompare = JSON.stringify({ ...stateBatch, customers: [] });
+        const customersBatch = JSON.parse(JSON.stringify(stateBatch.customers || []));
+        const customersBatchForCompare = JSON.stringify(customersBatch);
+        const deleteBatch = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
+        if (!Array.isArray(deleteBatch)) throw new Error("Offline delete queue unreadable; backup retained.");
+
+        await pushStateToSupabase(stateBatch);
+        for (const customer of customersBatch) {
+          const saved = await persistRetailCustomerRecord(customer);
+          if (!saved?.synced) throw new Error("Customer cloud save skip hua; Pending queue safe rakhi gayi.");
+        }
+        if (deleteBatch.length) {
+          const deleted = await demo2InvokeAccounts({body:{action:"delete_retail_customers",ids:deleteBatch}});
+          if (!deleted.data?.success) throw new Error("Customer delete queue ka cloud confirmation nahi mila.");
+          const remainingDeletesNow = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
+          const completed = new Set(deleteBatch.map(String));
+          const keep = (Array.isArray(remainingDeletesNow) ? remainingDeletesNow : []).filter(id => !completed.has(String(id)));
+          if (keep.length) localStorage.setItem(OFFLINE_DELETES_KEY, JSON.stringify(keep));
+          else localStorage.removeItem(OFFLINE_DELETES_KEY);
+        }
+
+        const currentStateForCompare = JSON.stringify({ ...state, customers: [] });
+        const currentCustomersForCompare = JSON.stringify(state.customers || []);
+        const remainingDeletes = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
+        const noConcurrentChanges = currentStateForCompare === stateBatchForCompare &&
+          currentCustomersForCompare === customersBatchForCompare &&
+          (!Array.isArray(remainingDeletes) || remainingDeletes.length === 0);
+        if (noConcurrentChanges) localStorage.removeItem(OFFLINE_PENDING_KEY);
+        else localStorage.setItem(OFFLINE_PENDING_KEY, "1");
+        localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || []));
+        if (showMsg) showToast(noConcurrentChanges
+          ? "☁️ Offline backup Supabase mein save aur verify ho gaya"
+          : "☁️ Batch save hua; naye changes abhi Sync Pending hain");
+        updateConnectionStatus();
+        return noConcurrentChanges;
+      })();
+      try { return await offlineSyncPromise; }
+      finally { offlineSyncPromise = null; }
     }
 
     function updateConnectionStatus() {
