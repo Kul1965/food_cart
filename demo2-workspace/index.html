@@ -3176,25 +3176,70 @@
     }
 
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
-      if(!supabaseClient)throw new Error("Supabase client unavailable");
-      // Keep the retail customer directory independent from login/staff profiles.
-      // Both endpoints use the same secured service-role Edge Function, but have
-      // distinct response contracts so a profile-list change cannot blank customers.
-      const result = await demo2InvokeAccounts({ body: { action: "list_retail_customers" } });
-      const rows = result.data?.customers;
-      if (!Array.isArray(rows)) throw new Error("Retail Customer API se valid list nahi mili.");
-      state.customers=rows.map(c=>({
-        id:c.id,name:c.name,phone:c.phone||"",address:c.address||"",photo:c.photo||"",notes:c.notes||"",
-        loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
+      if(!supabaseClient) throw new Error("Supabase client unavailable");
+
+      // Read both customer sources: list_members carries the member-side
+      // customer records, while list_retail_customers carries the full retail
+      // customer master (including registered/login and walk-in records).
+      const [memberResult, retailResult] = await Promise.all([
+        demo2InvokeAccounts({ body: { action: "list_members" } }),
+        demo2InvokeAccounts({ body: { action: "list_retail_customers" } })
+      ]);
+      const memberRetailRows = memberResult.data?.retail_customers;
+      const retailRows = retailResult.data?.customers;
+      if (!Array.isArray(memberRetailRows)) throw new Error("Members API se customer list nahi mili.");
+      if (!Array.isArray(retailRows)) throw new Error("Retail Customer API se valid list nahi mili.");
+
+      // Prefer the full retail row when the same customer is returned by both
+      // endpoints. Match by stable ID first and normalized phone second.
+      const merged = new Map();
+      const phoneKey = c => {
+        const phone = String(c.phone || "").replace(/[^0-9]/g, "");
+        return phone ? "phone:" + phone : "";
+      };
+      const addCustomer = (c, prefer = false) => {
+        if (!c) return;
+        const id = String(c.id || "");
+        const phone = phoneKey(c);
+        const key = id ? "id:" + id : (phone || "name:" + String(c.name || "").trim().toLowerCase());
+        if (!key || key === "name:") return;
+        const prior = merged.get(key);
+        if (!prior || prefer) merged.set(key, { ...(prior || {}), ...c });
+        // Also collapse records with different IDs but the same real phone.
+        if (phone) {
+          const phonePrior = merged.get(phone);
+          if (!phonePrior || prefer) merged.set(phone, { ...(phonePrior || {}), ...c });
+        }
+      };
+      memberRetailRows.forEach(c => addCustomer(c, false));
+      retailRows.forEach(c => addCustomer(c, true));
+
+      const uniqueRows = [];
+      const seen = new Set();
+      for (const [key, c] of merged) {
+        if (key.startsWith("phone:")) continue;
+        const identity = phoneKey(c) || ("id:" + String(c.id || key));
+        if (seen.has(identity)) continue;
+        seen.add(identity);
+        uniqueRows.push(c);
+      }
+      state.customers = uniqueRows.map(c => ({
+        id:c.id, name:c.name, phone:c.phone||"", address:c.address||"", photo:c.photo||"", notes:c.notes||"",
+        loyaltyPoints:Number(c.loyalty_points||0), totalOrders:Number(c.total_orders||0), totalSpend:Number(c.total_spend||0),
         lastActive:c.last_active||c.updated_at||c.created_at
       }));
+
+      // Never overwrite the device backup while offline changes are pending.
       if(localStorage.getItem(OFFLINE_PENDING_KEY)!=="1") {
         try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
       }
-      if(shouldRender){localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,customers:[]}));renderAll();}
+      if(shouldRender) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, customers: [] }));
+        renderAll();
+      }
       const countNode=document.getElementById("customersDirectoryCount");
-      if(countNode)countNode.textContent=String(state.customers.length);
-      console.info("Customer directory loaded from Supabase:",state.customers.length);
+      if(countNode) countNode.textContent=String(state.customers.length);
+      console.info("Customer directory loaded from list_members + list_retail_customers:", state.customers.length);
       return state.customers;
     }
 
