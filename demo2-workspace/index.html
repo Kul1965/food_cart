@@ -1880,7 +1880,7 @@
     <section class="page-section" id="page-admin-customers">
       <div class="section-heading-row">
         <div>
-          <h2 class="section-title">👥 Customer Members</h2>
+          <h2 class="section-title">👥 Customer Members <span id="customersDirectoryCount" class="chip">0</span></h2>
           <p class="section-sub">Customer cards yahin rahenge. Naya customer add karne ke liye form overlay kholein.</p>
         </div>
         <button type="button" class="btn btn-mint" onclick="openCustomerForm()">＋ Naya Customer</button>
@@ -3171,31 +3171,19 @@
     }
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient)throw new Error("Supabase client unavailable");
-      let data = null, directError = null;
-      const direct = await supabaseClient.from("retail_customers")
-        .select("id,name,phone,address,photo,notes,loyalty_points,total_orders,total_spend,last_active,is_walkin")
-        .order("last_active",{ascending:false,nullsFirst:false});
-      data = direct.data;
-      directError = direct.error;
-      // If the public table endpoint is blocked by stale grants/schema cache or
-      // returns an empty response, use the Admin-verified service-role endpoint.
-      if (directError || !Array.isArray(data) || data.length === 0) {
-        try {
-          const fallback = await demo2InvokeAccounts({ body: { action: "list_retail_customers" } });
-          if (Array.isArray(fallback.data?.customers) && fallback.data.customers.length) data = fallback.data.customers;
-          else if (directError) throw directError;
-        } catch (fallbackError) {
-          if (directError) throw new Error("Customer fetch failed: " + (directError.message || directError) + "; fallback: " + (fallbackError.message || fallbackError));
-          if (!Array.isArray(data)) throw fallbackError;
-        }
-      }
-      state.customers=(data||[]).map(c=>({
+      const result = await demo2InvokeAccounts({ body: { action: "list_retail_customers" } });
+      const rows = result.data?.customers;
+      if (!Array.isArray(rows)) throw new Error("Customer API ne valid list nahi bheji.");
+      state.customers=rows.map(c=>({
         id:c.id,name:c.name,phone:c.phone||"",address:c.address||"",photo:c.photo||"",notes:c.notes||"",
         loyaltyPoints:Number(c.loyalty_points||0),totalOrders:Number(c.total_orders||0),totalSpend:Number(c.total_spend||0),
         lastActive:c.last_active||c.updated_at||c.created_at
       }));
       try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers)); } catch (_) {}
       if(shouldRender){localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,customers:[]}));renderAll();}
+      const countNode=document.getElementById("customersDirectoryCount");
+      if(countNode)countNode.textContent=String(state.customers.length);
+      console.info("Customer directory loaded from Supabase:",state.customers.length);
       return state.customers;
     }
 
