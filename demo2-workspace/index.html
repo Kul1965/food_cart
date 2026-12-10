@@ -1223,7 +1223,24 @@
     @media(max-width:520px){.customer-form-layout{grid-template-columns:1fr}.customer-photo-picker{flex-direction:row;justify-content:flex-start;flex-wrap:wrap}.customer-photo-preview{width:68px;height:68px}.customer-fields{grid-template-columns:1fr}.customer-statement-summary{grid-template-columns:1fr}}
     @media print{#customerStatementModal{position:static;background:#fff!important}.customer-statement-content{color:#111!important}.customer-statement-content *{color:#111!important}}
 
-  </style>
+  
+:root[data-app-theme="mint"]{--bg-void:#03110c;--bg-base:#051c14;--bg-surface:#08291e;--bg-card:#0c3527;--bg-card-elevated:#114332;--bg-input:#062118;--mint-primary:#10b981;--mint-bright:#34d399;--mint-soft:#a7f3d0;--gold-primary:#f5b921;--gold-bright:#fcd34d;--text-main:#f0fdf4;--text-muted:#9bc4b3;--text-dim:#669482;--border-soft:rgba(52,211,153,.2);--border-gold:rgba(245,185,33,.42)}
+:root[data-app-theme="ocean"]{color-scheme:dark;--bg-void:#071323;--bg-base:#0b1e35;--bg-surface:#102b49;--bg-card:#15385b;--bg-card-elevated:#1c4771;--bg-input:#0b2542;--mint-primary:#2699e8;--mint-bright:#60c2ff;--mint-soft:#c4eaff;--gold-primary:#4ca3ed;--gold-bright:#9bd7ff;--text-main:#eff8ff;--text-muted:#a9cbe5;--text-dim:#7199bc;--border-soft:rgba(96,194,255,.22);--border-gold:rgba(76,163,237,.42)}
+:root[data-app-theme="berry"]{color-scheme:dark;--bg-void:#180b1b;--bg-base:#28102b;--bg-surface:#3a1740;--bg-card:#4b2052;--bg-card-elevated:#602a68;--bg-input:#321238;--mint-primary:#c052c9;--mint-bright:#e58bec;--mint-soft:#f5c8f7;--gold-primary:#d36bd8;--gold-bright:#f0a4f2;--text-main:#fff4ff;--text-muted:#e0b9e3;--text-dim:#b986bf;--border-soft:rgba(229,139,236,.22);--border-gold:rgba(211,107,216,.42)}
+:root[data-app-theme="ocean"] body,:root[data-app-theme="berry"] body{background:radial-gradient(circle at top right,var(--bg-surface),var(--bg-base) 48%,var(--bg-void));color:var(--text-main)}
+:root[data-app-theme="ocean"] .top-header,:root[data-app-theme="berry"] .top-header{background:linear-gradient(145deg,var(--bg-card-elevated),var(--bg-base))}
+:root[data-app-theme="ocean"] .card-3d,:root[data-app-theme="ocean"] .modal-card,:root[data-app-theme="berry"] .card-3d,:root[data-app-theme="berry"] .modal-card{background:linear-gradient(155deg,var(--bg-card),var(--bg-base));border-color:var(--border-gold)}
+:root[data-app-theme="ocean"] .bottom-nav,:root[data-app-theme="berry"] .bottom-nav{background:linear-gradient(180deg,var(--bg-surface),var(--bg-void));border-color:var(--border-soft)}
+:root[data-app-theme="ocean"] #demo2StaffRegisterPanel,:root[data-app-theme="berry"] #demo2StaffRegisterPanel{background:var(--bg-void)!important}
+.app-theme-dock{position:fixed;right:12px;bottom:82px;z-index:1100;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.app-theme-toggle{border:1px solid var(--border-gold);border-radius:999px;padding:10px 14px;background:var(--bg-card-elevated);color:var(--text-main);font-weight:800;box-shadow:var(--shadow-3d);font-size:13px}
+.app-theme-options{display:none;gap:7px;padding:9px;border:1px solid var(--border-soft);border-radius:16px;background:var(--bg-card);box-shadow:var(--shadow-3d)}
+.app-theme-options.open{display:flex}
+.app-theme-swatch{display:flex;align-items:center;gap:6px;border:1px solid var(--border-soft);border-radius:12px;padding:8px 10px;background:var(--bg-input);color:var(--text-main);font-size:12px;font-weight:800}
+.app-theme-dot{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid #ffffff66}
+@media(max-width:520px){.app-theme-dock{right:9px;bottom:78px}.app-theme-toggle{padding:9px 12px}}
+
+</style>
 </head>
 <body>
 <div id="demo2AdminAuth" style="display:none;position:fixed;inset:0;z-index:12000;background:rgba(2,12,8,.97);padding:18px;overflow:auto;align-items:center;justify-content:center"><div class="card-3d" style="width:min(480px,100%);margin:auto;padding:18px"><h2 class="card-title">Demo2 Admin Setup / Login</h2><p id="demo2AdminAuthIntro" class="section-sub"></p><div id="demo2AdminSetupFields"><input class="input" id="demo2AdminName" placeholder="Admin full name"><input class="input" id="demo2AdminUsername" placeholder="Create username"><input class="input" id="demo2AdminPassword" type="password" placeholder="Create password (8+ chars)"><button class="btn btn-mint" onclick="demo2CreateFirstAdmin()">Create Admin Account</button></div><div id="demo2AdminLoginFields" style="display:none"><input class="input" id="demo2LoginUsername" placeholder="Admin username"><input class="input" id="demo2LoginPassword" type="password" placeholder="Password"><button class="btn btn-gold" onclick="demo2AdminLogin()">Admin Login</button></div><p id="demo2AdminAuthMessage" class="section-sub"></p><button class="btn btn-sm" onclick="document.getElementById('demo2AdminAuth').style.display='none';openMemberAuth()">Customer / Staff Login</button></div></div>
@@ -2075,6 +2092,7 @@
     </section>
   </div>
 
+  <div class="app-theme-dock" id="appThemeDock"><div class="app-theme-options" id="appThemeOptions"><button type="button" class="app-theme-swatch" onclick="setAppTheme('mint')"><i class="app-theme-dot" style="background:#10b981"></i> Mint</button><button type="button" class="app-theme-swatch" onclick="setAppTheme('ocean')"><i class="app-theme-dot" style="background:#2699e8"></i> Ocean</button><button type="button" class="app-theme-swatch" onclick="setAppTheme('berry')"><i class="app-theme-dot" style="background:#c052c9"></i> Berry</button></div><button type="button" class="app-theme-toggle" id="appThemeToggle" onclick="toggleAppThemePicker()">🎨 Colour</button></div>
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav" id="bottomNav"></nav>
 
@@ -3922,6 +3940,9 @@ ${reportHtml}
 <script>
 window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve}))).then(()=>{document.documentElement.dataset.ready="true"})});
 <\/script>
+<script>
+(function(){const allowed=['mint','ocean','berry'];window.setAppTheme=function(t){if(!allowed.includes(t))return;document.documentElement.setAttribute('data-app-theme',t);try{localStorage.setItem('demo2_app_theme',t)}catch(e){}const n={mint:'Mint Green',ocean:'Ocean Blue',berry:'Berry Purple'};const b=document.getElementById('appThemeToggle');if(b)b.textContent='🎨 '+n[t];const p=document.getElementById('appThemeOptions');if(p)p.classList.remove('open')};window.toggleAppThemePicker=function(){const p=document.getElementById('appThemeOptions');if(p)p.classList.toggle('open')};let t='mint';try{t=localStorage.getItem('demo2_app_theme')||'mint'}catch(e){}window.setAppTheme(t)})();
+</script>
 </body></html>`;
 
       win.document.open();
