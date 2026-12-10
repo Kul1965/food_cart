@@ -5065,7 +5065,15 @@ async function demo2AdminMemberAction(i,action){
       }
       renderAll();
       cloudReady = true;
-      if (hasOfflineChanges) await flushOfflineSync(false);
+      // The shared POS backup is admin-owned. A customer session (for example
+      // Raju's Storefront login) may read the public catalogue/customer data,
+      // but must never upload the device-wide POS backup. Keep the offline
+      // pending flag and backup untouched until an authenticated Admin opens POS.
+      if (hasOfflineChanges && demo2AdminUser?.id) {
+        await flushOfflineSync(false);
+      } else if (hasOfflineChanges) {
+        console.info("POS cloud sync deferred: Admin permission is required; local backup retained.");
+      }
       if (cloudChannel) supabaseClient.removeChannel(cloudChannel);
       if (customerCloudChannel) supabaseClient.removeChannel(customerCloudChannel);
       customerCloudChannel = supabaseClient.channel("retail-customers-cloud")
