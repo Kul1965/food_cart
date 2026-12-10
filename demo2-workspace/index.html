@@ -3157,7 +3157,7 @@
     async function persistRetailCustomerRecord(customer) {
       if(!customer)return;
       try { localStorage.setItem(OFFLINE_CUSTOMERS_KEY, JSON.stringify(state.customers || [])); } catch (_) {}
-      if(!supabaseClient||!cloudReady||!navigator.onLine)return;
+      if(!cloudReady||!navigator.onLine)return;
       const row={
         id:String(customer.id||("c-"+Date.now())), customer_key:retailCustomerKey(customer),
         name:String(customer.name||"Customer"), phone:String(customer.phone||""), address:String(customer.address||""),
@@ -3165,15 +3165,9 @@
         total_orders:Number(customer.totalOrders||0), total_spend:Number(customer.totalSpend||0),
         last_active:customer.lastActive||new Date().toISOString(),
         is_walkin:!String(customer.phone||"").replace(/[^0-9]/g,"")||String(customer.phone||"").toUpperCase().startsWith("WALKIN")||customer.name==="Walk-in Customer",
-        source:"retail_pos", updated_at:new Date().toISOString()
+        source:"retail_pos"
       };
-      const {data:existing,error:findError}=await supabaseClient.from("retail_customers").select("id").eq("id",row.id).maybeSingle();
-      if(findError)throw findError;
-      const {id:rowId,...updateRow}=row;
-      const result=existing
-        ? await supabaseClient.from("retail_customers").update(updateRow).eq("id",rowId)
-        : await supabaseClient.from("retail_customers").upsert(row,{onConflict:"customer_key"});
-      if(result.error)throw result.error;
+      await demo2InvokeAccounts({body:{action:"upsert_retail_customer",customer:row}});
     }
     async function loadRetailCustomersFromSupabase(shouldRender=true) {
       if(!supabaseClient)throw new Error("Supabase client unavailable");
@@ -4978,8 +4972,7 @@ async function demo2AdminMemberAction(i,action){
       for (const customer of customers) await persistRetailCustomerRecord(customer);
       const deletes = JSON.parse(localStorage.getItem(OFFLINE_DELETES_KEY) || "[]");
       if (deletes.length) {
-        const { error } = await supabaseClient.from("retail_customers").delete().in("id", deletes);
-        if (error) throw error;
+        await demo2InvokeAccounts({body:{action:"delete_retail_customers",ids:deletes}});
         localStorage.removeItem(OFFLINE_DELETES_KEY);
       }
       localStorage.removeItem(OFFLINE_PENDING_KEY);
