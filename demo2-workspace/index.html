@@ -3248,7 +3248,11 @@
           (retailFetch.reason?.message || retailFetch.reason));
       }
       if (retailFetch.status === "fulfilled" && retailFetch.value.error) {
-        console.warn("Retail customer table fetch failed:", retailFetch.value.error.message || retailFetch.value.error);
+        console.error("Retail customer table fetch failed:", retailFetch.value.error);
+        if (!memberRetailRows.length && !memberProfiles.length) {
+          throw new Error("Supabase retail_customers read failed: " +
+            (retailFetch.value.error.message || retailFetch.value.error.details || "Unknown database read error"));
+        }
       }
 
       // Merge by normalized phone, otherwise stable ID. Retail master rows
