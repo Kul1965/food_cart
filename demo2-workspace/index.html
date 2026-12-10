@@ -1423,6 +1423,74 @@
 :root[data-app-theme="sky"] #rangeBtn-today,:root[data-app-theme="sky"] #rangeBtn-7d,:root[data-app-theme="sky"] #rangeBtn-30d,:root[data-app-theme="sky"] #rangeBtn-all{color:#2b414d!important;background:linear-gradient(145deg,#edf2f3,#d3dfe3)!important;border-color:#bdcdd3!important;box-shadow:0 3px 0 #adbec4,0 6px 11px rgba(15,35,45,.15),inset 0 1px 0 #fff!important}
 :root[data-app-theme="sky"] #rangeBtn-today.btn-gold,:root[data-app-theme="sky"] #rangeBtn-7d.btn-gold,:root[data-app-theme="sky"] #rangeBtn-30d.btn-gold,:root[data-app-theme="sky"] #rangeBtn-all.btn-gold{background:linear-gradient(145deg,#d6e3e6,#b8cdd3)!important;color:#263f4b!important}
 #rangeBtn-today:focus-visible,#rangeBtn-7d:focus-visible,#rangeBtn-30d:focus-visible,#rangeBtn-all:focus-visible{outline:3px solid var(--gold-bright)!important;outline-offset:2px!important}
+
+/* Reference-matched Babita Food Cart finish: deep forest, warm gold, clear type, soft 3D */
+:root[data-app-theme="mint"]{
+ --bg-void:#031d15;--bg-base:#06271c;--bg-surface:#0a3023;--bg-card:#0b3023;--bg-card-elevated:#103b2b;--bg-input:#09281e;
+ --text-main:#f1f5ef;--text-muted:#b5c7bb;--text-dim:#91aa9b;
+ --mint-primary:#159b69;--mint-bright:#27bd83;--mint-soft:#174d38;
+ --gold-primary:#d9a91e;--gold-bright:#f2c94c;--border-soft:rgba(112,174,140,.20);--border-gold:rgba(226,185,63,.32);
+ --shadow-3d:0 4px 0 rgba(0,0,0,.28),0 9px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.07)
+}
+:root[data-app-theme="ocean"]{
+ --bg-void:#101e2c;--bg-base:#14283a;--bg-surface:#1a3448;--bg-card:#1b3548;--bg-card-elevated:#23445a;--bg-input:#142c3d;
+ --text-main:#f0f4f6;--text-muted:#b6c6d0;--text-dim:#91a6b4;
+ --mint-primary:#4d8eaa;--mint-bright:#70b0c8;--mint-soft:#254b60;
+ --gold-primary:#d3a94d;--gold-bright:#efc66b;--border-soft:rgba(120,169,190,.20);--border-gold:rgba(211,169,77,.34);
+ --shadow-3d:0 4px 0 rgba(0,0,0,.3),0 9px 18px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.07)
+}
+:root[data-app-theme="berry"]{
+ --bg-void:#1b2023;--bg-base:#242a2e;--bg-surface:#30383c;--bg-card:#30383c;--bg-card-elevated:#3a4449;--bg-input:#252d31;
+ --text-main:#f1f2ef;--text-muted:#c1c9c8;--text-dim:#9aa7a5;
+ --mint-primary:#899e9a;--mint-bright:#a9bcb6;--mint-soft:#3b504b;
+ --gold-primary:#bd985e;--gold-bright:#d8b777;--border-soft:rgba(190,204,198,.17);--border-gold:rgba(189,152,94,.3);
+ --shadow-3d:0 4px 0 rgba(0,0,0,.32),0 9px 18px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.08)
+}
+:root[data-app-theme="sky"]{
+ color-scheme:light;--bg-void:#e4ebe7;--bg-base:#edf2ee;--bg-surface:#f5f7f4;--bg-card:#f7f9f6;--bg-card-elevated:#e9efea;--bg-input:#ffffff;
+ --text-main:#263d32;--text-muted:#5f7468;--text-dim:#829188;
+ --mint-primary:#267653;--mint-bright:#398b66;--mint-soft:#dce9df;
+ --gold-primary:#a7832e;--gold-bright:#c29d45;--border-soft:rgba(48,104,73,.17);--border-gold:rgba(167,131,46,.3);
+ --shadow-3d:0 4px 0 rgba(47,70,55,.12),0 9px 18px rgba(47,70,55,.12),inset 0 1px 0 rgba(255,255,255,.9)
+}
+:root[data-app-theme="mint"] body{background:linear-gradient(160deg,#06271c 0%,#031b14 100%)!important;color:#f1f5ef!important}
+:root[data-app-theme="ocean"] body{background:linear-gradient(160deg,#14283a 0%,#0b1925 100%)!important;color:#f0f4f6!important}
+:root[data-app-theme="berry"] body{background:linear-gradient(160deg,#242a2e 0%,#171c20 100%)!important;color:#f1f2ef!important}
+:root[data-app-theme="sky"] body{background:linear-gradient(160deg,#e8efea 0%,#dce6df 100%)!important;color:#263d32!important}
+:root[data-app-theme="mint"] .top-header,:root[data-app-theme="mint"] .bottom-nav{background:linear-gradient(145deg,#092d20,#041d15)!important;border-color:#174b36!important;color:#f1f5ef!important}
+:root[data-app-theme="ocean"] .top-header,:root[data-app-theme="ocean"] .bottom-nav{background:linear-gradient(145deg,#1b3548,#102536)!important;border-color:#34566b!important;color:#f0f4f6!important}
+:root[data-app-theme="berry"] .top-header,:root[data-app-theme="berry"] .bottom-nav{background:linear-gradient(145deg,#343d42,#20272b)!important;border-color:#515d62!important;color:#f1f2ef!important}
+:root[data-app-theme="sky"] .top-header,:root[data-app-theme="sky"] .bottom-nav{background:linear-gradient(145deg,#f8faf7,#e4ece6)!important;border-color:#cbd9ce!important;color:#263d32!important}
+:root[data-app-theme="mint"] .card-3d,:root[data-app-theme="mint"] .modal-card,:root[data-app-theme="mint"] .product-card,:root[data-app-theme="mint"] .kpi-card,:root[data-app-theme="mint"] .filter-card,:root[data-app-theme="mint"] .table-wrap{background:linear-gradient(145deg,#0d3526,#08291e)!important;color:#f1f5ef!important;border:1px solid #174b36!important}
+:root[data-app-theme="ocean"] .card-3d,:root[data-app-theme="ocean"] .modal-card,:root[data-app-theme="ocean"] .product-card,:root[data-app-theme="ocean"] .kpi-card,:root[data-app-theme="ocean"] .filter-card,:root[data-app-theme="ocean"] .table-wrap{background:linear-gradient(145deg,#203e52,#172f41)!important;color:#f0f4f6!important;border:1px solid #34566b!important}
+:root[data-app-theme="berry"] .card-3d,:root[data-app-theme="berry"] .modal-card,:root[data-app-theme="berry"] .product-card,:root[data-app-theme="berry"] .kpi-card,:root[data-app-theme="berry"] .filter-card,:root[data-app-theme="berry"] .table-wrap{background:linear-gradient(145deg,#394348,#2c3439)!important;color:#f1f2ef!important;border:1px solid #566268!important}
+:root[data-app-theme="sky"] .card-3d,:root[data-app-theme="sky"] .modal-card,:root[data-app-theme="sky"] .product-card,:root[data-app-theme="sky"] .kpi-card,:root[data-app-theme="sky"] .filter-card,:root[data-app-theme="sky"] .table-wrap{background:linear-gradient(145deg,#fbfcfa,#eaf0eb)!important;color:#263d32!important;border:1px solid #cfdbd1!important}
+:root[data-app-theme="mint"] .card-3d *,:root[data-app-theme="mint"] .modal-card *,:root[data-app-theme="mint"] .product-card *,:root[data-app-theme="mint"] .kpi-card *,:root[data-app-theme="mint"] .filter-card *,:root[data-app-theme="mint"] .table-wrap *{color:inherit}
+:root[data-app-theme="ocean"] .card-3d *,:root[data-app-theme="ocean"] .modal-card *,:root[data-app-theme="ocean"] .product-card *,:root[data-app-theme="ocean"] .kpi-card *,:root[data-app-theme="ocean"] .filter-card *,:root[data-app-theme="ocean"] .table-wrap *{color:inherit}
+:root[data-app-theme="berry"] .card-3d *,:root[data-app-theme="berry"] .modal-card *,:root[data-app-theme="berry"] .product-card *,:root[data-app-theme="berry"] .kpi-card *,:root[data-app-theme="berry"] .filter-card *,:root[data-app-theme="berry"] .table-wrap *{color:inherit}
+:root[data-app-theme="sky"] .card-3d *,:root[data-app-theme="sky"] .modal-card *,:root[data-app-theme="sky"] .product-card *,:root[data-app-theme="sky"] .kpi-card *,:root[data-app-theme="sky"] .filter-card *,:root[data-app-theme="sky"] .table-wrap *{color:inherit}
+:root[data-app-theme="mint"] .section-title,:root[data-app-theme="mint"] .page-title,:root[data-app-theme="mint"] .kpi-value{color:#f2c94c!important}
+:root[data-app-theme="ocean"] .section-title,:root[data-app-theme="ocean"] .page-title,:root[data-app-theme="ocean"] .kpi-value{color:#efc66b!important}
+:root[data-app-theme="berry"] .section-title,:root[data-app-theme="berry"] .page-title,:root[data-app-theme="berry"] .kpi-value{color:#d8b777!important}
+:root[data-app-theme="sky"] .section-title,:root[data-app-theme="sky"] .page-title,:root[data-app-theme="sky"] .kpi-value{color:#9a7628!important}
+:root[data-app-theme="mint"] .input,:root[data-app-theme="mint"] .textarea,:root[data-app-theme="mint"] select{background:#09281e!important;color:#f1f5ef!important;border-color:#315b47!important}
+:root[data-app-theme="ocean"] .input,:root[data-app-theme="ocean"] .textarea,:root[data-app-theme="ocean"] select{background:#142c3d!important;color:#f0f4f6!important;border-color:#46677a!important}
+:root[data-app-theme="berry"] .input,:root[data-app-theme="berry"] .textarea,:root[data-app-theme="berry"] select{background:#252d31!important;color:#f1f2ef!important;border-color:#59656a!important}
+:root[data-app-theme="sky"] .input,:root[data-app-theme="sky"] .textarea,:root[data-app-theme="sky"] select{background:#fff!important;color:#263d32!important;border-color:#cbd9ce!important}
+:root[data-app-theme="mint"] .btn,:root[data-app-theme="mint"] .nav-pill,:root[data-app-theme="mint"] .icon-btn{background:linear-gradient(145deg,#124630,#092b1e)!important;color:#eaf4ed!important;border-color:#286447!important}
+:root[data-app-theme="ocean"] .btn,:root[data-app-theme="ocean"] .nav-pill,:root[data-app-theme="ocean"] .icon-btn{background:linear-gradient(145deg,#2c536b,#1b394d)!important;color:#eff5f7!important;border-color:#52768a!important}
+:root[data-app-theme="berry"] .btn,:root[data-app-theme="berry"] .nav-pill,:root[data-app-theme="berry"] .icon-btn{background:linear-gradient(145deg,#4a565c,#303b40)!important;color:#f1f2ef!important;border-color:#68747a!important}
+:root[data-app-theme="sky"] .btn,:root[data-app-theme="sky"] .nav-pill,:root[data-app-theme="sky"] .icon-btn{background:linear-gradient(145deg,#f9fbf8,#e2ebe4)!important;color:#294437!important;border-color:#c3d2c7!important}
+:root[data-app-theme] .btn-gold,:root[data-app-theme] .nav-pill.active{background:linear-gradient(145deg,#e7b92e,#c99212)!important;color:#182b20!important;border-color:#f0ca58!important;box-shadow:0 3px 0 rgba(91,64,7,.4),0 7px 13px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.35)!important}
+:root[data-app-theme] .card-3d,:root[data-app-theme] .modal-card,:root[data-app-theme] .product-card,:root[data-app-theme] .kpi-card,:root[data-app-theme] .filter-card,:root[data-app-theme] .table-wrap{box-shadow:var(--shadow-3d)!important}
+:root[data-app-theme] .section-sub{color:var(--text-muted)!important;text-shadow:none!important}
+:root[data-app-theme="mint"] .card-3d .section-sub,:root[data-app-theme="mint"] .kpi-label{color:#b5c7bb!important}
+:root[data-app-theme="ocean"] .card-3d .section-sub,:root[data-app-theme="ocean"] .kpi-label{color:#b6c6d0!important}
+:root[data-app-theme="berry"] .card-3d .section-sub,:root[data-app-theme="berry"] .kpi-label{color:#c1c9c8!important}
+:root[data-app-theme="sky"] .card-3d .section-sub,:root[data-app-theme="sky"] .kpi-label{color:#5f7468!important}
+:root[data-app-theme="mint"] .theme-cycle-btn{color:#f1f5ef!important}
+:root[data-app-theme="ocean"] .theme-cycle-btn,:root[data-app-theme="berry"] .theme-cycle-btn{color:#f1f4f5!important}
+:root[data-app-theme="sky"] .theme-cycle-btn{color:#263d32!important}
 </style>
 </head>
 <body>
