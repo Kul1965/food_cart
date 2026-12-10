@@ -2001,6 +2001,149 @@
 :root[data-app-theme="sky"] .page-section textarea::placeholder{color:#64766c!important;opacity:1!important}
 
 </style>
+
+<style id="demo2-unified-visual-skin">
+/* DEMO_2 unified visual skin: shared visual language, existing app layout/logic preserved */
+:root{
+ --demo-dark-bg:#061810;--demo-card:#0b291d;--demo-card-hover:#0e3324;
+ --demo-header:linear-gradient(145deg,#04120c 0%,#082419 100%);
+ --demo-gold:#f4b41a;--demo-text:#e6f2ec;--demo-muted:#b7c9bf;
+ --demo-border:#23533e;--demo-green:#00a884;
+ --demo-shadow:0 10px 25px rgba(2,10,6,.48),0 3px 8px rgba(0,0,0,.28);
+ --demo-btn-shadow:0 3px 0 rgba(2,12,8,.72),0 6px 14px rgba(0,0,0,.28);
+}
+:root[data-app-theme="mint"]{
+ --demo-page:#061810;--demo-panel:#0b291d;--demo-card-bg:#0b291d;
+ --demo-field:#082419;--demo-ink:#f5fff9;--demo-hint:#bfd2c8;
+ --demo-accent:#f4b41a;--demo-line:#23533e;--demo-button:#0e3324;
+}
+:root[data-app-theme="ocean"]{
+ --demo-page:#071323;--demo-panel:#102b49;--demo-card-bg:#15385b;
+ --demo-field:#0b2542;--demo-ink:#f3f8ff;--demo-hint:#c1d2e3;
+ --demo-accent:#ffd166;--demo-line:#315b80;--demo-button:#173d61;
+}
+:root[data-app-theme="berry"]{
+ --demo-page:#171b20;--demo-panel:#303943;--demo-card-bg:#303943;
+ --demo-field:#252d35;--demo-ink:#f3f5f6;--demo-hint:#c3cbd0;
+ --demo-accent:#e6c36b;--demo-line:#59656e;--demo-button:#3a4650;
+}
+:root[data-app-theme="sky"]{
+ --demo-page:#303d36;--demo-panel:#fffdf8;--demo-card-bg:#fffdf8;
+ --demo-field:#f7f8f3;--demo-ink:#263b32;--demo-hint:#64776d;
+ --demo-accent:#c18b12;--demo-line:#d7dfd6;--demo-button:#e8eee7;
+}
+:root[data-app-theme] body{
+ background:radial-gradient(circle at top right,color-mix(in srgb,var(--demo-panel) 78%,transparent),var(--demo-page) 72%)!important;
+}
+:root[data-app-theme] .top-header{
+ background:var(--demo-header)!important;border:1px solid var(--demo-line)!important;
+ border-radius:24px!important;box-shadow:var(--demo-shadow)!important;
+}
+:root[data-app-theme] .shop-title,
+:root[data-app-theme] .section-title,
+:root[data-app-theme] .page-title,
+:root[data-app-theme] .page-heading,
+:root[data-app-theme] .card-title,
+:root[data-app-theme] .kpi-value{color:var(--demo-accent)!important}
+:root[data-app-theme] .shop-tagline,
+:root[data-app-theme] .admin-status-line,
+:root[data-app-theme] .section-sub,
+:root[data-app-theme] .kpi-label{color:var(--demo-hint)!important}
+:root[data-app-theme] .card-3d,
+:root[data-app-theme] .page-section,
+:root[data-app-theme] .modal-card,
+:root[data-app-theme] .product-card,
+:root[data-app-theme] .quick-product-card,
+:root[data-app-theme] .kpi-card,
+:root[data-app-theme] .filter-card,
+:root[data-app-theme] .table-wrap,
+:root[data-app-theme] .customer-form-card{
+ background:var(--demo-card-bg)!important;color:var(--demo-ink)!important;
+ border:1px solid var(--demo-line)!important;border-radius:20px!important;
+ box-shadow:var(--demo-shadow)!important;
+}
+:root[data-app-theme] .card-3d *,
+:root[data-app-theme] .page-section *,
+:root[data-app-theme] .modal-card *,
+:root[data-app-theme] .product-card *,
+:root[data-app-theme] .kpi-card *,
+:root[data-app-theme] .customer-form-card *{text-shadow:none}
+:root[data-app-theme] .form-label,
+:root[data-app-theme] label,
+:root[data-app-theme] .table-wrap th{color:var(--demo-ink)!important}
+:root[data-app-theme] input:not([type=checkbox]):not([type=radio]),
+:root[data-app-theme] select,
+:root[data-app-theme] textarea,
+:root[data-app-theme] .input,
+:root[data-app-theme] .select,
+:root[data-app-theme] .textarea{
+ background:var(--demo-field)!important;color:var(--demo-ink)!important;
+ -webkit-text-fill-color:var(--demo-ink)!important;
+ border:1px solid var(--demo-line)!important;border-radius:14px!important;
+ opacity:1!important;caret-color:var(--demo-accent)!important;
+}
+:root[data-app-theme] input::placeholder,
+:root[data-app-theme] textarea::placeholder,
+:root[data-app-theme] .input::placeholder,
+:root[data-app-theme] .textarea::placeholder{
+ color:var(--demo-hint)!important;-webkit-text-fill-color:var(--demo-hint)!important;
+ opacity:1!important;
+}
+:root[data-app-theme] select option{background:var(--demo-field)!important;color:var(--demo-ink)!important}
+:root[data-app-theme] input:focus,
+:root[data-app-theme] select:focus,
+:root[data-app-theme] textarea:focus{
+ outline:2px solid var(--demo-accent)!important;outline-offset:1px!important;
+}
+:root[data-app-theme] .btn,
+:root[data-app-theme] .nav-pill,
+:root[data-app-theme] .icon-btn,
+:root[data-app-theme] .bottom-nav-btn{
+ border-radius:14px!important;font-weight:750!important;
+ box-shadow:var(--demo-btn-shadow)!important;transition:transform .15s ease,filter .15s ease!important;
+}
+:root[data-app-theme] .btn-mint,
+:root[data-app-theme] .nav-pill,
+:root[data-app-theme] .icon-btn{
+ background:linear-gradient(145deg,var(--demo-button),var(--demo-panel))!important;
+ color:var(--demo-ink)!important;border:1px solid var(--demo-line)!important;
+}
+:root[data-app-theme] .btn-gold,
+:root[data-app-theme] .nav-pill.active{
+ background:linear-gradient(145deg,#ffd34f,var(--demo-gold))!important;
+ color:#17251d!important;border:1px solid #ffe08a!important;
+}
+:root[data-app-theme] .btn-danger{color:#fff!important}
+:root[data-app-theme] .btn:active,
+:root[data-app-theme] .nav-pill:active,
+:root[data-app-theme] .icon-btn:active{transform:translateY(2px)!important;filter:brightness(1.08)}
+:root[data-app-theme] .bottom-nav{
+ background:linear-gradient(180deg,var(--demo-panel),var(--demo-page))!important;
+ border-top:1px solid var(--demo-line)!important;box-shadow:0 -8px 22px rgba(0,0,0,.24)!important;
+}
+:root[data-app-theme] .bottom-nav-btn{color:var(--demo-ink)!important}
+:root[data-app-theme] .bottom-nav-btn.active{color:var(--demo-accent)!important}
+:root[data-app-theme] .chip,
+:root[data-app-theme] .info-pill{
+ background:var(--demo-button)!important;color:var(--demo-ink)!important;
+ border:1px solid var(--demo-line)!important;
+}
+:root[data-app-theme] .chip.gold{color:var(--demo-accent)!important}
+:root[data-app-theme] .table-wrap td{color:var(--demo-ink)!important}
+:root[data-app-theme] .muted,
+:root[data-app-theme] small{color:var(--demo-hint)}
+@media(hover:hover){
+ :root[data-app-theme] .btn:hover,
+ :root[data-app-theme] .nav-pill:hover,
+ :root[data-app-theme] .icon-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+}
+@media(max-width:600px){
+ :root[data-app-theme] .card-3d,
+ :root[data-app-theme] .page-section,
+ :root[data-app-theme] .modal-card{border-radius:18px!important}
+}
+</style>
+
 </head>
 <body>
 <div id="demo2AdminAuth" style="display:none;position:fixed;inset:0;z-index:12000;background:rgba(2,12,8,.97);padding:18px;overflow:auto;align-items:center;justify-content:center"><div class="card-3d" style="width:min(480px,100%);margin:auto;padding:18px"><h2 class="card-title">Demo2 Admin Setup / Login</h2><p id="demo2AdminAuthIntro" class="section-sub"></p><div id="demo2AdminSetupFields"><input class="input" id="demo2AdminName" placeholder="Admin full name"><input class="input" id="demo2AdminUsername" placeholder="Create username"><input class="input" id="demo2AdminPassword" type="password" placeholder="Create password (8+ chars)"><button class="btn btn-mint" onclick="demo2CreateFirstAdmin()">Create Admin Account</button></div><div id="demo2AdminLoginFields" style="display:none"><input class="input" id="demo2LoginUsername" placeholder="Admin username"><input class="input" id="demo2LoginPassword" type="password" placeholder="Password"><button class="btn btn-gold" onclick="demo2AdminLogin()">Admin Login</button></div><p id="demo2AdminAuthMessage" class="section-sub"></p><button class="btn btn-sm" onclick="document.getElementById('demo2AdminAuth').style.display='none';openMemberAuth()">Customer / Staff Login</button></div></div>
