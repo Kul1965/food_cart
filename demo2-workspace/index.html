@@ -1232,7 +1232,7 @@
   <h3 class="card-title">➕ Create Staff Login / Username &amp; Password</h3>
   <p class="section-sub">Pehle registered Customer / Member select karein, phir uska staff login username aur password set karein. Staff duty dene ke liye alag Staff Page bhi available rahega.</p>
   <input type="hidden" id="selectedStaffMemberId">
-  <div class="form-group"><label class="form-label">Existing Customer / Member Search</label><input class="input" id="staffMemberSearch" placeholder="Naam, username ya mobile search karein" oninput="demo2SearchMember(this.value)"><div id="staffMemberSuggestions" style="display:none;max-height:180px;overflow:auto;border:1px solid rgba(100,200,160,.3);border-radius:10px"></div></div>
+  <div class="form-group"><label class="form-label">Existing All Member / Staff Search</label><input class="input" id="staffMemberSearch" placeholder="Naam, username ya mobile search karein" oninput="demo2SearchMember(this.value)"><div id="staffMemberSuggestions" style="display:none;max-height:180px;overflow:auto;border:1px solid rgba(100,200,160,.3);border-radius:10px"></div></div>
   <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
     <div class="form-group"><label class="form-label">Full Name</label><input class="input" id="newStaffName" placeholder="Member ka naam"></div>
     <div class="form-group"><label class="form-label">Mobile</label><input class="input" id="newStaffPhone" placeholder="Mobile number"></div>
@@ -1247,11 +1247,11 @@
   <div id="demo2StaffRegisterPanel" style="display:none;position:fixed;inset:0;z-index:850;background:rgba(2,12,8,.97);padding:14px 14px 100px;overflow:auto">
     <div class="card-3d" style="max-width:760px;margin:14px auto;padding:16px">
       <div class="card-title-row"><h2 class="card-title">🧑‍🍳 Staff / Duty Register</h2><button class="btn btn-sm" onclick="closeDemo2StaffRegister()">Close</button></div>
-      <p class="section-sub">Customer / Member ko yahan se duty dein. Duty hatane par wahi account phir Customer rahega; purana duty aur salary record safe rahega.</p>
+      <p class="section-sub">Customer ya existing Staff account yahan se select karke duty assign / role change karein. Duty hatane par wahi account Customer rahega; purana duty aur salary record safe rahega.</p>
       <div class="card" style="padding:12px;margin:12px 0">
         <h3 class="card-title">➕ Member ko Duty Dein</h3>
         <label class="form-label" for="staffRegSearch">Customer / Member Search</label>
-        <input class="input" id="staffRegSearch" placeholder="Naam, username ya mobile likhein..." oninput="demo2RenderStaffMembers(this.value)">
+        <input class="input" id="staffRegSearch" placeholder="Naam, username, mobile ya role (Porter/Cook) likhein..." oninput="demo2RenderStaffMembers(this.value)">
         <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMember(Number(this.value))"><option value="">Customer Member list load ho rahi hai…</option></select>
         <div id="staffRegMemberCount" class="section-sub" style="margin-top:6px"></div>
         <div id="staffRegMemberList" style="max-height:190px;overflow:auto;margin:8px 0"></div>
@@ -3759,16 +3759,18 @@ function demo2RenderStaffMembers(q){
   const box=document.getElementById("staffRegMemberList"),dropdown=document.getElementById("staffRegMemberDropdown"),count=document.getElementById("staffRegMemberCount");
   if(!box)return;
   const term=String(q||"").trim().toLowerCase();
-  const customers=demo2MemberCache.filter(m=>m.role==="CUSTOMER"&&m.is_active!==false&&m.id&&/^[0-9a-f-]{36}$/i.test(m.id));
-  const rows=customers.filter(m=>[m.full_name,m.username,m.phone].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
+  const customers=demo2MemberCache.filter(m=>m.role!=="ADMIN"&&m.is_active!==false&&m.id&&/^[0-9a-f-]{36}$/i.test(m.id));
+  const roleNames={CUSTOMER:"Customer",PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"};
+  const rows=customers.filter(m=>[m.full_name,m.username,m.phone,m.role,roleNames[m.role]].some(v=>String(v||"").toLowerCase().includes(term))).slice(0,100);
   window.demo2StaffVisibleMembers=rows;
-  if(count)count.textContent=customers.length+" Customer account available · "+rows.length+" matching";
+  if(count)count.textContent=customers.length+" active login accounts · "+rows.length+" matching (Customer aur existing Staff dono)";
   if(dropdown){
-    dropdown.innerHTML='<option value="">'+(customers.length?'Dropdown se member chunein':'Abhi koi Customer login account nahi hai')+'</option>'+
-      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
+    dropdown.innerHTML='<option value="">'+(customers.length?'Member / Staff account dropdown se chunein':'Admin ke alawa koi active login account nahi mila')+'</option>'+
+      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.role]||m.role)+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
   }
-  box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam ya mobile se koi member nahi mila.":"Customer account abhi nahi hai. Pehle Member Registration ya Accounts se Customer ka username/password banayein; phir yahan list mein aa jayega.")+"</p>";
+  box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(roleNames[m.role]||m.role)+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam, username, mobile ya role se koi account nahi mila.":"Admin ke alawa koi active login account nahi mila. Accounts se Customer login banayein.")+"</p>";
 }
+
 function demo2ChooseStaffMember(i){
   const m=(window.demo2StaffVisibleMembers||[])[i]; if(!m)return;
   document.getElementById("staffRegMemberId").value=m.id||"";
