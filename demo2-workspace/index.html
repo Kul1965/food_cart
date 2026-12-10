@@ -3789,16 +3789,32 @@ async function demo2AssignStaffRole(){
     demo2RenderStaffManageList();
   }catch(e){msg.textContent=e.message||"Duty assign nahi hui.";}
 }
-function demo2RenderStaffManageList(){
-  const box=document.getElementById("staffRegManageList");
-  const historyBox=document.getElementById("staffRegHistoryList");
-  if(!box)return;
-  const staff=demo2MemberCache.filter(m=>!["ADMIN","CUSTOMER","RETAIL_CUSTOMER"].includes(m.role));
-  window.demo2StaffManageMembers=staff;
-  box.innerHTML=staff.length?staff.map((m,i)=>'<div class="card" style="padding:12px;margin:8px 0"><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">Duty: '+escHtml(m.role)+' · '+escHtml(m.username||"")+' · ₹'+Number(m.hourly_rate||0).toFixed(2)+'/hour</div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',\'remove_from_duty\')">Remove from Duty → Customer</button></div>').join(""):"<p class='section-sub'>Abhi koi member duty par nahi hai.</p>";
-  const all=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&m.role!=="ADMIN");
-  window.demo2StaffHistoryMembers=all;
-  if(historyBox)historyBox.innerHTML=all.length?all.map((m,i)=>'<div class="card" style="padding:10px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(m.username||"")+' · '+escHtml(m.role||"CUSTOMER")+'</div></div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',\'delete_history\')">🗑 Delete History</button></div>').join(""):"<p class='section-sub'>Koi member account nahi mila.</p>";
+async function demo2RenderStaffManageList(){
+ const box=document.getElementById("staffRegManageList"),historyBox=document.getElementById("staffRegHistoryList");if(!box)return;
+ const staff=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&["PORTER","SHOPKEEPER","COOK","STOREKEEPER"].includes(m.role));window.demo2StaffManageMembers=staff;
+ let sessions=[];
+ if(staff.length){box.innerHTML="<p class='section-sub'>Duty aur salary hisab load ho raha hai…</p>";const q=await supabaseClient.from("demo2_duty_sessions").select("id,user_id,started_at,ended_at,worked_minutes,pay_amount,hourly_rate,role").in("user_id",staff.map(m=>m.id)).order("started_at",{ascending:false});if(q.error){box.innerHTML="<p class='section-sub'>Duty hisab load nahi hua: "+escHtml(q.error.message)+"</p>";}else sessions=q.data||[];}
+ if(!staff.length)box.innerHTML="<p class='section-sub'>Abhi koi member duty par nahi hai.</p>";
+ else if(sessions.length||box.textContent.includes("hisab load ho raha")){
+  box.innerHTML=staff.map(function(m,i){
+   const rows=sessions.filter(x=>x.user_id===m.id),open=rows.find(x=>!x.ended_at),now=Date.now();
+   const worked=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.worked_minutes||0):Math.max(0,Math.round((now-new Date(x.started_at).getTime())/60000))),0);
+   const wages=rows.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(Math.max(0,(now-new Date(x.started_at).getTime())/3600000)*Number(x.hourly_rate||m.hourly_rate||0))),0);
+   const hrs=Math.floor(worked/60),mins=worked%60,roleLabel={PORTER:"Porter",SHOPKEEPER:"Shopkeeper",COOK:"Cook",STOREKEEPER:"Storekeeper"}[m.role]||m.role;
+   let h='<div class="card-3d" style="padding:14px;margin:10px 0;border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:18px">'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(roleLabel)+' · '+escHtml(m.phone||m.username||"")+'</div><span style="display:inline-block;margin-top:7px;padding:5px 11px;border-radius:20px;background:'+(open?'rgba(15,185,110,.18)':'rgba(190,50,80,.18)')+';color:'+(open?'#69e6b0':'#ff9aad')+';font-weight:800">'+(open?'● काम चालू':'● काम बंद')+'</span></div><b style="font-size:20px;color:var(--gold-bright);white-space:nowrap">₹'+Number(m.hourly_rate||0).toFixed(0)+' / hour</b></div>';
+   h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);padding:10px 0"><div><div class="section-sub">कुल समय</div><b>'+hrs+'h '+mins+'m</b></div><div><div class="section-sub">कुल मजदूरी</div><b>₹'+wages.toFixed(2)+'</b></div><div><div class="section-sub">काम स्थिति</div><b>'+(open?'ON':'OFF')+'</b></div></div>';
+   h+=open?'<button class="btn btn-gold" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',&#39;stop&#39;)">■ काम बंद करें (Duty OFF)</button>':'<button class="btn btn-mint" style="width:100%;margin-bottom:8px" onclick="demo2AdminToggleDuty('+i+',&#39;start&#39;)">▶ काम शुरू करें (Duty ON)</button>';
+   h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn btn-sm" onclick="demo2AdminMemberAction('+i+',&#39;remove_from_duty&#39;)">Remove कर्मचारी</button><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',&#39;delete_history&#39;)">वेतन / Duty History हटाएँ</button></div></div>';
+   return h;
+  }).join("");
+ }
+ const all=demo2MemberCache.filter(m=>m.id&&/^[0-9a-f-]{36}$/i.test(m.id)&&m.role!=="ADMIN");window.demo2StaffHistoryMembers=all;
+ if(historyBox)historyBox.innerHTML=all.length?all.map(function(m,i){return '<div class="card" style="padding:10px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>'+escHtml(m.full_name||m.username)+'</b><div class="section-sub">'+escHtml(m.username||"")+' · '+escHtml(m.role||"CUSTOMER")+'</div></div><button class="btn btn-sm btn-gold" onclick="demo2AdminMemberAction('+i+',&#39;delete_history&#39;)">🗑 Delete History</button></div>';}).join(""):"<p class='section-sub'>Koi member account nahi mila.</p>";
+}
+async function demo2AdminToggleDuty(i,mode){
+ const m=(window.demo2StaffManageMembers||[])[i];if(!m)return;
+ if(!confirm((m.full_name||m.username)+" ki Duty "+(mode==="start"?"शुरू":"बंद")+" karein?"))return;
+ try{const r=await supabaseClient.functions.invoke("demo2-accounts",{body:{action:"admin_toggle_duty",member_id:m.id,mode}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);showToast(r.data.message||"Duty update ho gayi.");await demo2LoadMembers();await demo2RenderStaffManageList();}catch(e){showToast(e.message||"Duty update nahi hui.",true);}
 }
 async function demo2AdminMemberAction(i,action){
   const list=action==="delete_history"?window.demo2StaffHistoryMembers:window.demo2StaffManageMembers;
