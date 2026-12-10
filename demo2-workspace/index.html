@@ -1663,21 +1663,6 @@
 :root[data-app-theme="berry"] .modal-card *,
 :root[data-app-theme="berry"] .filter-card *,
 :root[data-app-theme="berry"] .table-wrap *{color:#f1f2ef!important}
-
-/* Return-to-main-app button: visible gold face, dark readable lettering */
-.workspace-return-row .workspace-return-btn{
-  background:linear-gradient(180deg,#ffe58a 0%,#efc34b 55%,#d6a52a 100%)!important;
-  color:#123d2b!important;
-  -webkit-text-fill-color:#123d2b!important;
-  border:2px solid #9b741b!important;
-  box-shadow:0 4px 0 #8b6818,0 7px 14px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.72)!important;
-  text-shadow:none!important;
-  font-weight:900!important;
-  opacity:1!important;
-}
-.workspace-return-row .workspace-return-btn:visited,
-.workspace-return-row .workspace-return-btn:hover{color:#123d2b!important;-webkit-text-fill-color:#123d2b!important}
-.workspace-return-row .workspace-return-btn:active{transform:translateY(2px)!important}
 </style>
 </head>
 <body>
@@ -4700,8 +4685,7 @@ async function demo2StaffStatementPdf(i){
  const totalMinutes=ordered.reduce((n,x)=>n+Number(x.worked_minutes||0),0),totalPay=ordered.reduce((n,x)=>n+Number(x.pay_amount||0),0);
  const tr=ordered.map(x=>'<tr><td>'+new Date(x.started_at).toLocaleString()+'</td><td>'+(x.ended_at?new Date(x.ended_at).toLocaleString():"Duty ON")+'</td><td>'+Number(x.worked_minutes||0)+'</td><td>₹'+Number(x.hourly_rate||0).toFixed(2)+'</td><td>₹'+Number(x.pay_amount||0).toFixed(2)+'</td></tr>').join("");
  const w=window.open("","_blank");if(!w){showToast("PDF ke liye browser popup allow karein.",true);return;}
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Staff Statement</title><style>body{font:14px Arial;padding:24px;color:#111}h1{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:8px;text-align:left}th{background:#eee}.total{margin-top:18px;font-size:18px;font-weight:bold}@media print{button{display:none}}
-</style></head><body><h1>Staff Duty & Salary Statement</h1><b>'+escHtml(m.full_name||m.username)+'</b><p>Role: '+escHtml(m.duty_role||"Staff")+' · Mobile: '+escHtml(m.phone||"")+'</p><p>Generated: '+new Date().toLocaleString()+'</p><table><thead><tr><th>Duty ON</th><th>Duty OFF</th><th>Minutes</th><th>Rate / hour</th><th>Pay</th></tr></thead><tbody>'+(tr||'<tr><td colspan="5">No duty history</td></tr>')+'</tbody></table><div class="total">Total worked: '+Math.floor(totalMinutes/60)+'h '+(totalMinutes%60)+'m · Total salary: ₹'+totalPay.toFixed(2)+'</div><p><button onclick="window.print()">Print / Save as PDF</button></p></body></html>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Staff Statement</title><style>body{font:14px Arial;padding:24px;color:#111}h1{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #999;padding:8px;text-align:left}th{background:#eee}.total{margin-top:18px;font-size:18px;font-weight:bold}@media print{button{display:none}}</style></head><body><h1>Staff Duty & Salary Statement</h1><b>'+escHtml(m.full_name||m.username)+'</b><p>Role: '+escHtml(m.duty_role||"Staff")+' · Mobile: '+escHtml(m.phone||"")+'</p><p>Generated: '+new Date().toLocaleString()+'</p><table><thead><tr><th>Duty ON</th><th>Duty OFF</th><th>Minutes</th><th>Rate / hour</th><th>Pay</th></tr></thead><tbody>'+(tr||'<tr><td colspan="5">No duty history</td></tr>')+'</tbody></table><div class="total">Total worked: '+Math.floor(totalMinutes/60)+'h '+(totalMinutes%60)+'m · Total salary: ₹'+totalPay.toFixed(2)+'</div><p><button onclick="window.print()">Print / Save as PDF</button></p></body></html>');
  w.document.close();
  }catch(e){showToast(e.message||"Statement load nahi hua.",true);}
 }
