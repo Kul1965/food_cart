@@ -3779,7 +3779,7 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
         const session = sessionResult.data?.session;
         if (session?.user) {
           const p = await supabaseClient.from("demo2_user_profiles")
-            .select("id,username,full_name,role,is_active,phone,hourly_rate")
+            .select("id,username,full_name,role,duty_role,is_active,phone,hourly_rate")
             .eq("id", session.user.id).maybeSingle();
           if (!p.error && p.data && p.data.is_active) {
             const profile = p.data;
@@ -3791,14 +3791,14 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
               return;
             }
             document.getElementById("demo2AdminAuth").style.display = "none";
-            if (profile.role === "CUSTOMER") {
+            if (!profile.duty_role) {
               state.customerSession = { ...(state.customerSession || {}), name: profile.full_name || profile.username, phone: profile.phone || state.customerSession?.phone || "", userId: profile.id, username: profile.username };
               upsertCustomerRecord(state.customerSession);
               state.activeRole = "CUSTOMER";
               navigateTo("customer-store");
               return;
             }
-            memberStaffSession = { id: profile.id, username: profile.username, name: profile.full_name || profile.username, role: profile.role, hourlyRate: Number(profile.hourly_rate || 0) };
+            memberStaffSession = { id: profile.id, username: profile.username, name: profile.full_name || profile.username, role: profile.duty_role, hourlyRate: Number(profile.hourly_rate || 0) };
             await renderMemberStaffPanel();
             return;
           }
@@ -4393,13 +4393,13 @@ async function demo2AdminMemberAction(i,action){
           const auth=await supabaseClient.auth.getSession();
           const authUser=auth.data?.session?.user;
           if(authUser){
-            const profileResult=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,is_active,phone,hourly_rate").eq("id",authUser.id).maybeSingle();
+            const profileResult=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,duty_role,is_active,phone,hourly_rate").eq("id",authUser.id).maybeSingle();
             if(profileResult.error)throw profileResult.error;
             const profile=profileResult.data;
             if(profile?.is_active){
               if(profile.role==="ADMIN"){demo2AdminUser=profile;state.activeRole="ADMIN";uid=profile.id;}
-              else if(profile.role==="CUSTOMER"){state.customerSession={...(state.customerSession||{}),userId:profile.id,name:profile.full_name||profile.username,phone:profile.phone||""};state.activeRole="CUSTOMER";uid=profile.id;}
-              else if(!staff){memberStaffSession={id:profile.id,username:profile.username,name:profile.full_name||profile.username,role:profile.role,hourlyRate:Number(profile.hourly_rate||0)};uid=profile.id;}
+              else if(!profile.duty_role){state.customerSession={...(state.customerSession||{}),userId:profile.id,name:profile.full_name||profile.username,phone:profile.phone||""};state.activeRole="CUSTOMER";uid=profile.id;}
+              else if(!staff){memberStaffSession={id:profile.id,username:profile.username,name:profile.full_name||profile.username,role:profile.duty_role,hourlyRate:Number(profile.hourly_rate||0)};uid=profile.id;}
             }
           }
         }
