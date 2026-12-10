@@ -2710,6 +2710,9 @@
 
     function navigateTo(pageId) {
       if(pageId==="admin-staff"){openDemo2StaffRegister();return;}
+      // The Admin Chat tab is shared in navigation; retain Admin context when
+      // a valid Admin profile is already loaded, even after visiting Storefront.
+      if(pageId==="chat-hub" && demo2AdminUser?.id) state.activeRole = "ADMIN";
       state.currentPage = pageId;
       if (pageId.startsWith("customer-")) state.activeRole = "CUSTOMER";
       else if (pageId.startsWith("admin-")) state.activeRole = "ADMIN";
@@ -4507,7 +4510,8 @@ async function demo2AdminMemberAction(i,action){
     function filterPrivateChatMembers(){const q=(document.getElementById("privateChatSearch")?.value||"").toLowerCase();document.querySelectorAll("#adminMemberChatItems [data-member-card]").forEach(x=>x.style.display=x.dataset.search.includes(q)?"":"none");}
     async function loadPrivateMessenger(target){
       target=target||"main";const staff=target==="staff";
-      let uid=staff?memberStaffSession?.id:(state.activeRole==="ADMIN"?demo2AdminUser?.id:state.customerSession?.userId);
+      const adminSession=!staff && !!demo2AdminUser?.id;
+      let uid=staff?memberStaffSession?.id:(adminSession?demo2AdminUser.id:state.customerSession?.userId);
       const box=document.getElementById(staff?"staffPrivateChatMessages":"privateChatMessages"),status=document.getElementById(staff?"staffPrivateChatStatus":"privateChatStatus"),title=document.getElementById(staff?"staffPrivateChatTitle":"privateChatTitle");
       if(!supabaseClient){if(status)status.textContent="Cloud connection nahi hai.";return;}
       try{
@@ -4526,8 +4530,13 @@ async function demo2AdminMemberAction(i,action){
           }
         }
         if(!uid){if(status)status.textContent="Login session nahi mili. Apne Admin/Member account se dobara login karein.";return;}
-        let memberId=uid;const admin=!staff&&state.activeRole==="ADMIN";
-        if(admin){const sync=await demo2InvokeAccounts({body:{action:"sync_retail_chat_contacts"}});if(sync.error)throw sync.error;if(sync.data?.error)throw Error(sync.data.error);const q=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,phone").eq("is_active",true).neq("role","ADMIN").order("full_name");if(q.error)throw q.error;privateChatMembersCache=q.data||[];
+        let memberId=uid;const admin=adminSession;
+        if(admin){
+          // Contacts are read from the live profile/customer tables directly.
+          // Do not block the member list on the optional contact-sync Edge Function.
+          const q=await supabaseClient.from("demo2_user_profiles").select("id,username,full_name,role,phone").eq("is_active",true).neq("role","ADMIN").order("full_name");
+          if(q.error)throw q.error;
+          privateChatMembersCache=q.data||[];
           const retailContacts=await supabaseClient.from("retail_customers").select("chat_id,name,phone,photo,is_walkin").eq("is_walkin",false).order("name");
           if(retailContacts.error)throw retailContacts.error;
           const knownPhones=new Set(privateChatMembersCache.map(m=>String(m.phone||"").replace(/[^0-9]/g,"")).filter(Boolean));
