@@ -1248,28 +1248,31 @@
     <div class="card-3d" style="max-width:760px;margin:14px auto;padding:16px">
       <div class="card-title-row"><h2 class="card-title">🧑‍🍳 Staff / Duty Register</h2><button class="btn btn-sm" onclick="closeDemo2StaffRegister()">Close</button></div>
       <p class="section-sub">Yahan sirf wahi Member dikhenge jinka Username / Password Login Account bana hua hai. Sirf unhi ko Duty assign hogi. Duty hatane par wahi account Customer rahega; purana duty aur salary record safe rahega.</p>
-      <div class="card" style="padding:12px;margin:12px 0">
-        <h3 class="card-title">➕ Member ko Duty Dein</h3>
-        <label class="form-label" for="staffRegSearch">Customer / Member Search</label>
-        <input class="input" id="staffRegSearch" placeholder="Naam, username, mobile ya role (Porter/Cook) likhein..." oninput="demo2RenderStaffMembers(this.value)">
-        <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMemberById(this.value)"><option value="">Customer Member list load ho rahi hai…</option></select>
-        <div id="staffRegMemberCount" class="section-sub" style="margin-top:6px"></div>
-        <div id="staffRegMemberList" style="max-height:190px;overflow:auto;margin:8px 0"></div>
-        <input type="hidden" id="staffRegMemberId">
-        <div class="form-group"><label class="form-label">Selected Member</label><input class="input" id="staffRegMemberName" readonly placeholder="Upar se member select karein"></div>
-        <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
-          <div class="form-group"><label class="form-label">Duty / Kaam</label><select class="input" id="staffRegRole"><option value="PORTER">Porter / Delivery</option><option value="SHOPKEEPER">Shopkeeper / Sales</option><option value="COOK">Cook</option><option value="STOREKEEPER">Storekeeper / Stock</option></select></div>
-          <div class="form-group"><label class="form-label">Hourly Rate (₹)</label><input class="input" id="staffRegRate" type="number" min="0" step="0.01" placeholder="Jaise 25"></div>
+      <div class="card" style="padding:14px;margin:12px 0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><h3 class="card-title" style="margin:0">👥 Duty Staff</h3><p class="section-sub" style="margin:5px 0 0">Abhi duty par maujood staff aur unka kaam yahan dikhega.</p></div>
+          <button type="button" class="btn btn-mint" onclick="openDemo2AddStaffOverlay()">➕ Add Staff</button>
         </div>
-        <button type="button" class="btn btn-mint" onclick="demo2AssignStaffRole()">✅ Duty Assign Karein</button>
-        <p class="section-sub" id="staffRegMessage" aria-live="polite"></p>
+        <div id="staffRegManageList" style="margin-top:12px"></div>
+        <h3 class="card-title" style="margin-top:22px">🗂️ Member Duty History</h3><p class="section-sub">Purani duty aur salary history yahan dekhein. History delete karne se account delete nahi hoga.</p><div id="staffRegHistoryList"></div>
       </div>
-      <div class="card" style="padding:12px;margin-top:12px">
-        <h3 class="card-title">👥 Abhi Duty Par</h3>
-        <p class="section-sub">Remove karne par duty close hogi aur member ka role Customer ho jayega. Duty history delete nahi hogi.</p>
-        <div id="staffRegManageList"></div>
-        <h3 class="card-title" style="margin-top:18px">🗂️ Member Duty History</h3><p class="section-sub">Yahan se current ya purane member ki duty aur salary history jab chahein delete kar sakte hain. Account delete nahi hoga. Agar duty abhi chal rahi hai to current session safe rahega.</p><div id="staffRegHistoryList"></div>
-      </div>
+    </div>
+  </div>
+  <div id="demo2AddStaffOverlay" style="display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,8,5,.82);backdrop-filter:blur(7px);padding:16px;overflow:auto;align-items:center;justify-content:center">
+    <div class="card-3d" style="width:min(620px,100%);margin:auto;padding:18px;border:1px solid var(--mint-primary);box-shadow:0 18px 60px rgba(0,0,0,.55)">
+      <div class="card-title-row"><h2 class="card-title">➕ Add Staff / Duty Assign</h2><button type="button" class="btn btn-sm" onclick="closeDemo2AddStaffOverlay()">✕ Close</button></div>
+      <p class="section-sub">Customer / Member account select karke duty aur hourly rate set karein.</p>
+      <label class="form-label" for="staffRegSearch">Customer / Member Search</label>
+      <input class="input" id="staffRegSearch" placeholder="Naam, username, mobile ya role (Porter/Cook) likhein..." oninput="demo2RenderStaffMembers(this.value)">
+      <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMemberById(this.value)"><option value="">Member list load ho rahi hai…</option></select>
+      <div id="staffRegMemberCount" class="section-sub" style="margin-top:6px"></div>
+      <div id="staffRegMemberList" style="max-height:150px;overflow:auto;margin:8px 0"></div>
+      <input type="hidden" id="staffRegMemberId">
+      <div class="form-group"><label class="form-label">Selected Member</label><input class="input" id="staffRegMemberName" readonly placeholder="Upar se member select karein"></div>
+      <div class="form-group"><label class="form-label">Duty / Kaam</label><select class="input" id="staffRegRole"><option value="PORTER">Porter / Delivery</option><option value="SHOPKEEPER">Shopkeeper / Sales</option><option value="COOK">Cook</option><option value="STOREKEEPER">Storekeeper / Stock</option></select></div>
+      <div class="form-group"><label class="form-label">Hourly Rate (₹)</label><input class="input" id="staffRegRate" type="number" min="0" step="0.01" placeholder="Jaise 25"></div>
+      <button type="button" class="btn btn-mint" style="width:100%" onclick="demo2AssignStaffRole()">✅ Duty Assign Karein</button>
+      <p class="section-sub" id="staffRegMessage" aria-live="polite"></p>
     </div>
   </div>
   <div id="memberAuthPanel" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);padding:18px;overflow:auto;align-items:center;justify-content:center;">
@@ -4031,6 +4034,16 @@ window.addEventListener("load",()=>{const imgs=[...document.images];Promise.all(
       })();
       try{return await demo2MemberLoadPromise;}finally{demo2MemberLoadPromise=null;}
     }
+function openDemo2AddStaffOverlay(){
+  const panel=document.getElementById("demo2AddStaffOverlay");if(!panel)return;
+  panel.style.display="flex";
+  const search=document.getElementById("staffRegSearch");if(search)search.value="";
+  const id=document.getElementById("staffRegMemberId");if(id)id.value="";
+  const name=document.getElementById("staffRegMemberName");if(name)name.value="";
+  const msg=document.getElementById("staffRegMessage");if(msg)msg.textContent="";
+  demo2RenderStaffMembers("");
+}
+function closeDemo2AddStaffOverlay(){const p=document.getElementById("demo2AddStaffOverlay");if(p)p.style.display="none";}
 let demo2StaffPreviousPage="admin-home";
 function closeDemo2StaffRegister(){const p=document.getElementById("demo2StaffRegisterPanel");if(p)p.style.display="none";state.currentPage=demo2StaffPreviousPage||"admin-home";renderNavAndPages();}
 async function openDemo2StaffRegister(){
@@ -4048,12 +4061,8 @@ async function openDemo2StaffRegister(){
     state.currentPage="admin-staff";
     document.getElementById("demo2StaffRegisterPanel").style.display="block";
     renderNavAndPages();
-    document.getElementById("staffRegSearch").value="";
-    document.getElementById("staffRegMemberId").value="";
-    document.getElementById("staffRegMemberName").value="";
-    document.getElementById("staffRegMessage").textContent="";
+    closeDemo2AddStaffOverlay();
     await demo2LoadMembers(true);
-    demo2RenderStaffMembers("");
     await demo2RenderStaffManageList();
   }catch(e){showToast(e.message||"Staff page nahi khula.",true);}
 }
@@ -4101,7 +4110,7 @@ async function demo2AssignStaffRole(){
     document.getElementById("staffRegMemberName").value="";
     document.getElementById("staffRegSearch").value="";
     await demo2LoadMembers(true);
-    demo2RenderStaffMembers("");
+    closeDemo2AddStaffOverlay();
     demo2RenderStaffManageList();
   }catch(e){msg.textContent=e.message||"Duty assign nahi hui.";}
 }
