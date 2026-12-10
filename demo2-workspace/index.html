@@ -1252,7 +1252,7 @@
         <h3 class="card-title">➕ Member ko Duty Dein</h3>
         <label class="form-label" for="staffRegSearch">Customer / Member Search</label>
         <input class="input" id="staffRegSearch" placeholder="Naam, username, mobile ya role (Porter/Cook) likhein..." oninput="demo2RenderStaffMembers(this.value)">
-        <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMember(Number(this.value))"><option value="">Customer Member list load ho rahi hai…</option></select>
+        <select class="input" id="staffRegMemberDropdown" style="margin-top:8px" onchange="demo2ChooseStaffMemberById(this.value)"><option value="">Customer Member list load ho rahi hai…</option></select>
         <div id="staffRegMemberCount" class="section-sub" style="margin-top:6px"></div>
         <div id="staffRegMemberList" style="max-height:190px;overflow:auto;margin:8px 0"></div>
         <input type="hidden" id="staffRegMemberId">
@@ -2724,6 +2724,12 @@
     }
 
     function navigateTo(pageId) {
+      // The Staff/Duty form is a full-screen panel. Always dismiss it before
+      // switching to another page so it cannot sit above and block navigation.
+      if(pageId!=="admin-staff"){
+        const staffPanel=document.getElementById("demo2StaffRegisterPanel");
+        if(staffPanel)staffPanel.style.display="none";
+      }
       if(pageId.startsWith("admin-") && !demo2AdminUser?.id) {
         openAdminLoginPrompt();
         showToast("Admin login required.", true);
@@ -4062,18 +4068,20 @@ function demo2RenderStaffMembers(q){
   if(count)count.textContent=customers.length+" active login accounts · "+rows.length+" matching (Sirf Username / Password wale accounts)";
   if(dropdown){
     dropdown.innerHTML='<option value="">'+(customers.length?'Member / Staff account dropdown se chunein':'Admin ke alawa koi active login account nahi mila')+'</option>'+
-      rows.map((m,i)=>'<option value="'+i+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(m.duty_role?("Member · "+(roleNames[m.duty_role]||m.duty_role)):"Member")+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
+      rows.map(m=>'<option value="'+escHtml(m.id)+'">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(m.duty_role?("Member · "+(roleNames[m.duty_role]||m.duty_role)):"Member")+(m.phone?' · '+escHtml(m.phone):"")+'</option>').join("");
   }
   box.innerHTML=rows.length?rows.map((m,i)=>'<button type="button" class="btn btn-sm" style="display:block;width:100%;text-align:left;margin:4px 0" onclick="demo2ChooseStaffMember('+i+')">'+escHtml(m.full_name||m.username||"Member")+' · '+escHtml(m.username||"")+' · '+escHtml(m.duty_role?("Member · "+(roleNames[m.duty_role]||m.duty_role)):"Member")+(m.phone?' · '+escHtml(m.phone):"")+'</button>').join(""):"<p class='section-sub'>"+(customers.length?"Is naam, username, mobile ya role se koi account nahi mila.":"Admin ke alawa koi active login account nahi mila. Accounts se Customer login banayein.")+"</p>";
 }
 
-function demo2ChooseStaffMember(i){
-  const m=(window.demo2StaffVisibleMembers||[])[i]; if(!m)return;
+function demo2ChooseStaffMemberById(id){
+  const m=demo2MemberCache.find(x=>String(x.id)===String(id)); if(!m)return;
   document.getElementById("staffRegMemberId").value=m.id||"";
-  const dd=document.getElementById("staffRegMemberDropdown");if(dd)dd.value=String(i);
   document.getElementById("staffRegMemberName").value=(m.full_name||m.username)+" · "+(m.username||"");
   document.getElementById("staffRegRate").value=m.hourly_rate||"";
   document.getElementById("staffRegMessage").textContent="Member select ho gaya. Ab duty aur rate set karein.";
+}
+function demo2ChooseStaffMember(i){
+  const m=(window.demo2StaffVisibleMembers||[])[i];if(m)demo2ChooseStaffMemberById(m.id);
 }
 async function demo2AssignStaffRole(){
   const id=document.getElementById("staffRegMemberId").value;
