@@ -2664,6 +2664,12 @@
       else if (pageId.startsWith("admin-")) state.activeRole = "ADMIN";
       saveState(true);
       renderNavAndPages();
+      if(pageId==="admin-customers" && supabaseClient && cloudReady){
+        loadRetailCustomersFromSupabase(true).catch(err=>{
+          console.error("Admin customer page refresh failed:",err);
+          showToast("Customer sync failed: "+(err.message||err));
+        });
+      }
     }
     function renderNavAndPages() {
       const adminPills = [
