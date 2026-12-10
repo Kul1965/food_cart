@@ -4035,6 +4035,7 @@ function openDemo2AddStaffOverlay(){
   const panel=document.getElementById("demo2AddStaffOverlay");if(!panel)return;
   panel.style.display="flex";
   ["staffCreateSearch","staffCreateName","staffCreateUsername","staffCreatePassword","staffCreatePhone","staffCreateRate","staffCreateCustomerId"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  const usernameInput=document.getElementById("staffCreateUsername");if(usernameInput)usernameInput.readOnly=false;
   const role=document.getElementById("staffCreateRole");if(role)role.value="PORTER";
   const msg=document.getElementById("staffCreateMessage");if(msg)msg.textContent="";
   demo2RenderStaffCreateCustomers("");
@@ -4054,7 +4055,9 @@ function demo2SelectStaffCreateCustomer(v){
   const m=(window.demo2StaffCreateCustomerRows||[])[Number(v)];if(!m)return;
   if(id)id.value=m.id||"";
   document.getElementById("staffCreateName").value=m.full_name||"";
-  if(m.username)document.getElementById("staffCreateUsername").value=m.username;
+  const usernameInput=document.getElementById("staffCreateUsername");
+  if(m.username){usernameInput.value=m.username;usernameInput.readOnly=(m.role==="CUSTOMER");}
+  else {usernameInput.readOnly=false;usernameInput.value="";}
   document.getElementById("staffCreatePhone").value=m.phone||"";
   const msg=document.getElementById("staffCreateMessage");if(msg)msg.textContent=m.has_login?"Existing customer login select hua. Password blank chhod sakte hain.":"Customer record link hoga; naya username/password banega.";
 }
