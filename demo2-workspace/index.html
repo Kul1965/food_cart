@@ -4784,6 +4784,7 @@ async function demo2AdminMemberAction(i,action){
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           if (memberStaffSession?.role === "PORTER") renderPorterAssignedOrders();
+          if (state.activeRole === "ADMIN" && state.currentPage === "chat-hub") loadPrivateMessenger("main");
         })
         .subscribe();
       return true;
