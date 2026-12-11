@@ -3535,6 +3535,8 @@ end $;</pre>
 
 
     let staffMemberMatches = [];
+    let staffDirectory = [];
+
     async function searchStaffMembers() {
       const q = document.getElementById('staff-search').value.trim().toLowerCase();
       const box = document.getElementById('staff-search-results');
@@ -3545,15 +3547,20 @@ end $;</pre>
         if(error) throw error; if(data?.error) throw new Error(data.error);
         const members=[
           ...(data.members||[]).map(m=>({...m,member_id:m.id,source:m.source||'profile'})),
-          ...(data.retail_customers||[]).filter(c=>!c.login_user_id).map(c=>({...c,member_id:c.id,full_name:c.name,role:'CUSTOMER',username:'',source:'retail'}))
+          ...(data.retail_customers||[]).filter(c=>!c.login_user_id).map(c=>({...c,member_id:c.id,full_name:c.name,role:'RETAIL_CUSTOMER',username:'',source:'retail'}))
         ];
-        const activeIds=new Set((appState.staffMembers||[]).filter(x=>x.active!==false).map(x=>String(x.memberId)));
-        staffMemberMatches=members.filter(m=>!activeIds.has(String(m.member_id||m.id)) && [m.full_name,m.name,m.username,m.phone].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,15);
+        const activeIds=new Set(staffDirectory.map(x=>String(x.id)));
+        staffMemberMatches=members.filter(m=>
+          !activeIds.has(String(m.member_id||m.id)) &&
+          !['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(m.duty_role||'').toUpperCase()) &&
+          [m.full_name,m.name,m.username,m.phone].some(v=>String(v||'').toLowerCase().includes(q))
+        ).slice(0,15);
         const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        box.innerHTML=staffMemberMatches.length?staffMemberMatches.map((m,i)=>'<button type="button" onclick="selectStaffMember('+i+')" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs"><strong>'+esc(m.full_name||m.name)+'</strong><span class="block text-emerald-300">'+esc(m.username||'No username')+' • '+esc(m.phone||'No mobile')+'</span></button>').join(''):'<p class="p-3 text-xs text-emerald-300">Koi available Member nahi mila.</p>';
+        box.innerHTML=staffMemberMatches.length?staffMemberMatches.map((m,i)=>'<button type="button" onclick="selectStaffMember('+i+')" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs"><strong>'+esc(m.full_name||m.name)+'</strong><span class="block text-emerald-300">'+esc(m.username||'Login not created')+' • '+esc(m.phone||'No mobile')+'</span></button>').join(''):'<p class="p-3 text-xs text-emerald-300">Koi available Member nahi mila.</p>';
         box.classList.remove('hidden');
       } catch(err){showToast(err.message||'Member search failed.','error');}
     }
+
     function selectStaffMember(i){
       const m=staffMemberMatches[i]; if(!m)return;
       document.getElementById('staff-selected-id').value=m.member_id||m.id||'';
@@ -3563,16 +3570,18 @@ end $;</pre>
       document.getElementById('staff-selected-role').value='PORTER';
       document.getElementById('staff-selected-rate').value=Number(m.hourly_rate||100);
       document.getElementById('staff-selected-password').value='';
+      document.getElementById('staff-selected-password').placeholder=m.username?'New password (optional)':'New login password (8+ characters)';
       document.getElementById('staff-selected-member').classList.remove('hidden');
       document.getElementById('staff-search-results').classList.add('hidden');
     }
+
     async function addSelectedStaff(){
       try{
         if(!authenticatedProfile||authenticatedProfile.role!=='ADMIN'||authenticatedProfile.authRole!=='ADMIN')throw new Error('Admin login required.');
         const id=document.getElementById('staff-selected-id').value;
         const m=staffMemberMatches.find(x=>String(x.member_id||x.id)===String(id));
         if(!id||!m)throw new Error('Pehle Member search karke select karein.');
-        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\D/g,'').slice(-8));
+        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\\D/g,'').slice(-8));
         const password=document.getElementById('staff-selected-password').value;
         const role=document.getElementById('staff-selected-role').value;
         const rate=Math.max(0,Number(document.getElementById('staff-selected-rate').value||0));
@@ -3580,67 +3589,93 @@ end $;</pre>
         const client=await waitForAuthClient();
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:id,username,full_name:m.full_name||m.name||'',phone:m.phone||'',address:m.address||'',role,hourly_rate:rate,password:password||undefined}});
         if(error)throw error; if(data?.error)throw new Error(data.error);
-        appState.staffMembers=appState.staffMembers||[];
-        const existing=appState.staffMembers.find(x=>String(x.memberId)===String(id));
-        const record={...(existing||{}),memberId:id,userId:data.user_id||m.user_id||m.id,username,name:m.full_name||m.name||'Staff',phone:m.phone||'',address:m.address||'',role,hourlyRate:rate,active:true,startedAt:null,logs:(existing&&existing.logs)||[]};
-        if(existing)Object.assign(existing,record);else appState.staffMembers.push(record);
-        saveState(true); renderStaffPage();
+        if(!data?.user_id)throw new Error('Staff profile ID Supabase se nahi mila. Member ko dobara search karein.');
+        await refreshStaffPage();
         document.getElementById('staff-selected-member').classList.add('hidden');
         document.getElementById('staff-search').value=''; document.getElementById('staff-search-results').classList.add('hidden');
-        showToast(data?.message||'Member Staff mein add ho gaya. Supabase account role saved.','success');
+        showToast(data?.message||'Member Staff mein add ho gaya. Supabase role linked.','success');
       }catch(err){showToast(err.message||'Staff add nahi hua.','error');}
     }
+
     function staffDuration(ms){
       const mins=Math.max(0,Math.floor(ms/60000)),days=Math.floor(mins/1440),hours=Math.floor((mins%1440)/60),m=mins%60;
       return (days?days+'d ':'')+hours+'h '+m+'m';
     }
-    function renderStaffPage(){
+
+    async function refreshStaffPage(){
       const box=document.getElementById('staff-members-list'); if(!box)return;
-      const list=(appState.staffMembers||[]).filter(x=>x.active!==false);
-      if(!list.length){box.innerHTML='<div class="card-3d p-5 text-center text-xs text-emerald-200">Abhi Staff nahi hai. Upar Member search karke Add Staff karein.</div>';return;}
-      box.innerHTML=list.map((m,i)=>{
-        const running=!!m.startedAt,elapsed=running?Date.now()-Date.parse(m.startedAt):Number(m.lastWorkedMs||0);
-        const pay=(elapsed/3600000)*Number(m.hourlyRate||0);
-        const started=m.startedAt?new Date(m.startedAt).toLocaleString('en-IN'):(m.lastStartedAt?new Date(m.lastStartedAt).toLocaleString('en-IN'):'—');
-        const safe=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        return '<article class="rounded-3xl border border-amber-300/60 bg-[#10120d] p-4 space-y-3 shadow-lg"><div class="flex justify-between gap-2"><div class="min-w-0"><h3 class="text-lg font-extrabold text-white">'+safe(m.name)+'</h3><p class="text-sm text-gray-300">'+safe(m.role)+'</p><p class="text-xs text-amber-200 mt-1">'+safe(m.phone)+'</p></div><span class="text-sm font-extrabold '+(running?'text-green-400':'text-gray-400')+'">'+(running?'● DUTY ON':'● DUTY OFF')+'</span></div><div class="grid grid-cols-3 gap-2"><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">STARTED</p><p class="text-xs font-bold mt-2 break-words">'+safe(started)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">WORKED</p><p class="text-sm font-extrabold mt-2">'+staffDuration(elapsed)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">SHIFT PAY</p><p class="text-sm font-extrabold mt-2">₹'+pay.toFixed(2)+'</p></div></div><div><label class="text-xs text-gray-300">HOURLY RATE (₹)</label><div class="flex gap-2 mt-1"><input id="staff-rate-'+i+'" type="number" min="0" step="0.01" value="'+Number(m.hourlyRate||0)+'" class="input-emerald text-lg"/><button onclick="saveStaffRate('+i+')" class="rounded-2xl bg-green-800 border border-green-400 px-4 font-extrabold text-green-100">Save Rate</button></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleStaffDuty('+i+')" class="rounded-2xl border border-rose-400 bg-rose-950/80 py-4 font-extrabold text-rose-200">'+(running?'■ DUTY OFF':'▶ DUTY ON')+'</button><button onclick="printStaffStatement('+i+')" class="rounded-2xl border border-amber-300/50 bg-black/30 py-4 text-sm font-bold text-amber-200">📄 Statement / PDF</button></div><button onclick="removeStaffMember('+i+')" class="w-full rounded-2xl border border-rose-400 bg-rose-950/80 py-3 font-extrabold text-rose-200">🗑️ Remove Staff</button></article>';
+      box.innerHTML='<div class="card-3d p-4 text-center text-xs text-emerald-200">Supabase se Staff records load ho rahe hain…</div>';
+      try{
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'list_staff'}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        staffDirectory=Array.isArray(data.staff)?data.staff:[];
+        renderStaffCards();
+      }catch(err){
+        box.innerHTML='<div class="card-3d p-4 text-center text-xs text-rose-200">Staff cloud load nahi hua: '+String(err.message||err).replace(/[&<>]/g,'')+'</div>';
+        console.error('Staff cloud load:',err);
+      }
+    }
+
+    function renderStaffPage(){ refreshStaffPage(); }
+
+    function renderStaffCards(){
+      const box=document.getElementById('staff-members-list'); if(!box)return;
+      if(!staffDirectory.length){box.innerHTML='<div class="card-3d p-5 text-center text-xs text-emerald-200">Abhi Staff nahi hai. Upar Member search karke Add Staff karein.</div>';return;}
+      const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      box.innerHTML=staffDirectory.map((m,i)=>{
+        const sessions=Array.isArray(m.sessions)?m.sessions:[];
+        const open=sessions.find(x=>!x.ended_at);
+        const latest=sessions[0];
+        const workedMs=open?Math.max(0,Date.now()-Date.parse(open.started_at)):Number(latest?.worked_minutes||0)*60000;
+        const rate=Number(m.hourly_rate||0);
+        const pay=open?(workedMs/3600000)*rate:Number(latest?.pay_amount||0);
+        const started=open?.started_at||latest?.started_at||null;
+        const startedLabel=started?new Date(started).toLocaleString('en-IN'):'—';
+        return '<article class="rounded-3xl border border-amber-300/60 bg-[#10120d] p-4 space-y-3 shadow-lg"><div class="flex justify-between gap-2"><div class="min-w-0"><h3 class="text-lg font-extrabold text-white">'+esc(m.full_name||m.username)+'</h3><p class="text-sm text-gray-300">'+esc(m.duty_role)+'</p><p class="text-xs text-amber-200 mt-1">'+esc(m.phone)+'</p></div><span class="text-sm font-extrabold '+(open?'text-green-400':'text-gray-400')+'">'+(open?'● DUTY ON':'● DUTY OFF')+'</span></div><div class="grid grid-cols-3 gap-2"><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">STARTED</p><p class="text-xs font-bold mt-2 break-words">'+esc(startedLabel)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">WORKED</p><p class="text-sm font-extrabold mt-2">'+staffDuration(workedMs)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">SHIFT PAY</p><p class="text-sm font-extrabold mt-2">₹'+pay.toFixed(2)+'</p></div></div><div><label class="text-xs text-gray-300">HOURLY RATE (₹)</label><div class="flex gap-2 mt-1"><input id="staff-rate-'+i+'" type="number" min="0" step="0.01" value="'+rate+'" class="input-emerald text-lg"/><button onclick="saveStaffRate('+i+')" class="rounded-2xl bg-green-800 border border-green-400 px-4 font-extrabold text-green-100">Save Rate</button></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleStaffDuty('+i+')" class="rounded-2xl border border-rose-400 bg-rose-950/80 py-4 font-extrabold text-rose-200">'+(open?'■ DUTY OFF':'▶ DUTY ON')+'</button><button onclick="printStaffStatement('+i+')" class="rounded-2xl border border-amber-300/50 bg-black/30 py-4 text-sm font-bold text-amber-200">📄 Statement / PDF</button></div><button onclick="removeStaffMember('+i+')" class="w-full rounded-2xl border border-rose-400 bg-rose-950/80 py-3 font-extrabold text-rose-200">🗑️ Remove Staff</button></article>';
       }).join('');
     }
+
     async function saveStaffRate(i){
-      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
+      const m=staffDirectory[i];if(!m)return;
       const rate=Math.max(0,Number(document.getElementById('staff-rate-'+i).value||0));
       try{
         const client=await waitForAuthClient();
-        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:m.memberId,username:m.username,full_name:m.name,phone:m.phone||'',address:m.address||'',role:m.role,hourly_rate:rate}});
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'update_staff_rate',member_id:m.id,hourly_rate:rate}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        m.hourlyRate=rate;saveState(true);renderStaffPage();
-        showToast('Hourly rate profile aur Supabase cloud mein save ho gaya.','success');
+        await refreshStaffPage();showToast('Hourly rate Supabase mein save ho gaya.','success');
       }catch(err){showToast(err.message||'Rate Supabase mein save nahi hua.','error');}
     }
-    function toggleStaffDuty(i){
-      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
-      const now=new Date().toISOString();m.logs=m.logs||[];
-      if(m.startedAt){const end=Date.parse(now),start=Date.parse(m.startedAt),duration=Math.max(0,end-start);m.logs.push({start:m.startedAt,end:now,durationMs:duration,rate:Number(m.hourlyRate||0),pay:duration/3600000*Number(m.hourlyRate||0)});m.lastWorkedMs=duration;m.startedAt=null;}
-      else{m.startedAt=now;m.lastStartedAt=now;}
-      saveState(true);renderStaffPage();
+
+    async function toggleStaffDuty(i){
+      const m=staffDirectory[i];if(!m)return;
+      try{
+        const open=(m.sessions||[]).some(x=>!x.ended_at);
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'admin_toggle_duty',member_id:m.id,mode:open?'stop':'start'}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        await refreshStaffPage();showToast(data?.message||'Duty status Supabase mein update ho gaya.','success');
+      }catch(err){showToast(err.message||'Duty update nahi hui.','error');}
     }
+
     async function removeStaffMember(i){
-      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
-      if(!confirm(m.name+' ko Staff se hata kar Customer/Member banana hai? Duty history rahegi.'))return;
+      const m=staffDirectory[i];if(!m)return;
+      if(!confirm((m.full_name||m.username)+' ko Staff se hata kar Member banana hai? Duty history safe rahegi.'))return;
       try{
         const client=await waitForAuthClient();
-        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:m.memberId,username:m.username,full_name:m.name,phone:m.phone||'',address:m.address||'',role:'CUSTOMER',hourly_rate:0}});
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'remove_from_duty',member_id:m.id}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        if(m.startedAt)toggleStaffDuty(i);
-        m.active=false;m.removedAt=new Date().toISOString();saveState(true);renderStaffPage();
-        showToast('Staff role Customer mein badal gaya. Duty history safe hai.','success');
+        await refreshStaffPage();showToast(data?.message||'Staff duty remove ho gayi; Member account safe hai.','success');
       }catch(err){showToast(err.message||'Staff role change nahi hua.','error');}
     }
+
     function printStaffStatement(i){
-      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
-      const logs=(m.logs||[]);const total=logs.reduce((a,x)=>a+Number(x.pay||0),0);
+      const m=staffDirectory[i];if(!m)return;
+      const logs=Array.isArray(m.sessions)?m.sessions:[];
+      const total=logs.reduce((a,x)=>a+Number(x.pay_amount||0),0);
       const area=document.getElementById('print-area');
-      area.innerHTML='<div style="font-family:Arial;color:#111;max-width:700px;margin:auto"><h2>Staff Duty Statement</h2><h3>'+String(m.name).replace(/[&<>]/g,'')+'</h3><p>Role: '+m.role+' | Phone: '+(m.phone||'—')+'</p><p>Hourly Rate: ₹'+Number(m.hourlyRate||0).toFixed(2)+'</p><hr/><table style="width:100%;border-collapse:collapse"><tr><th align="left">Start</th><th align="left">End</th><th align="right">Worked</th><th align="right">Pay</th></tr>'+logs.map(x=>'<tr><td>'+new Date(x.start).toLocaleString()+'</td><td>'+new Date(x.end).toLocaleString()+'</td><td align="right">'+staffDuration(x.durationMs)+'</td><td align="right">₹'+Number(x.pay||0).toFixed(2)+'</td></tr>').join('')+'</table><hr/><h3>Total Paid: ₹'+total.toFixed(2)+'</h3></div>';
+      const esc=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      area.innerHTML='<div style="font-family:Arial;color:#111;max-width:700px;margin:auto"><h2>Staff Duty Statement</h2><h3>'+esc(m.full_name||m.username)+'</h3><p>Role: '+esc(m.duty_role)+' | Phone: '+esc(m.phone||'—')+'</p><p>Hourly Rate: ₹'+Number(m.hourly_rate||0).toFixed(2)+'</p><hr/><table style="width:100%;border-collapse:collapse"><tr><th align="left">Start</th><th align="left">End</th><th align="right">Worked</th><th align="right">Pay</th></tr>'+logs.map(x=>'<tr><td>'+esc(new Date(x.started_at).toLocaleString())+'</td><td>'+esc(x.ended_at?new Date(x.ended_at).toLocaleString():'Duty ON')+'</td><td align="right">'+staffDuration(Number(x.worked_minutes||0)*60000)+'</td><td align="right">₹'+Number(x.pay_amount||0).toFixed(2)+'</td></tr>').join('')+'</table><hr/><h3>Total Pay: ₹'+total.toFixed(2)+'</h3></div>';
       area.classList.remove('hidden');window.print();area.classList.add('hidden');
     }
 
