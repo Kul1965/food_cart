@@ -2396,7 +2396,7 @@ end $;</pre>
       const stockValue = appState.products.reduce((s, p) => s + (Number(p.stock || 0) * Number(p.cost || 0)), 0);
 
       const today = todayISO();
-      const todaySales = appState.sales.filter(s => (s.date || '').startsWith(today));
+      const todaySales = appState.sales.filter(s => (!s.returned || (s.returnedItems && s.returnedItems.length)) && (s.date || '').startsWith(today));
       const todaySalesAmt = todaySales.reduce((s, x) => s + Math.max(0, Number(x.grandTotal || 0) - Number(x.returnedAmount || 0)), 0);
       const totalProfit = appState.sales.reduce((s, x) => s + Number(x.profit || 0) - Number(x.returnedProfit || 0), 0);
       const totalPurchaseAmt = appState.purchases.reduce((s, x) => s + Number(x.totalCost || 0), 0);
@@ -3342,7 +3342,7 @@ end $;</pre>
     }
 
     function renderHisabSection() {
-      const fSales = appState.sales.filter(s => filterByHisabDate(s.date));
+      const fSales = appState.sales.filter(s => (!s.returned || (s.returnedItems && s.returnedItems.length)) && filterByHisabDate(s.date));
       const fPur = appState.purchases.filter(p => filterByHisabDate(p.date));
 
       const salesRev = fSales.reduce((s, x) => s + Math.max(0, Number(x.grandTotal || 0) - Number(x.returnedAmount || 0)), 0);
@@ -3393,7 +3393,7 @@ end $;</pre>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[10px] text-amber-200">Net Bill: Rs ${Math.max(0, Number(s.grandTotal || 0) - Number(s.returnedAmount || 0)).toFixed(2)} ${Number(s.returnedAmount || 0) > 0 ? ' • Returned: Rs ' + Number(s.returnedAmount).toFixed(2) : ''}</span>
-                  ${(s.items || []).some((it, idx) => Number(it.qty || 0) > (s.returnedItems || []).filter(r => r.itemIndex === idx).reduce((n,r) => n + Number(r.qty || 0),0)) ? `<button type="button" onclick="returnCounterSale('${s.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border border-rose-300/70 bg-rose-100 text-rose-800">↩ Customer Return</button>` : '<span class="text-[10px] font-bold text-rose-300">✓ Fully Returned</span>'}
+                  ${!appState.onlineOrders.some(o => o.id === s.id) && (s.items || []).some((it, idx) => Number(it.qty || 0) > (s.returnedItems || []).filter(r => r.itemIndex === idx).reduce((n,r) => n + Number(r.qty || 0),0)) ? `<button type="button" onclick="returnCounterSale('${s.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border border-rose-300/70 bg-rose-100 text-rose-800">↩ Customer Return</button>` : (s.returnedItems && s.returnedItems.length ? '<span class="text-[10px] font-bold text-rose-300">✓ Fully Returned</span>' : '')}
                 </div>
               </div>
             `;
