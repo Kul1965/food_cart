@@ -909,15 +909,16 @@
         <section id="atab-chat" class="hidden space-y-4">
           <div class="space-y-2">
             <div class="min-w-0">
-              <h2 class="text-base sm:text-lg font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
-              <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p>
-              <span id="admin-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span>
+              <h2 class="text-base font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
+              <p class="text-xs text-emerald-200/80 whitespace-nowrap">☁️ Supabase Live • Private one-to-one chat</p>
             </div>
-            <div class="flex items-center gap-2 w-full min-w-0">
-              <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs flex-1 min-w-0 py-2">
+            <div class="flex items-center gap-2 w-full min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
+              <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs w-40 shrink-0 py-2">
                 <option value="ALL">All Customers</option>
               </select>
-              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear Chat</button>
+              <input id="admin-chat-search" type="search" oninput="setLiveChatSearch(this.value)" placeholder="🔎 Search chat..." class="input-emerald text-xs w-32 shrink-0 py-2" />
+              <span id="admin-chat-live-status" class="text-[10px] text-emerald-300 shrink-0 border border-emerald-700 rounded-full px-2 py-2">● Connecting</span>
+              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear</button>
             </div>
           </div>
 
@@ -1237,12 +1238,15 @@ end $;</pre>
         <!-- CUSTOMER TAB 4: WHATSAPP-STYLE MESSENGER -->
         <section id="ctab-chat" class="hidden space-y-4">
           <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-base sm:text-lg font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
-              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear Chat</button>
+            <div class="min-w-0">
+              <h2 class="text-base font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
+              <p class="text-xs text-emerald-200/80 whitespace-nowrap">☁️ Supabase Live • Private one-to-one chat</p>
             </div>
-            <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p>
-            <span id="cust-chat-live-status" class="inline-flex px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Connecting</span>
+            <div class="flex items-center gap-2 w-full min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
+              <input id="cust-chat-search" type="search" oninput="setLiveChatSearch(this.value)" placeholder="🔎 Search chat..." class="input-emerald text-xs w-36 shrink-0 py-2" />
+              <span id="cust-chat-live-status" class="inline-flex shrink-0 px-2.5 py-2 rounded-full border border-emerald-700 text-emerald-300 text-[10px] font-bold">● Connecting</span>
+              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear</button>
+            </div>
           </div>
 
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
@@ -1672,6 +1676,7 @@ end $;</pre>
     let liveChatContacts = [];
     let liveChatActiveCustomerId = null;
     let liveChatLoading = false;
+    let liveChatSearchTerm = '';
     let cloudWriteQueue = Promise.resolve();
     let lastCloudUpdatedAt = 0;
     let broadcastChannel = null;
@@ -3807,6 +3812,17 @@ end $;</pre>
       if (error) console.warn('Read receipt update:',error.message);
     }
 
+    function setLiveChatSearch(value) {
+      liveChatSearchTerm = String(value || '').trim().toLocaleLowerCase();
+      if (authenticatedProfile?.role === 'ADMIN') renderAdminChatBox();
+      else renderCustomerChatBox();
+    }
+
+    function getFilteredLiveChatMessages() {
+      if (!liveChatSearchTerm) return liveChatMessages;
+      return liveChatMessages.filter(m => String(m.body || '').toLocaleLowerCase().includes(liveChatSearchTerm));
+    }
+
     function renderCustomerChatBox() {
       const box = document.getElementById('cust-chat-messages');
       if (!box) return;
@@ -3816,7 +3832,7 @@ end $;</pre>
       }
       box.innerHTML = !liveChatMessages.length
         ? '<div class="text-center text-xs text-emerald-300/70 my-auto">Admin ko pehla message bhejein 🙏</div>'
-        : liveChatMessages.map(m => {
+        : getFilteredLiveChatMessages().map(m => {
           const mine = m.sender_role === 'CUSTOMER';
           const tm = new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
           return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You':'Shop Admin')+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
@@ -3882,7 +3898,7 @@ end $;</pre>
         box.innerHTML = '<div class="text-center text-xs text-emerald-300/80 my-auto">'+(liveChatContacts.length?'Customer select karein.':'Abhi koi active Customer account nahi mila.')+'</div>';
         return;
       }
-      box.innerHTML = liveChatMessages.map(m => {
+      box.innerHTML = getFilteredLiveChatMessages().map(m => {
         const mine=m.sender_role==='ADMIN';
         const tm=new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
         return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You (Admin)':escapeChatText(contact.full_name||contact.username))+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
