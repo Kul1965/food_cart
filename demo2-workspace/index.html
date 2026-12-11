@@ -2379,14 +2379,20 @@ end $;</pre>
           <div class="text-sm font-black border-t border-gray-400 pt-1 mt-1">GRAND TOTAL: Rs ${Number(bill.grandTotal).toFixed(2)}</div>
         </div>
 
-        <!-- UPI Payment QR + Signature/Stamp Block -->
-        <div class="border-t-2 border-dashed border-gray-400 pt-2.5 mt-2 flex items-center justify-between gap-2">
-          <div class="text-left">
+        <!-- Payment QR + Digital Bill QR + Signature/Stamp -->
+        <div class="border-t-2 border-dashed border-gray-400 pt-2.5 mt-2 grid grid-cols-2 gap-3">
+          <div class="text-left min-w-0">
             <div class="text-[10px] font-black text-emerald-900">SCAN TO PAY (UPI)</div>
             <div class="text-[9px] text-gray-600 break-all">${appState.profile.upiId || 'UPI QR'}</div>
             <div id="receipt-upi-qr" class="mt-1"></div>
           </div>
-          <div class="text-right flex flex-col justify-between self-end">
+          <div class="text-center min-w-0">
+            <div class="text-[10px] font-black text-emerald-900">DIGITAL BILL QR</div>
+            <div id="receipt-digital-qr" class="mt-1 flex justify-center"></div>
+            <div class="text-[8px] text-gray-600">Scan to view bill</div>
+          </div>
+          <div class="text-right col-span-2 flex justify-end">
+<div class="text-right flex flex-col justify-between self-end">
             <div class="border border-gray-700 rounded-lg px-2.5 py-1.5 text-center bg-gray-50">
               <div class="text-[9px] font-black text-gray-900">${appState.profile.stampText || 'AUTHORIZED STAMP'}</div>
               <div class="text-[8px] text-gray-600 mt-0.5">Sign: ${appState.profile.adminName}</div>
@@ -2399,6 +2405,37 @@ end $;</pre>
       const qrEl = document.getElementById('receipt-upi-qr');
       qrEl.innerHTML = '';
       new QRCode(qrEl, { text: upiStr, width: 76, height: 76 });
+      const digitalQrEl = document.getElementById('receipt-digital-qr');
+      if (digitalQrEl && typeof QRCode !== 'undefined') {
+        digitalQrEl.innerHTML = '';
+        new QRCode(digitalQrEl, { text: buildDigitalBillUrl(bill), width: 196, height: 196, correctLevel: QRCode.CorrectLevel.M });
+      }
+    }
+
+    function buildDigitalBillUrl(bill) {
+      const payload = {
+        shop: appState.profile.shopName || 'Food Cart',
+        tagline: appState.profile.tagline || '',
+        billNo: bill.id, date: bill.date,
+        customer: bill.customerName || 'Walk-in Customer',
+        payment: bill.payMode || 'CASH', status: 'PAID',
+        items: (bill.items || []).map(i => ({ name: i.name, qty: Number(i.qty || 0), rate: Number(i.salePrice || 0), discountPct: 0 })),
+        totals: {
+          subtotal: Number(bill.mrpTotal || bill.grandTotal || 0),
+          discount: Number(bill.discountTotal || 0),
+          cgst: Number(bill.gstAmount || 0) / 2,
+          sgst: Number(bill.gstAmount || 0) / 2,
+          grandTotal: Number(bill.grandTotal || 0)
+        }
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let binary = '';
+      bytes.forEach(byte => binary += String.fromCharCode(byte));
+      const token = btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+      const url = new URL('digital-bill.html', window.location.href);
+      url.search = '';
+      url.hash = token;
+      return url.toString();
     }
 
     function printThermalReceipt() {
