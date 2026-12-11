@@ -1382,10 +1382,17 @@ end $;</pre>
     <div class="card-3d max-w-md w-full p-5 border border-[#f5b921]/60 space-y-3 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center"><h3 class="font-black text-[#f5b921]">Create / Assign Account</h3><button onclick="closeModal('account-manager-modal')" class="text-white text-xl">✕</button></div>
       <p class="text-[11px] text-emerald-200">Naya username banayein ya existing customer username par duty role assign karein. Admin account protected rahega.</p>
+      <div class="space-y-2">
+        <input id="account-search" type="search" autocomplete="off" class="input-emerald text-xs" placeholder="🔎 Naam / mobile / username se customer search karein" oninput="searchAccountMembers()"/>
+        <div id="account-search-results" class="hidden max-h-40 overflow-y-auto rounded-xl border border-emerald-700 bg-[#051e16] divide-y divide-emerald-900"></div>
+        <p class="text-[10px] text-emerald-300">Search result chunne par details khud bhar jayengi. Naya account banana ho to search khaali chhod dein.</p>
+      </div>
       <form onsubmit="adminCreateOrAssignAccount(event)" class="space-y-2.5">
+        <input id="account-member-id" type="hidden"/>
         <input id="account-username" required minlength="3" class="input-emerald text-xs" placeholder="Username (existing ya new)"/>
         <input id="account-full-name" required class="input-emerald text-xs" placeholder="Full name"/>
         <input id="account-phone" class="input-emerald text-xs" placeholder="Mobile number"/>
+        <input id="account-address" class="input-emerald text-xs" placeholder="Full address"/>
         <select id="account-role" class="input-emerald text-xs"><option value="CUSTOMER">CUSTOMER</option><option value="PORTER">PORTER</option><option value="SHOPKEEPER">SHOPKEEPER</option><option value="COOK">COOK</option><option value="STOREKEEPER">STOREKEEPER</option></select>
         <input id="account-hourly-rate" type="number" min="0" step="0.01" value="0" class="input-emerald text-xs" placeholder="Hourly rate"/>
         <input id="account-password" type="password" minlength="8" class="input-emerald text-xs" placeholder="Password (new account ke liye zaroori)"/>
@@ -3459,12 +3466,52 @@ end $;</pre>
       }
     }
 
+    let accountMemberCache = null;
     function openAccountManager() {
-      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN') return showToast('Admin login required.', 'error');
-      ['account-username','account-full-name','account-phone','account-password'].forEach(id => document.getElementById(id).value = '');
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin login required.', 'error');
+      ['account-username','account-full-name','account-phone','account-address','account-password','account-member-id','account-search'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('account-search-results').classList.add('hidden');
       document.getElementById('account-hourly-rate').value = '0';
       document.getElementById('account-role').value = 'CUSTOMER';
+      accountMemberCache = null;
       document.getElementById('account-manager-modal').classList.remove('hidden');
+    }
+
+    async function searchAccountMembers() {
+      const q = document.getElementById('account-search').value.trim().toLowerCase();
+      const box = document.getElementById('account-search-results');
+      if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'list_members' } });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        accountMemberCache = [
+          ...(data.members || []).map(m => ({ ...m, member_id: m.id, source: m.source || 'profile' })),
+          ...(data.retail_customers || []).filter(c => !c.login_user_id).map(c => ({ ...c, member_id: c.id, full_name: c.name, role: 'CUSTOMER', username: '' , source: 'retail' }))
+        ];
+        const matches = accountMemberCache.filter(m => [m.full_name,m.name,m.username,m.phone].some(v => String(v || '').toLowerCase().includes(q))).slice(0,12);
+        box.innerHTML = matches.length ? matches.map((m,i) => {
+          const safe = v => String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          return '<button type="button" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs" onclick="selectAccountMember('+i+')"><strong class="text-white">'+safe(m.full_name || m.name)+'</strong><span class="block text-emerald-300">'+safe(m.username || 'No username')+' • '+safe(m.phone || 'No mobile')+' • '+safe(m.role || 'CUSTOMER')+'</span></button>';
+        }).join('') : '<p class="p-3 text-xs text-emerald-300">Koi customer/member nahi mila. Naya account bana sakte hain.</p>';
+        box.classList.remove('hidden');
+      } catch (err) { showToast(err.message || 'Search failed.', 'error'); }
+    }
+
+    function selectAccountMember(index) {
+      const m = accountMemberCache && accountMemberCache[index];
+      if (!m) return;
+      document.getElementById('account-member-id').value = m.member_id || m.id || '';
+      document.getElementById('account-username').value = m.username || '';
+      document.getElementById('account-full-name').value = m.full_name || m.name || '';
+      document.getElementById('account-phone').value = m.phone || '';
+      document.getElementById('account-address').value = m.address || '';
+      document.getElementById('account-role').value = ['CUSTOMER','PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
+      document.getElementById('account-hourly-rate').value = Number(m.hourly_rate || 0);
+      document.getElementById('account-password').value = '';
+      document.getElementById('account-search').value = m.full_name || m.name || '';
+      document.getElementById('account-search-results').classList.add('hidden');
     }
 
     async function adminCreateOrAssignAccount(e) {
@@ -3485,7 +3532,7 @@ end $;</pre>
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
         closeModal('account-manager-modal');
-        showToast(data?.message || 'Account and role saved.', 'success');
+        showToast(data?.message || 'Account and role saved in Supabase.', 'success');
       } catch (err) { showToast(err.message || 'Account save failed.', 'error'); }
     }
 
