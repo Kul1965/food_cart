@@ -361,6 +361,9 @@
             <button onclick="exportJsonBackup(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-bold text-[#f5b921] flex items-center justify-between">
               <span>💾 Download JSON Backup</span><span>↓</span>
             </button>
+            <button onclick="logoutAccount(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-900/50 text-xs font-bold text-rose-300 flex items-center justify-between">
+              <span>🚪 Secure Logout</span><span>↗</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1609,7 +1612,7 @@ end $;</pre>
       }
 
       setupBroadcastSync();
-      initSupabaseIfSaved();\n      setTimeout(() => { if (!authenticatedProfile && currentMode === 'admin') openAdminLoginModal(); }, 900);
+      initSupabaseIfSaved();\n
       document.getElementById('pur-date').value = todayISO();
 
       if (params.get('mode') === 'customer') {
@@ -1969,6 +1972,13 @@ end $;</pre>
     }
 
     function switchAppMode(mode) {
+      if (mode === 'admin' && (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN')) {
+        currentMode = 'customer';
+        document.getElementById('admin-mode-wrapper').classList.add('hidden');
+        document.getElementById('customer-mode-wrapper').classList.remove('hidden');
+        openAdminLoginModal();
+        return;
+      }
       currentMode = mode;
       const adminWrap = document.getElementById('admin-mode-wrapper');
       const custWrap = document.getElementById('customer-mode-wrapper');
@@ -3125,7 +3135,7 @@ end $;</pre>
     }
 
     function renderCustomerStorefront() {
-      const isLogged = Boolean(customerSession.name);
+      const isLogged = Boolean(authenticatedProfile && customerSession.userId);
       document.getElementById('cust-welcome-name').textContent = isLogged ? customerSession.name : 'Valued Customer (Guest)';
       document.getElementById('cust-welcome-sub').textContent = isLogged
         ? `📱 ${customerSession.phone} • ${customerSession.address || 'Ready to Order'}`
@@ -3742,6 +3752,46 @@ end $;</pre>
           .maybeSingle();
         if (error) throw error;
         supabaseClient = client;
+        if (!client.__demo2AuthListener) {
+          client.__demo2AuthListener = true;
+          client.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT') {
+              authenticatedProfile = null;
+              authReady = false;
+              customerSession = { name: '', phone: '', address: '', userId: null, role: null };
+              localStorage.removeItem(CUST_SESSION_KEY);
+            } else if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+              setTimeout(async () => {
+                try {
+                  const profile = await hydrateAuthenticatedProfile(session.user);
+                  if (profile.role === 'ADMIN' && profile.authRole === 'ADMIN') {
+                    closeModal('admin-auth-modal');
+                    if (new URLSearchParams(location.search).get('mode') !== 'customer') switchAppMode('admin');
+                  } else if (new URLSearchParams(location.search).get('mode') === 'customer') {
+                    switchAppMode('customer');
+                  }
+                } catch (authError) {
+                  console.warn('Saved Supabase session rejected:', authError);
+                }
+              }, 0);
+            }
+          });
+        }
+        const { data: authData } = await client.auth.getSession();
+        if (authData?.session?.user) {
+          try {
+            const restoredProfile = await hydrateAuthenticatedProfile(authData.session.user);
+            if (restoredProfile.role === 'ADMIN' && restoredProfile.authRole === 'ADMIN') {
+              closeModal('admin-auth-modal');
+              if (new URLSearchParams(location.search).get('mode') !== 'customer') switchAppMode('admin');
+            }
+          } catch (authError) {
+            console.warn('Could not restore saved login:', authError);
+            await client.auth.signOut();
+          }
+        } else if (new URLSearchParams(location.search).get('mode') !== 'customer') {
+          openAdminLoginModal();
+        }
         if (!data || !data.payload || typeof data.payload !== 'object') {
           if (statusEl) statusEl.textContent = 'Cloud: Empty';
           if (!silent) showToast('Cloud table khali hai. Pehle local data check karein, phir Push Data dabayein.', 'warning');
