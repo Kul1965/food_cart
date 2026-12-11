@@ -2012,6 +2012,7 @@ end $;</pre>
     function switchAppMode(mode) {
       if (mode === 'admin' && (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN')) {
         currentMode = 'customer';
+        updateBrandedHeaderMode('customer');
         document.getElementById('admin-mode-wrapper').classList.add('hidden');
         document.getElementById('customer-mode-wrapper').classList.remove('hidden');
         openAdminLoginModal();
