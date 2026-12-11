@@ -344,6 +344,22 @@
 
           <!-- Dropdown Menu -->
           <div id="top-dropdown-menu" class="hidden absolute left-0 top-12 w-72 card-3d p-2 z-50 border border-[#f5b921]/50 shadow-2xl">
+            <div id="menu-navigation-cards" class="grid grid-cols-2 gap-2 p-1 mb-2">
+              <button onclick="switchAdminTab('home'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🏠</span>Home</button>
+              <button onclick="switchAdminTab('billing'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🛒</span>QR Billing</button>
+              <button onclick="switchAdminTab('customers'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">👥</span>Customers</button>
+              <button onclick="switchAdminTab('staff'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">👨‍🍳</span>Staff</button>
+              <button onclick="switchAdminTab('orders'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🛵</span>Online Orders</button>
+              <button onclick="switchAdminTab('stock'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📦</span>Stock</button>
+              <button onclick="switchAdminTab('purchase'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📥</span>Purchase</button>
+              <button onclick="switchAdminTab('qrmaker'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📷</span>QR Maker</button>
+              <button onclick="switchAdminTab('hisab'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📊</span>Profit / Loss</button>
+              <button onclick="switchAdminTab('chat'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">💬</span>Chat</button>
+              <button onclick="switchAdminTab('ratings'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">⭐</span>Ratings</button>
+              <button onclick="switchAdminTab('offers'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🎁</span>Offers</button>
+              <button onclick="switchAdminTab('mobilescan'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📱</span>Mobile Scan</button>
+              <button onclick="switchAdminTab('cloud'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">☁️</span>Supabase</button>
+            </div>
             <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#f5b921] border-b border-emerald-800">
               Quick Shop & Customer Controls
             </div>
