@@ -273,7 +273,6 @@
             <span id="cloud-status-text">Cloud: Local</span>
           </button>
         </div>
-        </div>
       </div>
     </header>
 
@@ -1005,17 +1004,24 @@
 
             <div class="bg-[#051e16] border border-emerald-800 rounded-xl p-3">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-bold text-amber-300">Supabase SQL Editor mein ye Table Banayein:</span>
+                <span class="text-[11px] font-bold text-amber-300">Supabase API + Live Sync SQL:</span>
                 <button onclick="copySupabaseSql()" class="text-[11px] font-bold text-emerald-300 underline">Copy SQL</button>
               </div>
-              <pre id="sb-sql-snippet" class="text-[10px] font-mono-num text-emerald-200 overflow-x-auto p-2 bg-black/40 rounded-lg">create table if not exists public.shop_state (
-  id text primary key,
-  payload jsonb not null,
-  updated_at timestamptz default now()
-);
-alter table public.shop_state enable row level security;
-drop policy if exists "Public access" on public.shop_state;
-create policy "Public access" on public.shop_state for all using (true) with check (true);</pre>
+              <pre id="sb-sql-snippet" class="text-[10px] font-mono-num text-emerald-200 overflow-x-auto p-2 bg-black/40 rounded-lg">grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.shop_state to anon, authenticated;
+
+do $
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'shop_state'
+  ) then
+    alter publication supabase_realtime add table public.shop_state;
+  end if;
+end $;</pre>
+              <p class="text-[10px] leading-relaxed text-amber-200 mt-2">Security note: existing public sync policy abhi temporary legacy access hai. Customer data production mein use karne se pehle role-based login aur RLS permissions complete karni hain.</p>
             </div>
           </div>
         </section>
@@ -1579,6 +1585,10 @@ create policy "Public access" on public.shop_state for all using (true) with che
     let remoteScanner = null;
     let remoteScannedCount = 0;
     let supabaseClient = null;
+    let supabaseRealtimeChannel = null;
+    let supabaseScannerChannel = null;
+    let cloudWriteQueue = Promise.resolve();
+    let lastCloudUpdatedAt = 0;
     let broadcastChannel = null;
 
     // =========================================================================
@@ -3481,63 +3491,131 @@ create policy "Public access" on public.shop_state for all using (true) with che
       showToast('Fresh Demo Data Loaded!', 'success');
     }
 
+    function normalizeSupabaseProjectUrl(value) {
+      const raw = String(value || '').trim();
+      if (!raw) throw new Error('Supabase Project URL dalein.');
+      let parsed;
+      try { parsed = new URL(raw); } catch (_) { throw new Error('Project URL sahi nahi hai. Example: https://your-project.supabase.co'); }
+      if (parsed.protocol !== 'https:') throw new Error('Supabase URL https:// se shuru hona chahiye.');
+      if (/^\\/rest\\/v1\\/?$/i.test(parsed.pathname)) parsed.pathname = '';
+      else if (parsed.pathname && parsed.pathname !== '/') throw new Error('Sirf Project URL dalein, /rest/v1/ nahi.');
+      parsed.search = '';
+      parsed.hash = '';
+      return parsed.origin.replace(/\\/$/, '');
+    }
+
     function initSupabaseIfSaved() {
       try {
         const cfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
         if (cfg && cfg.url && cfg.key) {
-          document.getElementById('sb-url').value = cfg.url;
+          const cleanUrl = normalizeSupabaseProjectUrl(cfg.url);
+          document.getElementById('sb-url').value = cleanUrl;
           document.getElementById('sb-key').value = cfg.key;
-          connectSupabase(cfg.url, cfg.key, true);
+          connectSupabase(cleanUrl, cfg.key, true);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Saved Supabase settings need attention:', e);
+        const status = document.getElementById('cloud-status-text');
+        if (status) status.textContent = 'Cloud: Setup';
+      }
     }
 
     function saveAndConnectSupabase() {
-      const url = document.getElementById('sb-url').value.trim();
-      const key = document.getElementById('sb-key').value.trim();
-      if (!url || !key) return showToast('Supabase URL aur Anon Key dono dalein!', 'warning');
-      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
-      connectSupabase(url, key, false);
+      try {
+        const url = normalizeSupabaseProjectUrl(document.getElementById('sb-url').value);
+        const key = document.getElementById('sb-key').value.trim();
+        if (!key) throw new Error('Supabase Publishable / Anon Key dalein.');
+        if (key.includes('/rest/v1/')) throw new Error('API key galat field mein hai. Sirf sb_publishable_... ya anon key dalein.');
+        localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+        document.getElementById('sb-url').value = url;
+        connectSupabase(url, key, false);
+      } catch (err) {
+        showToast(err.message || 'Supabase settings check karein.', 'error');
+      }
     }
 
     async function connectSupabase(url, key, silent) {
+      const statusEl = document.getElementById('cloud-status-text');
       try {
-        supabaseClient = window.supabase.createClient(url, key);
-        const { data, error } = await supabaseClient.from('shop_state').select('*').eq('id', 'main_shop').maybeSingle();
+        const cleanUrl = normalizeSupabaseProjectUrl(url);
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('Supabase JS library load nahi hui. Internet connection check karein.');
+        }
+        if (statusEl) statusEl.textContent = 'Cloud: Connecting…';
+
+        if (supabaseClient && supabaseRealtimeChannel) await supabaseClient.removeChannel(supabaseRealtimeChannel);
+        if (supabaseClient && supabaseScannerChannel) await supabaseClient.removeChannel(supabaseScannerChannel);
+        supabaseRealtimeChannel = null;
+        supabaseScannerChannel = null;
+
+        const client = window.supabase.createClient(cleanUrl, key);
+        const { data, error } = await client
+          .from('shop_state')
+          .select('id,payload,updated_at')
+          .eq('id', 'main_shop')
+          .maybeSingle();
         if (error) throw error;
-        if (data && data.payload) {
-          appState = { ...appState, ...data.payload };
-          localStorage.setItem(STORE_KEY, JSON.stringify(appState));
-          renderAll();
-        } else {
-          await pushLocalToSupabase(true);
+        if (!data || !data.payload || typeof data.payload !== 'object') {
+          supabaseClient = null;
+          if (statusEl) statusEl.textContent = 'Cloud: Empty';
+          if (!silent) showToast('Cloud table khali hai. Pehle local data check karein, phir Push Data dabayein.', 'warning');
+          return false;
         }
 
-        supabaseClient.channel('scanner-' + appState.profile.roomId)
+        supabaseClient = client;
+        lastCloudUpdatedAt = Date.parse(data.updated_at || '') || 0;
+        appState = {
+          ...appState,
+          ...data.payload,
+          profile: { ...appState.profile, ...(data.payload.profile || {}) }
+        };
+        localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        renderAll();
+        if (statusEl) statusEl.textContent = 'Cloud: Synced';
+
+        supabaseScannerChannel = client.channel('scanner-' + appState.profile.roomId)
           .on('broadcast', { event: 'scan' }, ({ payload }) => {
             if (payload && payload.code) handleScannedCode(payload.code);
           })
-          .subscribe();
-
-        supabaseClient.channel('shop-state-sync')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'shop_state' }, (payload) => {
-            if (payload.new && payload.new.payload) {
-              appState = { ...appState, ...payload.new.payload };
-              localStorage.setItem(STORE_KEY, JSON.stringify(appState));
-              renderAll();
+          .subscribe((channelStatus, channelError) => {
+            if (channelStatus === 'CHANNEL_ERROR' || channelStatus === 'TIMED_OUT') {
+              console.warn('Scanner realtime channel:', channelStatus, channelError || '');
             }
-          })
-          .subscribe();
+          });
 
-        document.getElementById('cloud-status-text').textContent = 'Cloud: Local + SB';
-        if (!silent) showToast('☁️ Supabase Cloud Connected!', 'success');
+        supabaseRealtimeChannel = client.channel('shop-state-sync')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'shop_state', filter: 'id=eq.main_shop' }, (payload) => {
+            if (!payload.new || !payload.new.payload) return;
+            const incomingAt = Date.parse(payload.new.updated_at || '') || 0;
+            if (incomingAt && lastCloudUpdatedAt && incomingAt <= lastCloudUpdatedAt) return;
+            lastCloudUpdatedAt = incomingAt || Date.now();
+            appState = {
+              ...appState,
+              ...payload.new.payload,
+              profile: { ...appState.profile, ...(payload.new.payload.profile || {}) }
+            };
+            localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+            renderAll();
+          })
+          .subscribe((channelStatus, channelError) => {
+            if (channelStatus === 'SUBSCRIBED') {
+              if (statusEl) statusEl.textContent = 'Cloud: Live';
+            } else if (channelStatus === 'CHANNEL_ERROR' || channelStatus === 'TIMED_OUT') {
+              console.error('Supabase live sync subscription failed:', channelStatus, channelError || '');
+              if (statusEl) statusEl.textContent = 'Cloud: Sync Only';
+              if (!silent) showToast('Data sync connected, lekin Live updates nahi aaye. Realtime settings check karein.', 'warning');
+            }
+          });
+
+        if (!silent) showToast('☁️ Supabase Cloud connected. Live sync status verify ho raha hai.', 'success');
+        return true;
       } catch (err) {
         console.error('Supabase connection failed:', err);
         supabaseClient = null;
-        const status = document.getElementById('cloud-status-text');
-        if (status) status.textContent = 'Cloud: Error';
-        const detail = err && err.message ? err.message : String(err || 'Unknown error');
+        if (statusEl) statusEl.textContent = 'Cloud: Error';
+        const detail = [err && err.message, err && err.code].filter(Boolean).join(' • ') || String(err || 'Unknown error');
         if (!silent) showToast('Supabase error: ' + detail, 'error');
+        return false;
       }
     }
 
@@ -3546,15 +3624,29 @@ create policy "Public access" on public.shop_state for all using (true) with che
         if (!silent) showToast('Supabase connected nahi hai. Pehle Connect & Sync Now dabayein.', 'warning');
         return false;
       }
-      try {
-        const { error } = await supabaseClient
+      const client = supabaseClient;
+      const snapshot = JSON.parse(JSON.stringify(appState));
+      const writeTask = async () => {
+        const { data, error } = await client
           .from('shop_state')
-          .upsert({ id: 'main_shop', payload: appState, updated_at: new Date().toISOString() });
+          .upsert({ id: 'main_shop', payload: snapshot, updated_at: new Date().toISOString() })
+          .select('id,updated_at')
+          .single();
         if (error) throw error;
-        if (!silent) showToast('⬆️ Data Cloud par Save ho gaya!', 'success');
+        if (!data || data.id !== 'main_shop') throw new Error('Cloud save verify nahi hua.');
+        lastCloudUpdatedAt = Date.parse(data.updated_at || '') || Date.now();
+        return data;
+      };
+      const pendingWrite = cloudWriteQueue.then(writeTask, writeTask);
+      cloudWriteQueue = pendingWrite.then(() => undefined, () => undefined);
+      try {
+        await pendingWrite;
+        if (!silent) showToast('⬆️ Data Cloud par save aur verify ho gaya!', 'success');
         return true;
       } catch (e) {
         console.error('Supabase upload failed:', e);
+        const status = document.getElementById('cloud-status-text');
+        if (status) status.textContent = 'Cloud: Save Error';
         if (!silent) showToast('Cloud save error: ' + (e && e.message ? e.message : String(e)), 'error');
         return false;
       }
