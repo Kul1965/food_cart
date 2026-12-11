@@ -3526,7 +3526,7 @@ end $;</pre>
       document.getElementById('account-full-name').value = m.full_name || m.name || '';
       document.getElementById('account-phone').value = m.phone || '';
       document.getElementById('account-address').value = m.address || '';
-      document.getElementById('account-role').value = ['CUSTOMER','PORTER','SHOPKEEPER','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
+      document.getElementById('account-role').value = ['CUSTOMER','PORTER','SHOPKEEPER','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','SHOPKEEPER','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
       document.getElementById('account-hourly-rate').value = Number(m.hourly_rate || 0);
       document.getElementById('account-password').value = '';
       document.getElementById('account-search').value = m.full_name || m.name || '';
