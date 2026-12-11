@@ -3467,6 +3467,7 @@ end $;</pre>
     }
 
     let accountMemberCache = null;
+    let accountVisibleMatches = [];
     function openAccountManager() {
       if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin login required.', 'error');
       ['account-username','account-full-name','account-phone','account-address','account-password','account-member-id','account-search'].forEach(id => document.getElementById(id).value = '');
@@ -3474,6 +3475,7 @@ end $;</pre>
       document.getElementById('account-hourly-rate').value = '0';
       document.getElementById('account-role').value = 'CUSTOMER';
       accountMemberCache = null;
+      accountVisibleMatches = [];
       document.getElementById('account-manager-modal').classList.remove('hidden');
     }
 
@@ -3491,6 +3493,7 @@ end $;</pre>
           ...(data.retail_customers || []).filter(c => !c.login_user_id).map(c => ({ ...c, member_id: c.id, full_name: c.name, role: 'CUSTOMER', username: '' , source: 'retail' }))
         ];
         const matches = accountMemberCache.filter(m => [m.full_name,m.name,m.username,m.phone].some(v => String(v || '').toLowerCase().includes(q))).slice(0,12);
+        accountVisibleMatches = matches;
         box.innerHTML = matches.length ? matches.map((m,i) => {
           const safe = v => String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           return '<button type="button" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs" onclick="selectAccountMember('+i+')"><strong class="text-white">'+safe(m.full_name || m.name)+'</strong><span class="block text-emerald-300">'+safe(m.username || 'No username')+' • '+safe(m.phone || 'No mobile')+' • '+safe(m.role || 'CUSTOMER')+'</span></button>';
@@ -3500,7 +3503,7 @@ end $;</pre>
     }
 
     function selectAccountMember(index) {
-      const m = accountMemberCache && accountMemberCache[index];
+      const m = accountVisibleMatches && accountVisibleMatches[index];
       if (!m) return;
       document.getElementById('account-member-id').value = m.member_id || m.id || '';
       document.getElementById('account-username').value = m.username || '';
