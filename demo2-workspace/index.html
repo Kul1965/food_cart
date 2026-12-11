@@ -3731,7 +3731,7 @@ end $;</pre>
         const id=document.getElementById('staff-selected-id').value;
         const m=staffMemberMatches.find(x=>String(x.member_id||x.id)===String(id));
         if(!id||!m)throw new Error('Pehle Member search karke select karein.');
-        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\D/g,'').slice(-8));
+        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\\D/g,'').slice(-8));
         const password=document.getElementById('staff-selected-password').value;
         const role=document.getElementById('staff-selected-role').value;
         const rate=Math.max(0,Number(document.getElementById('staff-selected-rate').value||0));
