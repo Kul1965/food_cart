@@ -1671,10 +1671,10 @@ end $;</pre>
     }
 
     function loadCustomerSession() {
-      try {
-        const raw = localStorage.getItem(CUST_SESSION_KEY);
-        if (raw) customerSession = JSON.parse(raw);
-      } catch (e) {}
+      // Never trust a browser-stored name/phone as proof of login.
+      // Supabase Auth session is restored and profile is reloaded from RLS-protected data.
+      customerSession = { name: '', phone: '', address: '', userId: null, role: null };
+      try { localStorage.removeItem(CUST_SESSION_KEY); } catch (e) {}
     }
 
     function startLiveClock() {
@@ -3190,8 +3190,9 @@ end $;</pre>
     function renderCustomerStorefront() {
       const isLogged = Boolean(authenticatedProfile && customerSession.userId);
       document.getElementById('cust-welcome-name').textContent = isLogged ? customerSession.name : 'Valued Customer (Guest)';
+      const roleText = customerSession.role && customerSession.role !== 'CUSTOMER' ? ` • STAFF: ${customerSession.role}` : '';
       document.getElementById('cust-welcome-sub').textContent = isLogged
-        ? `📱 ${customerSession.phone} • ${customerSession.address || 'Ready to Order'}`
+        ? `📱 ${customerSession.phone} • ${customerSession.address || 'Ready to Order'}${roleText}`
         : 'Login karke apne orders aur loyalty points track karein';
       document.getElementById('cust-header-profile-btn').textContent = isLogged ? customerSession.name.split(' ')[0] : 'Login';
 
@@ -3361,8 +3362,12 @@ end $;</pre>
       if (!name || !phone) return showToast('Kripya apna Naam aur Mobile Number bharein!', 'warning');
       if (deliveryType === 'Home Delivery' && !address) return showToast('Delivery address bharein!', 'warning');
 
-      customerSession = { name, phone, address };
-      localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
+      customerSession = {
+        name, phone, address,
+        userId: authenticatedProfile?.userId || null,
+        role: authenticatedProfile ? (authenticatedProfile.role === 'ADMIN' ? 'ADMIN' : (authenticatedProfile.dutyRole || 'CUSTOMER')) : null
+      };
+      if (customerSession.userId) localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
       upsertCustomerRecord({ name, phone, address, addPoints: 15 });
 
       const mrpTotal = customerCart.reduce((s, c) => s + (c.mrp * c.qty), 0);
