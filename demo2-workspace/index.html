@@ -474,7 +474,7 @@
               <div>
                 <p class="text-xs font-semibold text-emerald-100/90 leading-snug">Stock Value<br>(Kharid Rate)</p>
                 <p id="dash-stock-value" class="text-lg sm:text-2xl font-black text-[#f5b921] mt-1.5 font-mono-num">Rs 0</p>
-                <p class="text-[10px] text-emerald-300 mt-0.5">Inventory Worth (Avg. Cost)</p>
+                <p class="text-[10px] text-emerald-300 mt-0.5">Bacha stock × kharid rate</p>
               </div>
               <div class="w-12 h-12 rounded-2xl bg-[#051e16] border border-emerald-700/50 flex items-center justify-center text-2xl shrink-0">💎</div>
             </div>
@@ -483,7 +483,7 @@
               <div>
                 <p class="text-xs font-semibold text-emerald-100/90 leading-snug">Total Kharid<br>(Purchases)</p>
                 <p id="dash-total-purchase" class="text-lg sm:text-2xl font-black text-[#f5b921] mt-1.5 font-mono-num">Rs 0</p>
-                <p id="dash-purchase-count" class="text-[10px] text-emerald-300 mt-0.5">0 Entries · Net of Returns</p>
+                <p id="dash-purchase-count" class="text-[10px] text-emerald-300 mt-0.5">Purchase Register · Opening stock alag</p>
               </div>
               <div class="w-12 h-12 rounded-2xl bg-[#051e16] border border-emerald-700/50 flex items-center justify-center text-2xl shrink-0">📥</div>
             </div>
@@ -2438,7 +2438,7 @@ end $;</pre>
       document.getElementById('dash-stock-units').textContent = `${totalUnits} Units Left`;
       document.getElementById('dash-stock-value').textContent = `Rs ${Math.round(stockValue).toLocaleString()}`;
       document.getElementById('dash-total-purchase').textContent = `Rs ${Math.round(totalPurchaseAmt).toLocaleString()}`;
-      document.getElementById('dash-purchase-count').textContent = `${appState.purchases.length} Entries`;
+      document.getElementById('dash-purchase-count').textContent = `${appState.purchases.length} Entries · Returns minus`;
       document.getElementById('dash-avg-rating').textContent = `${avgRating} ★`;
       document.getElementById('dash-review-count').textContent = `${appState.reviews.length} Reviews`;
 
@@ -3448,7 +3448,7 @@ end $;</pre>
                   <span class="text-[10px] font-mono-num text-amber-300">${dt}</span>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-emerald-200">
-                  <span>Supplier: ${p.supplier} • Qty: <strong>${Math.max(0, Number(p.qty || 0) - Number(p.returnedQty || 0))}</strong> / ${p.qty} @ Rs ${p.costPerUnit}</span>
+                  <span>Supplier: ${p.supplier} • Bacha / Kharida: <strong>${Math.max(0, Number(p.qty || 0) - Number(p.returnedQty || 0))}</strong> / ${p.qty} @ Rs ${p.costPerUnit}</span>
                   <span class="font-mono-num font-extrabold text-sky-300">Rs ${Math.max(0, Number(p.totalCost || 0) - Number(p.returnedCost || 0)).toFixed(2)}</span>
                 </div>
                 ${Number(p.qty || 0) > Number(p.returnedQty || 0) ? `<button type="button" onclick="returnPurchase('${p.id}')" class="pill-gold px-3 py-1.5 rounded-xl text-[11px] font-extrabold">↩ Supplier Return</button>` : `<span class="text-[10px] font-bold text-emerald-300">✓ Fully Returned</span>`}
