@@ -3738,7 +3738,7 @@ end $;</pre>
       }catch(err){showToast(err.message||'Staff role change nahi hua.','error');}
     }
 
-    function printStaffStatement(i){
+    async function printStaffStatement(i){
       const m=staffDirectory[i];if(!m)return;
       const logs=Array.isArray(m.sessions)?m.sessions:[];
       const rate=Number(m.hourly_rate||0);
