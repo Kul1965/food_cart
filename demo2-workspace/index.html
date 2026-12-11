@@ -3851,8 +3851,8 @@ end $;</pre>
       strip.innerHTML = matches.length ? matches.map(c => {
         const name = c.full_name || c.username || 'Customer';
         const photo = liveChatContactPhotoUrls[c.id];
-        const initials = name.trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
-        return '<button type="button" onclick="chooseLiveChatContact(\\''+c.id+'\\')" class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(c.id===selectedId?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5" aria-label="Chat with '+escapeChatText(name)+'">'+
+        const initials = name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+        return '<button type="button" onclick="chooseLiveChatContact(&quot;'+c.id+'&quot;)" class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(c.id===selectedId?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5" aria-label="Chat with '+escapeChatText(name)+'">'+
           (photo?'<img src="'+photo+'" alt="" class="w-14 h-14 rounded-full object-cover border-[3px] '+(c.id===selectedId?'border-emerald-400':'border-amber-400')+'"/>':'<span class="w-14 h-14 rounded-full bg-emerald-800 border-[3px] border-amber-400 flex items-center justify-center text-white font-black">'+escapeChatText(initials||'👤')+'</span>')+
           '<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(name)+'</span></button>';
       }).join('') : '<div class="text-xs text-emerald-300/80 px-2 py-3">'+(q?'Is naam se koi customer nahi mila.':'Abhi koi active Customer account nahi mila.')+'</div>';
