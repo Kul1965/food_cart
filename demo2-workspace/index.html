@@ -2416,6 +2416,10 @@ end $;</pre>
           : 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
       });
 
+      if (tabId === 'purchase') {
+        const purchaseSelect = document.getElementById('pur-existing-select');
+        if (purchaseSelect && purchaseSelect.value) fillPurchaseFromExisting();
+      }
       if (tabId === 'staff') renderStaffPage();
       if (tabId === 'customers') renderCustomerDirectory();
       if (tabId === 'orders') renderAdminOrders();
@@ -3308,9 +3312,17 @@ end $;</pre>
     function populateProductDropdowns() {
       const purSel = document.getElementById('pur-existing-select');
       const qrSel = document.getElementById('qr-product-select');
+      const previousPurchaseId = purSel ? purSel.value : '';
+      const previousQrId = qrSel ? qrSel.value : '';
       const opts = appState.products.map(p => `<option value="${p.id}">${p.name} (${p.code}) - Stock: ${p.stock}</option>`).join('');
-      purSel.innerHTML = `<option value="">-- Naya Saman (New Product) --</option>` + opts;
-      qrSel.innerHTML = opts;
+      if (purSel) {
+        purSel.innerHTML = `<option value="">-- Naya Saman (New Product) --</option>` + opts;
+        if (previousPurchaseId && appState.products.some(p => p.id === previousPurchaseId)) purSel.value = previousPurchaseId;
+      }
+      if (qrSel) {
+        qrSel.innerHTML = opts;
+        if (previousQrId && appState.products.some(p => p.id === previousQrId)) qrSel.value = previousQrId;
+      }
     }
 
     function previewPurchaseProductPhoto(slot) {
