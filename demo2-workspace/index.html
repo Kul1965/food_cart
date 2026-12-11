@@ -3927,7 +3927,7 @@ end $;</pre>
       document.getElementById('msg-new-customer-name').value = customer.name || '';
       document.getElementById('msg-new-customer-phone').value = customer.phone || '';
       document.getElementById('msg-new-customer-address').value = customer.address || '';
-      const digits = String(customer.phone || '').replace(/\D/g,'').slice(-6);
+      const digits = String(customer.phone || '').replace(/\D/g,'').slice(-6) + crypto.getRandomValues(new Uint16Array(1))[0].toString(16).padStart(4,'0');
       const base = String(customer.name || 'customer').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,12) || 'customer';
       document.getElementById('msg-new-customer-username').value = (base + (digits || String(Date.now()).slice(-6))).slice(0,40);
       regenerateMessengerCustomerPassword();
@@ -3955,7 +3955,7 @@ end $;</pre>
         save.disabled = true; save.textContent = 'Creating account...';
         const client = await waitForAuthClient();
         const {data,error} = await client.functions.invoke('demo2-accounts',{body:{
-          action:'promote_member',member_id:customerId,username,full_name:name,phone,role:'CUSTOMER',hourly_rate:0,password
+          action:'promote_member',member_id:customerId,username,full_name:name,phone,address:document.getElementById('msg-new-customer-address').value.trim(),role:'CUSTOMER',hourly_rate:0,password
         }});
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
