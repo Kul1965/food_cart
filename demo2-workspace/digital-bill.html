@@ -6,15 +6,15 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Digital Bill | SmartRetail Pro</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:10px;background:#061b13;color:#eefcf4;font-family:Arial,sans-serif}
-.wrap{width:100%;max-width:620px;margin:0 auto;background:#0b3022;border:1px solid #b68a24;border-radius:18px;padding:20px;box-shadow:0 12px 28px #0008}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#061b13;color:#eefcf4;font-family:Arial,sans-serif}
+.wrap{max-width:620px;margin:18px auto;background:#0b3022;border:1px solid #b68a24;border-radius:18px;padding:20px;box-shadow:0 12px 28px #0008}
 h1{margin:0;color:#f6ce4d;font-size:23px;text-align:center}.tag{text-align:center;color:#a7d5c1;margin:7px 0 18px}
 .meta{font-size:14px;line-height:1.7;border-block:1px dashed #5d8d76;padding:12px 0}
 table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{padding:10px 6px;border-bottom:1px solid #28513f;text-align:left}th:last-child,td:last-child{text-align:right}
 .totals{margin-left:auto;max-width:300px;font-size:14px;line-height:1.9}.grand{font-size:19px;font-weight:800;color:#f6ce4d;border-top:1px solid #739b85;padding-top:8px}
 .foot{text-align:center;color:#a7d5c1;font-size:12px;margin-top:18px}
 .error{text-align:center;padding:30px 8px;color:#ffd36b}
-.doc-actions{display:flex;gap:9px;margin:0 0 16px}.doc-actions button{flex:1;border:0;border-radius:11px;padding:13px 8px;background:#08785b;color:#fff;font-size:15px;font-weight:800}@media print{@page{size:auto;margin:0}body{padding:0!important;background:#fff!important;color:#173c32!important}.wrap{width:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#173c32!important;padding:18px!important}.doc-actions{display:none!important}.tag,.meta,.foot{color:#334!important}th,td{border-color:#bbb!important}}</style>
+</style>
 </head>
 <body><main class="wrap" id="bill"><h1>SMARTRETAIL PRO</h1><div class="tag">Digital Bill</div><div class="error">Bill load ho raha hai…</div></main>
 <script>
@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}th,td{pad
   if(!d || !Array.isArray(d.items) || !d.totals) throw new Error("Bill data sahi nahi hai.");
   const money=n=>"₹"+Number(n||0).toFixed(2);
   const rows=d.items.map(it=>{const amount=Number(it.rate||0)*Number(it.qty||0)*(1-Number(it.discountPct||0)/100);return "<tr><td>"+esc(it.name)+" × "+esc(it.qty)+"</td><td>"+money(amount)+"</td></tr>";}).join("");
-  root.innerHTML="<div class='doc-actions'><button type='button' onclick='window.print()'>↓ Save PDF</button><button type='button' onclick='window.print()'>Print</button></div><h1>"+esc(d.shop||"SMARTRETAIL PRO")+"</h1><div class='tag'>"+esc(d.tagline||"Digital Bill")+"</div>"+
+  root.innerHTML="<h1>"+esc(d.shop||"SMARTRETAIL PRO")+"</h1><div class='tag'>"+esc(d.tagline||"Digital Bill")+"</div>"+
    "<div class='meta'><b>Bill No:</b> "+esc(d.billNo)+"<br><b>Date:</b> "+esc(new Date(d.date).toLocaleString("en-IN"))+
    "<br><b>Customer:</b> "+esc(d.customer||"Walk-in Customer")+"<br><b>Payment:</b> "+esc(d.payment||"CASH")+"<br><b>Status:</b> "+esc(d.status||"")+"</div>"+
    "<table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>"+rows+"</tbody></table>"+
