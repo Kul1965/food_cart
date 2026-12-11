@@ -304,6 +304,9 @@
             <button onclick="switchAdminTab('customers')" data-atab="customers" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
               <span>👥</span> Customers <span id="pill-cust-count" class="bg-emerald-500/30 text-emerald-200 text-[10px] font-black px-1.5 rounded-full">0</span>
             </button>
+            <button onclick="switchAdminTab('staff')" data-atab="staff" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>👨‍🍳</span> Staff
+            </button>
             <button onclick="switchAdminTab('orders')" data-atab="orders" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
               <span>🛵</span> Online Orders <span id="pill-pending-orders" class="bg-[#f5b921] text-black text-[10px] font-black px-1.5 rounded-full">0</span>
             </button>
@@ -502,6 +505,32 @@
             </div>
             <div id="dash-low-stock-list" class="space-y-2 text-xs"></div>
           </div>
+        </section>
+
+        <!-- STAFF MANAGEMENT -->
+        <section id="atab-staff" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div><h2 class="text-xl font-extrabold text-[#f5b921]">Staff Members</h2><p class="text-xs text-emerald-200/80">Duty status yahin se badlein</p></div>
+            <button onclick="document.getElementById('staff-search').focus()" class="pill-gold px-3 py-2 rounded-xl text-xs font-black">＋ Add Staff</button>
+          </div>
+          <div class="card-3d p-3.5 space-y-2">
+            <label class="text-xs font-bold text-amber-300">Member search karke Staff banayein</label>
+            <input id="staff-search" type="search" autocomplete="off" class="input-emerald" placeholder="🔎 Member ka naam / mobile / username" oninput="searchStaffMembers()"/>
+            <div id="staff-search-results" class="hidden max-h-48 overflow-y-auto rounded-xl border border-emerald-700 bg-[#051e16] divide-y divide-emerald-900"></div>
+            <div id="staff-selected-member" class="hidden rounded-xl bg-emerald-950/80 border border-emerald-700 p-3 space-y-2">
+              <div class="text-sm font-bold text-white" id="staff-selected-name"></div>
+              <div class="text-xs text-emerald-200" id="staff-selected-details"></div>
+              <input id="staff-selected-id" type="hidden"/>
+              <input id="staff-selected-username" type="hidden"/>
+              <select id="staff-selected-role" class="input-emerald text-sm">
+                <option value="PORTER">Porter</option><option value="STOREKEEPER">Store Keeper</option><option value="SHOPKEEPER">Shop Keeper</option>
+              </select>
+              <input id="staff-selected-rate" type="number" min="0" step="0.01" value="100" class="input-emerald" placeholder="Hourly rate (₹)"/>
+              <input id="staff-selected-password" type="password" minlength="8" class="input-emerald" placeholder="New login password (sirf agar account login nahi hai)"/>
+              <button onclick="addSelectedStaff()" class="w-full pill-gold py-3 rounded-xl font-black text-sm">＋ Add Staff</button>
+            </div>
+          </div>
+          <div id="staff-members-list" class="space-y-3"></div>
         </section>
 
         <!-- ADMIN TAB 2: SMART QR BILLING POS WITH CUSTOMER AUTO-FILL & GST -->
@@ -1064,26 +1093,11 @@ end $;</pre>
       <!-- ADMIN BOTTOM 5-TAB BAR -->
       <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/95 backdrop-blur-md border-t border-emerald-900/90 px-2 py-1.5 shadow-2xl">
         <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
-          <button onclick="switchAdminTab('home')" data-abtab="home" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold">
-            <span class="text-lg leading-none">🏠</span>
-            <span class="text-[10px] mt-1">Home</span>
-          </button>
-          <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
-            <span class="text-lg leading-none">🛒</span>
-            <span class="text-[10px] mt-1">Billing</span>
-          </button>
-          <button onclick="switchAdminTab('customers')" data-abtab="customers" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
-            <span class="text-lg leading-none">👥</span>
-            <span class="text-[10px] mt-1">Customers</span>
-          </button>
-          <button onclick="switchAdminTab('hisab')" data-abtab="hisab" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
-            <span class="text-lg leading-none">📊</span>
-            <span class="text-[10px] mt-1">Hisab</span>
-          </button>
-          <button onclick="switchAdminTab('chat')" data-abtab="chat" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
-            <span class="text-lg leading-none">💬</span>
-            <span class="text-[10px] mt-1">Chat</span>
-          </button>
+          <button onclick="switchAdminTab('home')" data-abtab="home" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold"><span class="text-lg leading-none">🏠</span><span class="text-[10px] mt-1">Home</span></button>
+          <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🛒</span><span class="text-[10px] mt-1">Billing</span></button>
+          <button onclick="switchAdminTab('staff')" data-abtab="staff" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👨‍🍳</span><span class="text-[10px] mt-1">Staff</span></button>
+          <button onclick="switchAdminTab('customers')" data-abtab="customers" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👥</span><span class="text-[10px] mt-1">Members</span></button>
+          <button onclick="switchAdminTab('chat')" data-abtab="chat" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">💬</span><span class="text-[10px] mt-1">Chat</span></button>
         </div>
       </nav>
     </div>
@@ -1393,7 +1407,7 @@ end $;</pre>
         <input id="account-full-name" required class="input-emerald text-xs" placeholder="Full name"/>
         <input id="account-phone" class="input-emerald text-xs" placeholder="Mobile number"/>
         <input id="account-address" class="input-emerald text-xs" placeholder="Full address"/>
-        <select id="account-role" class="input-emerald text-xs"><option value="CUSTOMER">CUSTOMER</option><option value="PORTER">PORTER</option><option value="SHOPKEEPER">SHOPKEEPER</option><option value="COOK">COOK</option><option value="STOREKEEPER">STOREKEEPER</option></select>
+        <select id="account-role" class="input-emerald text-xs"><option value="CUSTOMER">CUSTOMER</option><option value="PORTER">PORTER</option><option value="SHOPKEEPER">SHOPKEEPER</option><option value="STOREKEEPER">STOREKEEPER</option></select>
         <input id="account-hourly-rate" type="number" min="0" step="0.01" value="0" class="input-emerald text-xs" placeholder="Hourly rate"/>
         <input id="account-password" type="password" minlength="8" class="input-emerald text-xs" placeholder="Password (new account ke liye zaroori)"/>
         <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">Save Account & Role</button>
@@ -1672,6 +1686,7 @@ end $;</pre>
             readByAdmin: true
           }
         ],
+        staffMembers: [],
         reviews: [
           { id: 'r1', name: 'Anjali Verma', stars: 5, tags: ['🛵 Fast Delivery', '💰 Best Price'], comment: 'Ghar baithe online order kiya aur 30 min mein saman mil gaya!', date: now },
           { id: 'r2', name: 'Suresh Kumar', stars: 5, tags: ['✨ Fresh Quality', '🤝 Great Service'], comment: 'Saman bilkul fresh milta hai aur rate bhi market se kam hai.', date: now }
@@ -2261,7 +2276,7 @@ end $;</pre>
     }
 
     function switchAdminTab(tabId) {
-      const tabs = ['home', 'billing', 'customers', 'orders', 'stock', 'purchase', 'qrmaker', 'hisab', 'chat', 'ratings', 'offers', 'mobilescan', 'cloud'];
+      const tabs = ['home', 'billing', 'staff', 'customers', 'orders', 'stock', 'purchase', 'qrmaker', 'hisab', 'chat', 'ratings', 'offers', 'mobilescan', 'cloud'];
       tabs.forEach(t => {
         const el = document.getElementById('atab-' + t);
         if (el) el.classList.toggle('hidden', t !== tabId);
@@ -2279,6 +2294,7 @@ end $;</pre>
           : 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
       });
 
+      if (tabId === 'staff') renderStaffPage();
       if (tabId === 'customers') renderCustomerDirectory();
       if (tabId === 'orders') renderAdminOrders();
       if (tabId === 'qrmaker') renderSelectedProductQr();
@@ -3510,11 +3526,116 @@ end $;</pre>
       document.getElementById('account-full-name').value = m.full_name || m.name || '';
       document.getElementById('account-phone').value = m.phone || '';
       document.getElementById('account-address').value = m.address || '';
-      document.getElementById('account-role').value = ['CUSTOMER','PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
+      document.getElementById('account-role').value = ['CUSTOMER','PORTER','SHOPKEEPER','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','SHOPKEEPER','COOK','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
       document.getElementById('account-hourly-rate').value = Number(m.hourly_rate || 0);
       document.getElementById('account-password').value = '';
       document.getElementById('account-search').value = m.full_name || m.name || '';
       document.getElementById('account-search-results').classList.add('hidden');
+    }
+
+
+    let staffMemberMatches = [];
+    async function searchStaffMembers() {
+      const q = document.getElementById('staff-search').value.trim().toLowerCase();
+      const box = document.getElementById('staff-search-results');
+      if (!q) { box.classList.add('hidden'); box.innerHTML=''; return; }
+      try {
+        const client = await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'list_members'}});
+        if(error) throw error; if(data?.error) throw new Error(data.error);
+        const members=[
+          ...(data.members||[]).map(m=>({...m,member_id:m.id,source:m.source||'profile'})),
+          ...(data.retail_customers||[]).filter(c=>!c.login_user_id).map(c=>({...c,member_id:c.id,full_name:c.name,role:'CUSTOMER',username:'',source:'retail'}))
+        ];
+        const activeIds=new Set((appState.staffMembers||[]).filter(x=>x.active!==false).map(x=>String(x.memberId)));
+        staffMemberMatches=members.filter(m=>!activeIds.has(String(m.member_id||m.id)) && [m.full_name,m.name,m.username,m.phone].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,15);
+        const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        box.innerHTML=staffMemberMatches.length?staffMemberMatches.map((m,i)=>'<button type="button" onclick="selectStaffMember('+i+')" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs"><strong>'+esc(m.full_name||m.name)+'</strong><span class="block text-emerald-300">'+esc(m.username||'No username')+' • '+esc(m.phone||'No mobile')+'</span></button>').join(''):'<p class="p-3 text-xs text-emerald-300">Koi available Member nahi mila.</p>';
+        box.classList.remove('hidden');
+      } catch(err){showToast(err.message||'Member search failed.','error');}
+    }
+    function selectStaffMember(i){
+      const m=staffMemberMatches[i]; if(!m)return;
+      document.getElementById('staff-selected-id').value=m.member_id||m.id||'';
+      document.getElementById('staff-selected-username').value=m.username||'';
+      document.getElementById('staff-selected-name').textContent=m.full_name||m.name||'Member';
+      document.getElementById('staff-selected-details').textContent=[m.phone,m.address,m.username].filter(Boolean).join(' • ')||'Member details loaded';
+      document.getElementById('staff-selected-role').value='PORTER';
+      document.getElementById('staff-selected-rate').value=Number(m.hourly_rate||100);
+      document.getElementById('staff-selected-password').value='';
+      document.getElementById('staff-selected-member').classList.remove('hidden');
+      document.getElementById('staff-search-results').classList.add('hidden');
+    }
+    async function addSelectedStaff(){
+      try{
+        if(!authenticatedProfile||authenticatedProfile.role!=='ADMIN'||authenticatedProfile.authRole!=='ADMIN')throw new Error('Admin login required.');
+        const id=document.getElementById('staff-selected-id').value;
+        const m=staffMemberMatches.find(x=>String(x.member_id||x.id)===String(id));
+        if(!id||!m)throw new Error('Pehle Member search karke select karein.');
+        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\\D/g,'').slice(-8));
+        const password=document.getElementById('staff-selected-password').value;
+        const role=document.getElementById('staff-selected-role').value;
+        const rate=Math.max(0,Number(document.getElementById('staff-selected-rate').value||0));
+        if(!m.username&&password.length<8)throw new Error('Is Member ka login nahi hai. Naya password kam se kam 8 characters ka dalein.');
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:id,username,full_name:m.full_name||m.name||'',phone:m.phone||'',address:m.address||'',role,hourly_rate:rate,password:password||undefined}});
+        if(error)throw error; if(data?.error)throw new Error(data.error);
+        appState.staffMembers=appState.staffMembers||[];
+        const existing=appState.staffMembers.find(x=>String(x.memberId)===String(id));
+        const record={...(existing||{}),memberId:id,userId:data.user_id||m.user_id||m.id,username,name:m.full_name||m.name||'Staff',phone:m.phone||'',address:m.address||'',role,hourlyRate:rate,active:true,startedAt:null,logs:(existing&&existing.logs)||[]};
+        if(existing)Object.assign(existing,record);else appState.staffMembers.push(record);
+        saveState(true); renderStaffPage();
+        document.getElementById('staff-selected-member').classList.add('hidden');
+        document.getElementById('staff-search').value=''; document.getElementById('staff-search-results').classList.add('hidden');
+        showToast(data?.message||'Member Staff mein add ho gaya. Supabase account role saved.','success');
+      }catch(err){showToast(err.message||'Staff add nahi hua.','error');}
+    }
+    function staffDuration(ms){
+      const mins=Math.max(0,Math.floor(ms/60000)),days=Math.floor(mins/1440),hours=Math.floor((mins%1440)/60),m=mins%60;
+      return (days?days+'d ':'')+hours+'h '+m+'m';
+    }
+    function renderStaffPage(){
+      const box=document.getElementById('staff-members-list'); if(!box)return;
+      const list=(appState.staffMembers||[]).filter(x=>x.active!==false);
+      if(!list.length){box.innerHTML='<div class="card-3d p-5 text-center text-xs text-emerald-200">Abhi Staff nahi hai. Upar Member search karke Add Staff karein.</div>';return;}
+      box.innerHTML=list.map((m,i)=>{
+        const running=!!m.startedAt,elapsed=running?Date.now()-Date.parse(m.startedAt):Number(m.lastWorkedMs||0);
+        const pay=(elapsed/3600000)*Number(m.hourlyRate||0);
+        const started=m.startedAt?new Date(m.startedAt).toLocaleString('en-IN'):(m.lastStartedAt?new Date(m.lastStartedAt).toLocaleString('en-IN'):'—');
+        const safe=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        return '<article class="rounded-3xl border border-amber-300/60 bg-[#10120d] p-4 space-y-3 shadow-lg"><div class="flex justify-between gap-2"><div class="min-w-0"><h3 class="text-lg font-extrabold text-white">'+safe(m.name)+'</h3><p class="text-sm text-gray-300">'+safe(m.role)+'</p><p class="text-xs text-amber-200 mt-1">'+safe(m.phone)+'</p></div><span class="text-sm font-extrabold '+(running?'text-green-400':'text-gray-400')+'">'+(running?'● DUTY ON':'● DUTY OFF')+'</span></div><div class="grid grid-cols-3 gap-2"><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">STARTED</p><p class="text-xs font-bold mt-2 break-words">'+safe(started)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">WORKED</p><p class="text-sm font-extrabold mt-2">'+staffDuration(elapsed)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">SHIFT PAY</p><p class="text-sm font-extrabold mt-2">₹'+pay.toFixed(2)+'</p></div></div><div><label class="text-xs text-gray-300">HOURLY RATE (₹)</label><div class="flex gap-2 mt-1"><input id="staff-rate-'+i+'" type="number" min="0" step="0.01" value="'+Number(m.hourlyRate||0)+'" class="input-emerald text-lg"/><button onclick="saveStaffRate('+i+')" class="rounded-2xl bg-green-800 border border-green-400 px-4 font-extrabold text-green-100">Save Rate</button></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleStaffDuty('+i+')" class="rounded-2xl border border-rose-400 bg-rose-950/80 py-4 font-extrabold text-rose-200">'+(running?'■ DUTY OFF':'▶ DUTY ON')+'</button><button onclick="printStaffStatement('+i+')" class="rounded-2xl border border-amber-300/50 bg-black/30 py-4 text-sm font-bold text-amber-200">📄 Statement / PDF</button></div><button onclick="removeStaffMember('+i+')" class="w-full rounded-2xl border border-rose-400 bg-rose-950/80 py-3 font-extrabold text-rose-200">🗑️ Remove Staff</button></article>';
+      }).join('');
+    }
+    function saveStaffRate(i){
+      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
+      m.hourlyRate=Math.max(0,Number(document.getElementById('staff-rate-'+i).value||0));
+      saveState(true);renderStaffPage();showToast('Hourly rate Supabase mein save karne ke liye sync bhej diya.','success');
+    }
+    function toggleStaffDuty(i){
+      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
+      const now=new Date().toISOString();m.logs=m.logs||[];
+      if(m.startedAt){const end=Date.parse(now),start=Date.parse(m.startedAt),duration=Math.max(0,end-start);m.logs.push({start:m.startedAt,end:now,durationMs:duration,rate:Number(m.hourlyRate||0),pay:duration/3600000*Number(m.hourlyRate||0)});m.lastWorkedMs=duration;m.startedAt=null;}
+      else{m.startedAt=now;m.lastStartedAt=now;}
+      saveState(true);renderStaffPage();
+    }
+    async function removeStaffMember(i){
+      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
+      if(!confirm(m.name+' ko Staff se hata kar Customer/Member banana hai? Duty history rahegi.'))return;
+      try{
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:m.memberId,username:m.username,full_name:m.name,phone:m.phone||'',address:m.address||'',role:'CUSTOMER',hourly_rate:0}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        if(m.startedAt)toggleStaffDuty(i);
+        m.active=false;m.removedAt=new Date().toISOString();saveState(true);renderStaffPage();
+        showToast('Staff role Customer mein badal gaya. Duty history safe hai.','success');
+      }catch(err){showToast(err.message||'Staff role change nahi hua.','error');}
+    }
+    function printStaffStatement(i){
+      const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
+      const logs=(m.logs||[]);const total=logs.reduce((a,x)=>a+Number(x.pay||0),0);
+      const area=document.getElementById('print-area');
+      area.innerHTML='<div style="font-family:Arial;color:#111;max-width:700px;margin:auto"><h2>Staff Duty Statement</h2><h3>'+String(m.name).replace(/[&<>]/g,'')+'</h3><p>Role: '+m.role+' | Phone: '+(m.phone||'—')+'</p><p>Hourly Rate: ₹'+Number(m.hourlyRate||0).toFixed(2)+'</p><hr/><table style="width:100%;border-collapse:collapse"><tr><th align="left">Start</th><th align="left">End</th><th align="right">Worked</th><th align="right">Pay</th></tr>'+logs.map(x=>'<tr><td>'+new Date(x.start).toLocaleString()+'</td><td>'+new Date(x.end).toLocaleString()+'</td><td align="right">'+staffDuration(x.durationMs)+'</td><td align="right">₹'+Number(x.pay||0).toFixed(2)+'</td></tr>').join('')+'</table><hr/><h3>Total Paid: ₹'+total.toFixed(2)+'</h3></div>';
+      area.classList.remove('hidden');window.print();area.classList.add('hidden');
     }
 
     async function adminCreateOrAssignAccount(e) {
