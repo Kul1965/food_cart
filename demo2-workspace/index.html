@@ -3383,29 +3383,49 @@ end $;</pre>
       const status = document.getElementById('pur-product-photo-status');
       const requestId = (window.__purchasePhotoPreviewRequest || 0) + 1;
       window.__purchasePhotoPreviewRequest = requestId;
-      if (preview) {
-        preview.removeAttribute('src');
-        preview.classList.add('hidden');
-      }
-      const paths = Array.isArray(product?.photoPaths) ? product.photoPaths.filter(Boolean) : [];
-      if (!paths.length) {
-        if (status) status.textContent = 'Is product ki saved photo nahi mili. Nayi photo select karke Purchase Save karein.';
+      if (!preview) {
+        if (status) status.textContent = 'Photo preview element nahi mila. Purchase page reload karein.';
         return;
       }
-      if (status) status.textContent = 'Saved product photo load ho rahi hai...';
+      preview.onload = null;
+      preview.onerror = null;
+      preview.removeAttribute('src');
+      preview.classList.remove('hidden');
+      preview.style.display = 'none';
+      const paths = Array.isArray(product?.photoPaths) ? product.photoPaths.filter(Boolean) : [];
+      if (!product) {
+        if (status) status.textContent = 'Product chunein; uski saved photo yahan dikhegi.';
+        return;
+      }
+      if (!paths.length) {
+        if (status) status.textContent = product.name + ': Supabase product record mein photoPaths nahi mila.';
+        return;
+      }
+      const path = paths[paths.length - 1];
+      if (status) status.textContent = product.name + ': photo record mila. Secure image URL ban rahi hai...';
       try {
         const client = await waitForAuthClient();
-        const { data, error } = await client.storage.from('customer-avatars').createSignedUrl(paths[paths.length - 1], 3600);
+        const { data, error } = await client.storage.from('customer-avatars').createSignedUrl(path, 3600);
         if (requestId !== window.__purchasePhotoPreviewRequest) return;
-        if (error || !data?.signedUrl) throw error || new Error('Photo URL nahi mili.');
-        if (preview) {
-          preview.onload = () => { if (requestId === window.__purchasePhotoPreviewRequest && status) status.textContent = 'Saved product photo mil gayi.'; };
-          preview.onerror = () => { if (requestId === window.__purchasePhotoPreviewRequest && status) status.textContent = 'Photo ka record hai, lekin image load nahi hui. Storage permission check karni hogi.'; };
-          preview.src = data.signedUrl;
+        if (error || !data?.signedUrl) throw error || new Error('Supabase ne signed URL nahi diya.');
+        preview.onload = () => {
+          if (requestId !== window.__purchasePhotoPreviewRequest) return;
+          preview.style.display = 'block';
           preview.classList.remove('hidden');
-        }
+          if (status) status.textContent = product.name + ': photo load ho gayi (' + preview.naturalWidth + ' × ' + preview.naturalHeight + ').';
+        };
+        preview.onerror = () => {
+          if (requestId !== window.__purchasePhotoPreviewRequest) return;
+          preview.style.display = 'none';
+          if (status) status.textContent = 'Signed URL ban gaya, lekin image download fail hui. Storage response/network check karna hoga.';
+        };
+        preview.src = data.signedUrl;
+        preview.style.display = 'block';
+        if (status) status.textContent = product.name + ': secure URL mil gaya; image load ho rahi hai...';
       } catch (err) {
-        if (requestId === window.__purchasePhotoPreviewRequest && status) status.textContent = 'Saved photo load nahi hui: ' + (err.message || 'Supabase Storage error');
+        if (requestId === window.__purchasePhotoPreviewRequest && status) {
+          status.textContent = product.name + ': photo URL error — ' + (err.message || 'Supabase Storage error');
+        }
       }
     }
 
