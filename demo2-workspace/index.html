@@ -795,17 +795,21 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-bold text-emerald-200 block mb-1">QR / Barcode (Khali = Auto)</label>
+                <label class="text-xs font-bold text-emerald-200 block mb-1">Apna Internal QR Code</label>
                 <div class="flex gap-1.5">
-                  <input id="pur-code" type="text" placeholder="Auto QR" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
+                  <input id="pur-code" type="text" placeholder="Auto SRM code" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
                   <button type="button" onclick="autoFillPurchaseCode()" class="pill-dark px-2.5 rounded-xl text-xs">🎲</button>
-                  <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-2.5 rounded-xl text-xs whitespace-nowrap">📷 Scan</button>
                 </div>
                 <div class="mt-2">
-                  <button type="button" onclick="printPurchaseQrSticker()" class="pill-dark w-full py-2 rounded-xl text-xs font-bold">🖨️ Auto QR Banao & Sticker Print</button>
+                  <button type="button" onclick="printPurchaseQrSticker()" class="pill-dark w-full py-2 rounded-xl text-xs font-bold">🖨️ Apna QR Sticker Print</button>
+                </div>
+                <label class="text-xs font-bold text-amber-300 block mt-3 mb-1">Packet ka Original QR / Barcode</label>
+                <div class="flex gap-1.5">
+                  <input id="pur-pack-code" type="text" placeholder="Company packet barcode" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
+                  <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-2.5 rounded-xl text-xs whitespace-nowrap">📷 Packet Scan</button>
                 </div>
                 <div id="add-qr-reader" class="hidden w-full overflow-hidden rounded-xl bg-black/60 mt-2"></div>
-              <div>
+              </div>
                 <label class="text-xs font-bold text-emerald-200 block mb-1">Supplier / Mandi Naam</label>
                 <input id="pur-supplier" type="text" value="Wholesale Mandi" class="input-emerald" />
               </div>
@@ -2569,7 +2573,7 @@ end $;</pre>
       const inp = document.getElementById('pos-scan-input');
       const val = inp.value.trim().toLowerCase();
       if (!val) return;
-      const match = appState.products.find(p => p.code.toLowerCase() === val || p.name.toLowerCase().includes(val));
+      const match = appState.products.find(p => String(p.code || '').toLowerCase() === val || (Array.isArray(p.barcodeAliases) && p.barcodeAliases.some(v => String(v).toLowerCase() === val)) || p.name.toLowerCase().includes(val));
       if (match) { addProductToAdminCart(match.id); inp.value = ''; renderPosQuickGrid(); }
       else showToast('QR Code nahi mila!', 'warning');
     }
@@ -2577,7 +2581,7 @@ end $;</pre>
     function handleScannedCode(rawCode) {
       const code = String(rawCode || '').trim();
       if (!code) return;
-      const prod = appState.products.find(p => String(p.code || '').toLowerCase() === code.toLowerCase());
+      const prod = appState.products.find(p => String(p.code || '').toLowerCase() === code.toLowerCase() || (Array.isArray(p.barcodeAliases) && p.barcodeAliases.some(v => String(v).toLowerCase() === code.toLowerCase())));
       if (prod) {
         addProductToAdminCart(prod.id);
       } else {
@@ -2991,9 +2995,8 @@ end $;</pre>
           addScanner = null;
           box.classList.add('hidden');
           btn.innerHTML = '📷 Scan Packet';
-          switchAdminTab('purchase');
-          document.getElementById('pur-code').value = decoded;
-          showToast(`QR "${decoded}" captured!`, 'success');
+          document.getElementById('pur-pack-code').value = decoded;
+          showToast('Packet ka original barcode save karne ke liye capture ho gaya. Purchase Save karein.', 'success');
         },
         () => {}
       ).catch(() => {
@@ -3321,6 +3324,7 @@ end $;</pre>
       document.getElementById('pur-name').value = p.name;
       document.getElementById('pur-category').value = p.category || 'Grocery';
       document.getElementById('pur-code').value = p.code;
+      document.getElementById('pur-pack-code').value = Array.isArray(p.barcodeAliases) ? (p.barcodeAliases[0] || '') : '';
       document.getElementById('pur-cost').value = p.cost;
       document.getElementById('pur-price').value = p.price;
       document.getElementById('pur-discount').value = p.discount || 0;
@@ -3391,6 +3395,7 @@ end $;</pre>
       const name = document.getElementById('pur-name').value.trim();
       const category = document.getElementById('pur-category').value.trim() || 'General';
       const code = document.getElementById('pur-code').value.trim() || (selectedExisting ? selectedExisting.code : ('SRM-' + Math.floor(1000 + Math.random() * 9000)));
+      const packetCode = document.getElementById('pur-pack-code').value.trim();
       const supplier = document.getElementById('pur-supplier').value.trim() || 'Wholesale';
       const cost = Number(document.getElementById('pur-cost').value || 0);
       const price = Number(document.getElementById('pur-price').value || 0);
@@ -3410,9 +3415,11 @@ end $;</pre>
         const averageCost = nextStock > 0
           ? ((oldStock * oldUnitCost) + (qty * cost)) / nextStock
           : cost;
-        Object.assign(target, { code, name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock });
+        const aliases = Array.isArray(target.barcodeAliases) ? target.barcodeAliases : [];
+        if (packetCode && packetCode.toLowerCase() !== String(code).toLowerCase() && !aliases.some(v => String(v).toLowerCase() === packetCode.toLowerCase())) aliases.push(packetCode);
+        Object.assign(target, { code, barcodeAliases: aliases, name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock });
       } else {
-        target = { id: 'p_' + Date.now(), code, name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0 };
+        target = { id: 'p_' + Date.now(), code, barcodeAliases: packetCode && packetCode.toLowerCase() !== code.toLowerCase() ? [packetCode] : [], name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0 };
         appState.products.unshift(target);
       }
 
