@@ -3606,10 +3606,16 @@ end $;</pre>
         return '<article class="rounded-3xl border border-amber-300/60 bg-[#10120d] p-4 space-y-3 shadow-lg"><div class="flex justify-between gap-2"><div class="min-w-0"><h3 class="text-lg font-extrabold text-white">'+safe(m.name)+'</h3><p class="text-sm text-gray-300">'+safe(m.role)+'</p><p class="text-xs text-amber-200 mt-1">'+safe(m.phone)+'</p></div><span class="text-sm font-extrabold '+(running?'text-green-400':'text-gray-400')+'">'+(running?'● DUTY ON':'● DUTY OFF')+'</span></div><div class="grid grid-cols-3 gap-2"><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">STARTED</p><p class="text-xs font-bold mt-2 break-words">'+safe(started)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">WORKED</p><p class="text-sm font-extrabold mt-2">'+staffDuration(elapsed)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">SHIFT PAY</p><p class="text-sm font-extrabold mt-2">₹'+pay.toFixed(2)+'</p></div></div><div><label class="text-xs text-gray-300">HOURLY RATE (₹)</label><div class="flex gap-2 mt-1"><input id="staff-rate-'+i+'" type="number" min="0" step="0.01" value="'+Number(m.hourlyRate||0)+'" class="input-emerald text-lg"/><button onclick="saveStaffRate('+i+')" class="rounded-2xl bg-green-800 border border-green-400 px-4 font-extrabold text-green-100">Save Rate</button></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleStaffDuty('+i+')" class="rounded-2xl border border-rose-400 bg-rose-950/80 py-4 font-extrabold text-rose-200">'+(running?'■ DUTY OFF':'▶ DUTY ON')+'</button><button onclick="printStaffStatement('+i+')" class="rounded-2xl border border-amber-300/50 bg-black/30 py-4 text-sm font-bold text-amber-200">📄 Statement / PDF</button></div><button onclick="removeStaffMember('+i+')" class="w-full rounded-2xl border border-rose-400 bg-rose-950/80 py-3 font-extrabold text-rose-200">🗑️ Remove Staff</button></article>';
       }).join('');
     }
-    function saveStaffRate(i){
+    async function saveStaffRate(i){
       const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
-      m.hourlyRate=Math.max(0,Number(document.getElementById('staff-rate-'+i).value||0));
-      saveState(true);renderStaffPage();showToast('Hourly rate Supabase mein save karne ke liye sync bhej diya.','success');
+      const rate=Math.max(0,Number(document.getElementById('staff-rate-'+i).value||0));
+      try{
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:m.memberId,username:m.username,full_name:m.name,phone:m.phone||'',address:m.address||'',role:m.role,hourly_rate:rate}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        m.hourlyRate=rate;saveState(true);renderStaffPage();
+        showToast('Hourly rate profile aur Supabase cloud mein save ho gaya.','success');
+      }catch(err){showToast(err.message||'Rate Supabase mein save nahi hua.','error');}
     }
     function toggleStaffDuty(i){
       const m=(appState.staffMembers||[]).filter(x=>x.active!==false)[i];if(!m)return;
