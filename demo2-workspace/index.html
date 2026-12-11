@@ -3463,7 +3463,7 @@ end $;</pre>
       if (photoFiles.length) {
         try {
           const uploadedPaths = await uploadPurchaseProductPhotos(photoFiles, targetId);
-          savedPhotoPaths = [...savedPhotoPaths, ...uploadedPaths].slice(-2);
+          savedPhotoPaths = Array.from(new Set([...savedPhotoPaths, ...uploadedPaths])).slice(-2);
         } catch (photoError) {
           showToast('Product photo save nahi hui: ' + (photoError.message || 'Supabase error'), 'error');
           return;
@@ -3479,8 +3479,6 @@ end $;</pre>
         const averageCost = nextStock > 0
           ? ((oldStock * oldUnitCost) + (qty * cost)) / nextStock
           : cost;
-        const aliases = Array.isArray(target.barcodeAliases) ? target.barcodeAliases : [];
-        if (packetCode && packetCode.toLowerCase() !== String(code).toLowerCase() && !aliases.some(v => String(v).toLowerCase() === packetCode.toLowerCase())) aliases.push(packetCode);
         Object.assign(target, { code, name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock, photoPaths: savedPhotoPaths });
       } else {
         target = { id: targetId, code, name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0, photoPaths: savedPhotoPaths };
