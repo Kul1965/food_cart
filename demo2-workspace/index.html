@@ -2406,9 +2406,32 @@ end $;</pre>
       qrEl.innerHTML = '';
       new QRCode(qrEl, { text: upiStr, width: 76, height: 76 });
       const digitalQrEl = document.getElementById('receipt-digital-qr');
-      if (digitalQrEl && typeof QRCode !== 'undefined') {
+      if (digitalQrEl) {
         digitalQrEl.innerHTML = '';
-        new QRCode(digitalQrEl, { text: buildDigitalBillUrl(bill), width: 196, height: 196, correctLevel: QRCode.CorrectLevel.M });
+        digitalQrEl.style.minHeight = '144px';
+        digitalQrEl.style.minWidth = '144px';
+        digitalQrEl.style.display = 'flex';
+        digitalQrEl.style.alignItems = 'center';
+        digitalQrEl.style.justifyContent = 'center';
+        try {
+          const digitalUrl = buildDigitalBillUrl(bill);
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(digitalQrEl, { text: digitalUrl, width: 144, height: 144, correctLevel: QRCode.CorrectLevel.L });
+          } else {
+            throw new Error('QR library load nahi hui');
+          }
+        } catch (qrError) {
+          console.error('Digital bill QR generation failed:', qrError);
+          const digitalUrl = buildDigitalBillUrl(bill);
+          const img = document.createElement('img');
+          img.alt = 'Digital Bill QR Code';
+          img.width = 144;
+          img.height = 144;
+          img.style.width = '144px';
+          img.style.height = '144px';
+          img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=144x144&format=png&data=' + encodeURIComponent(digitalUrl);
+          digitalQrEl.appendChild(img);
+        }
       }
     }
 
@@ -2431,7 +2454,7 @@ end $;</pre>
       const bytes = new TextEncoder().encode(JSON.stringify(payload));
       let binary = '';
       bytes.forEach(byte => binary += String.fromCharCode(byte));
-      const token = btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+      const token = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
       const url = new URL('digital-bill.html', window.location.href);
       url.search = '';
       url.hash = token;
