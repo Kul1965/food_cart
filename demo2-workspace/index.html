@@ -2577,13 +2577,12 @@ end $;</pre>
     function handleScannedCode(rawCode) {
       const code = String(rawCode || '').trim();
       if (!code) return;
-      const prod = appState.products.find(p => p.code.toLowerCase() === code.toLowerCase());
-      if (prod) addProductToAdminCart(prod.id);
-      else {
+      const prod = appState.products.find(p => String(p.code || '').toLowerCase() === code.toLowerCase());
+      if (prod) {
+        addProductToAdminCart(prod.id);
+      } else {
         playBeep(320, 0.18);
-        showToast(`Naya QR "${code}" mila! Purchase form mein khol rahe hain...`, 'warning');
-        switchAdminTab('purchase');
-        document.getElementById('pur-code').value = code;
+        showToast('Yeh QR Stock mein registered nahi hai. Pehle Purchase form mein product save karein.', 'warning');
       }
     }
 
