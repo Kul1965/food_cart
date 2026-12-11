@@ -3357,8 +3357,9 @@ end $;</pre>
       const client = await waitForAuthClient();
       const uploaded = [];
       for (let i = 0; i < files.length; i++) {
-        const blob = await compressProductReferencePhoto(files[i]);
-        const slot = i + 1;
+        const item = files[i];
+        const blob = await compressProductReferencePhoto(item.file);
+        const slot = item.slot;
         const path = authenticatedProfile.userId + '/products/' + productId + '-ref-' + slot + '.jpg';
         const { error } = await client.storage.from('customer-avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' });
         if (error) throw error;
@@ -3377,7 +3378,6 @@ end $;</pre>
       document.getElementById('pur-name').value = p.name;
       document.getElementById('pur-category').value = p.category || 'Grocery';
       document.getElementById('pur-code').value = p.code;
-      document.getElementById('pur-pack-code').value = Array.isArray(p.barcodeAliases) ? (p.barcodeAliases[0] || '') : '';
       document.getElementById('pur-cost').value = p.cost;
       document.getElementById('pur-price').value = p.price;
       document.getElementById('pur-discount').value = p.discount || 0;
@@ -3443,7 +3443,7 @@ end $;</pre>
 
     async function handlePurchaseSubmit(e) {
       e.preventDefault();
-      const photoFiles = [1, 2].map(n => document.getElementById('pur-product-photo-' + n)?.files?.[0]).filter(Boolean);
+      const photoFiles = [1, 2].map(n => ({ slot: n, file: document.getElementById('pur-product-photo-' + n)?.files?.[0] })).filter(item => item.file);
       const existingId = document.getElementById('pur-existing-select').value;
       const selectedExisting = appState.products.find(p => p.id === existingId);
       const name = document.getElementById('pur-name').value.trim();
