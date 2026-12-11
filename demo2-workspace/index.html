@@ -910,7 +910,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-lg font-extrabold text-[#f5b921]">💬 Customer Chat Messenger</h2>
-              <p class="text-xs text-emerald-200/80">Grahako ke messages ka seedha jawab dein aur offers bhejein</p>
+              <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p><span id="admin-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span>
             </div>
             <select id="admin-chat-thread-select" onchange="renderAdminChatBox()" class="input-emerald text-xs w-44 py-1.5">
               <option value="ALL">All Customers</option>
@@ -1237,7 +1237,7 @@ end $;</pre>
               <h2 class="text-lg font-extrabold text-[#f5b921]">💬 Direct Admin Messenger</h2>
               <p class="text-xs text-emerald-200/80">Dukaan ke malik se seedha baat karein</p>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Admin Online</span>
+            <span id="cust-chat-live-status" class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Connecting</span>
           </div>
 
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
@@ -1661,6 +1661,12 @@ end $;</pre>
     let supabaseClient = null;
     let supabaseRealtimeChannel = null;
     let supabaseScannerChannel = null;
+    let liveChatChannel = null;
+    let liveChatOwner = null;
+    let liveChatMessages = [];
+    let liveChatContacts = [];
+    let liveChatActiveCustomerId = null;
+    let liveChatLoading = false;
     let cloudWriteQueue = Promise.resolve();
     let lastCloudUpdatedAt = 0;
     let broadcastChannel = null;
@@ -3253,6 +3259,7 @@ end $;</pre>
       authReady = true;
       renderCustomerStorefront();
       await loadCustomerPhoto();
+      startLiveMessenger().catch(err => console.warn("Live messenger:", err.message));
       return authenticatedProfile;
     }
 
@@ -3728,115 +3735,169 @@ end $;</pre>
       }).join('');
     }
 
+    function escapeChatText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    async function startLiveMessenger() {
+      if (!supabaseClient || !authenticatedProfile?.userId) return;
+      const role = authenticatedProfile.role;
+      if (!['ADMIN','CUSTOMER'].includes(role) || authenticatedProfile.authRole !== role) return;
+      const owner = role + ':' + authenticatedProfile.userId;
+      if (liveChatOwner !== owner) {
+        if (liveChatChannel) await supabaseClient.removeChannel(liveChatChannel);
+        liveChatChannel = null; liveChatOwner = owner; liveChatMessages = [];
+      }
+      if (role === 'ADMIN') {
+        const { data, error } = await supabaseClient.rpc('demo2_admin_chat_contacts');
+        if (error) throw error;
+        liveChatContacts = data || [];
+        const sel = document.getElementById('admin-chat-thread-select');
+        const previous = liveChatActiveCustomerId || sel.value;
+        sel.innerHTML = '<option value="">Customer chunein...</option>' + liveChatContacts.map(c =>
+          '<option value="' + c.id + '">' + escapeChatText(c.full_name || c.username) + ' (' + escapeChatText(c.phone || c.username) + ')</option>'
+        ).join('');
+        liveChatActiveCustomerId = liveChatContacts.some(c => c.id === previous) ? previous : (liveChatContacts[0]?.id || null);
+        sel.value = liveChatActiveCustomerId || '';
+        await loadLiveChatMessages();
+      } else {
+        await loadLiveChatMessages();
+      }
+      if (!liveChatChannel) {
+        const channel = supabaseClient.channel('customer-admin-chat-' + owner.replace(':','-'));
+        const changeConfig = { event:'*', schema:'public', table:'demo2_customer_chat_messages' };
+        if (role === 'CUSTOMER') changeConfig.filter = 'customer_id=eq.' + authenticatedProfile.userId;
+        channel.on('postgres_changes', changeConfig, async () => {
+          await loadLiveChatMessages();
+          if (role === 'ADMIN') await markLiveChatRead();
+        });
+        liveChatChannel = channel.subscribe((status, err) => {
+          const el = document.getElementById(role === 'ADMIN' ? 'admin-chat-live-status' : 'cust-chat-live-status');
+          if (el) el.textContent = status === 'SUBSCRIBED' ? '● Live' : (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' ? '● Reconnecting' : '● Connecting');
+          if (err) console.warn('Messenger realtime:', err);
+        });
+      }
+    }
+
+    async function loadLiveChatMessages() {
+      if (!supabaseClient || !authenticatedProfile?.userId) return;
+      const role = authenticatedProfile.role;
+      let query = supabaseClient.from('demo2_customer_chat_messages').select('id,customer_id,sender_id,sender_role,body,created_at,read_at').order('created_at',{ascending:true}).limit(500);
+      if (role === 'CUSTOMER') query = query.eq('customer_id',authenticatedProfile.userId);
+      else if (role === 'ADMIN' && liveChatActiveCustomerId) query = query.eq('customer_id',liveChatActiveCustomerId);
+      else { liveChatMessages=[]; renderAdminChatBox(); return; }
+      const { data, error } = await query;
+      if (error) throw error;
+      liveChatMessages = data || [];
+      if (role === 'ADMIN') renderAdminChatBox();
+      else renderCustomerChatBox();
+    }
+
+    async function markLiveChatRead() {
+      if (authenticatedProfile?.role !== 'ADMIN' || !liveChatActiveCustomerId) return;
+      const unread = liveChatMessages.filter(m => m.sender_role === 'CUSTOMER' && !m.read_at);
+      if (!unread.length) return;
+      const { error } = await supabaseClient.from('demo2_customer_chat_messages').update({read_at:new Date().toISOString()}).eq('customer_id',liveChatActiveCustomerId).eq('sender_role','CUSTOMER').is('read_at',null);
+      if (error) console.warn('Read receipt update:',error.message);
+    }
+
     function renderCustomerChatBox() {
       const box = document.getElementById('cust-chat-messages');
-      const userId = customerSession.userId;
-      const msgs = userId ? appState.messages.filter(m => m.customerUserId === userId) : [];
-      box.innerHTML = !msgs.length
-        ? `<div class="text-center text-xs text-emerald-300/70 my-auto">Admin ko message bhejne ke liye niche likhein 🙏</div>`
-        : msgs.map(m => {
-          const isCust = m.sender === 'customer';
-          const tm = new Date(m.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-          return `
-            <div class="flex ${isCust ? 'justify-end' : 'justify-start'}">
-              <div class="max-w-[82%] px-3.5 py-2.5 text-xs ${isCust ? 'bubble-me' : 'bubble-them'}">
-                ${!isCust ? `<div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">${appState.profile.shopName} (Admin)</div>` : ''}
-                <p class="leading-relaxed">${m.text}</p>
-                <div class="text-[9px] text-right opacity-80 mt-1">${tm} ${isCust ? '✓✓' : ''}</div>
-              </div>
-            </div>
-          `;
+      if (!box) return;
+      if (!authenticatedProfile || authenticatedProfile.role !== 'CUSTOMER' || authenticatedProfile.authRole !== 'CUSTOMER') {
+        box.innerHTML = '<div class="text-center text-xs text-emerald-300/80 my-auto">Apni private chat shuru karne ke liye Customer Login karein.</div>';
+        return;
+      }
+      box.innerHTML = !liveChatMessages.length
+        ? '<div class="text-center text-xs text-emerald-300/70 my-auto">Admin ko pehla message bhejein 🙏</div>'
+        : liveChatMessages.map(m => {
+          const mine = m.sender_role === 'CUSTOMER';
+          const tm = new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+          return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You':'Shop Admin')+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?' ✓✓':'')+'</div></div></div>';
         }).join('');
       box.scrollTop = box.scrollHeight;
     }
 
-    function handleCustomerSendMessage(e) {
+    async function handleCustomerSendMessage(e) {
       e.preventDefault();
       const inp = document.getElementById('cust-chat-input');
-      const text = inp.value.trim();
-      if (!text) return;
-      if (!customerSession.name || !customerSession.phone) {
+      const body = inp.value.trim();
+      if (!body) return;
+      if (!authenticatedProfile || authenticatedProfile.role !== 'CUSTOMER' || authenticatedProfile.authRole !== 'CUSTOMER') {
         openCustomerLoginModal();
-        return showToast('Message bhejne se pehle Naam & Mobile dalein!', 'warning');
+        return showToast('Private Messenger ke liye Customer account login karein.', 'warning');
       }
-      upsertCustomerRecord({ name: customerSession.name, phone: customerSession.phone, address: customerSession.address });
-      appState.messages.push({
-        id: 'm_' + Date.now(), sender: 'customer', customerName: customerSession.name, customerPhone: customerSession.phone,
-        text, time: new Date().toISOString(), readByAdmin: false
-      });
-      inp.value = '';
-      saveState(true);
-      renderCustomerChatBox();
-      renderDashboard();
-      playBeep(860, 0.06);
+      try {
+        await startLiveMessenger();
+        const { error } = await supabaseClient.from('demo2_customer_chat_messages').insert({
+          customer_id:authenticatedProfile.userId, sender_id:authenticatedProfile.userId, sender_role:'CUSTOMER', body
+        });
+        if (error) throw error;
+        inp.value = '';
+        await loadLiveChatMessages();
+        playBeep(860,0.06);
+      } catch(err) { showToast(err.message || 'Message send nahi hua. Internet check karein.','error'); }
     }
 
     function sendCustomerQuickInquiry(txt) {
       document.getElementById('cust-chat-input').value = txt;
-      handleCustomerSendMessage(new Event('submit'));
+      handleCustomerSendMessage({preventDefault(){}});
     }
 
     function markAdminMessagesRead() {
-      appState.messages.forEach(m => { if (m.sender === 'customer') m.readByAdmin = true; });
-      saveState(true);
-      renderDashboard();
+      markLiveChatRead().catch(err=>console.warn(err));
     }
 
     function openAdminChatForCustomer(phone, name) {
       switchAdminTab('chat');
-      const sel = document.getElementById('admin-chat-thread-select');
-      if (!Array.from(sel.options).some(o => o.value === phone)) {
-        const opt = document.createElement('option');
-        opt.value = phone; opt.textContent = `${name} (${phone})`;
-        sel.appendChild(opt);
+      const contact = liveChatContacts.find(c => c.phone === phone || c.id === phone);
+      if (contact) {
+        liveChatActiveCustomerId = contact.id;
+        document.getElementById('admin-chat-thread-select').value = contact.id;
+        loadLiveChatMessages().catch(err=>showToast(err.message,'error'));
       }
-      sel.value = phone;
-      renderAdminChatBox();
     }
 
     function renderAdminChatBox() {
       const sel = document.getElementById('admin-chat-thread-select');
-      const curVal = sel.value || 'ALL';
-      const unique = new Map();
-      appState.messages.forEach(m => { if (m.customerPhone) unique.set(m.customerPhone, m.customerName || m.customerPhone); });
-      sel.innerHTML = `<option value="ALL">All Customers (${unique.size})</option>` +
-        Array.from(unique.entries()).map(([ph, nm]) => `<option value="${ph}" ${ph === curVal ? 'selected' : ''}>${nm} (${ph})</option>`).join('');
-      const msgs = sel.value === 'ALL' ? appState.messages : appState.messages.filter(m => m.customerPhone === sel.value);
       const box = document.getElementById('admin-chat-messages');
-      box.innerHTML = msgs.map(m => {
-        const isAdmin = m.sender === 'admin';
-        const tm = new Date(m.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-        return `
-          <div class="flex ${isAdmin ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[82%] px-3.5 py-2.5 text-xs ${isAdmin ? 'bubble-me' : 'bubble-them'}">
-              <div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">${isAdmin ? 'You (Admin)' : `${m.customerName} (${m.customerPhone})`}</div>
-              <p class="leading-relaxed">${m.text}</p>
-              <div class="text-[9px] text-right opacity-80 mt-1">${tm}</div>
-            </div>
-          </div>
-        `;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
+      if (!box || !sel) return;
+      liveChatActiveCustomerId = sel.value || null;
+      const contact = liveChatContacts.find(c=>c.id===liveChatActiveCustomerId);
+      if (!contact) {
+        box.innerHTML = '<div class="text-center text-xs text-emerald-300/80 my-auto">'+(liveChatContacts.length?'Customer select karein.':'Abhi koi active Customer account nahi mila.')+'</div>';
+        return;
+      }
+      box.innerHTML = liveChatMessages.map(m => {
+        const mine=m.sender_role==='ADMIN';
+        const tm=new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+        return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You (Admin)':escapeChatText(contact.full_name||contact.username))+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
+      }).join('') || '<div class="text-center text-xs text-emerald-300/70 my-auto">Is customer ke saath chat shuru karein.</div>';
+      box.scrollTop=box.scrollHeight;
     }
 
-    function handleAdminSendMessage(e) {
+    async function handleAdminSendMessage(e) {
       e.preventDefault();
-      const inp = document.getElementById('admin-chat-input');
-      const text = inp.value.trim();
-      if (!text) return;
-      const sel = document.getElementById('admin-chat-thread-select');
-      const targetPhone = sel.value !== 'ALL' ? sel.value : (appState.messages.slice().reverse().find(m => m.customerPhone)?.customerPhone || '9876501234');
-      const targetName = sel.value !== 'ALL' ? sel.options[sel.selectedIndex].text.split(' (')[0] : 'Customer';
-      appState.messages.push({ id: 'm_' + Date.now(), sender: 'admin', customerName: targetName, customerPhone: targetPhone, text, time: new Date().toISOString(), readByAdmin: true });
-      inp.value = '';
-      saveState(true);
-      renderAdminChatBox();
-      playBeep(900, 0.06);
+      const inp=document.getElementById('admin-chat-input'), body=inp.value.trim();
+      const customerId=document.getElementById('admin-chat-thread-select').value;
+      if(!body)return;
+      if(!authenticatedProfile || authenticatedProfile.role!=='ADMIN' || authenticatedProfile.authRole!=='ADMIN') return showToast('Admin login required.','error');
+      if(!customerId)return showToast('Pehle customer select karein.','warning');
+      try {
+        await startLiveMessenger();
+        const {error}=await supabaseClient.from('demo2_customer_chat_messages').insert({
+          customer_id:customerId,sender_id:authenticatedProfile.userId,sender_role:'ADMIN',body
+        });
+        if(error)throw error;
+        inp.value='';
+        await loadLiveChatMessages();
+        playBeep(900,0.06);
+      } catch(err){showToast(err.message||'Message send nahi hua.','error');}
     }
 
     function sendAdminQuickReply(txt) {
-      document.getElementById('admin-chat-input').value = txt;
-      handleAdminSendMessage(new Event('submit'));
+      document.getElementById('admin-chat-input').value=txt;
+      handleAdminSendMessage({preventDefault(){}});
     }
 
     function addPromoBanner(e) {
