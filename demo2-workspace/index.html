@@ -927,15 +927,16 @@
             <div id="admin-chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 pb-2"></div>
 
             <form id="admin-chat-send-form" onsubmit="handleAdminSendMessage(event)" class="pt-2 border-t border-emerald-800/80 space-y-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <div class="flex-1 min-w-0 flex gap-1.5 overflow-x-auto no-scrollbar py-1">
-                  <button type="button" onclick="sendAdminQuickReply('🙏 Namaste! Aapka order confirm ho gaya hai, jald deliver hoga.')" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] shrink-0">✅ Order Confirmed</button>
-                  <button type="button" onclick="sendAdminQuickReply('🎁 Aaj ka Special Offer: Rs 500+ ke order par Free Home Delivery + Extra Chhoot!')" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] shrink-0">🎁 Offer</button>
-                  <button type="button" onclick="sendAdminQuickReply('🛵 Hamara delivery boy aapka saman lekar nikal chuka hai!')" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] shrink-0">🛵 Delivery</button>
-                </div>
-                <button type="submit" class="pill-gold px-3 py-2 rounded-xl text-[11px] font-black shrink-0">Send ➤</button>
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-2">
+                <button type="button" onclick="sendAdminQuickReply('🙏 Namaste! Aapka order confirm ho gaya hai, jald deliver hoga.')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">✅ Order Confirmed</button>
+                <button type="button" onclick="sendAdminQuickReply('🎁 Aaj ka Special Offer: Rs 500+ ke order par Free Home Delivery + Extra Chhoot!')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🎁 Send Offer</button>
+                <button type="button" onclick="sendAdminQuickReply('🛵 Hamara delivery boy aapka saman lekar nikal chuka hai!')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🛵 Out for Delivery</button>
+                <button type="button" onclick="sendAdminQuickReply('🙏 Namaste! Aapke Customer Login Details:\nUsername: [YAHAN USERNAME LIKHEIN]\nTemporary Password: [YAHAN PASSWORD LIKHEIN]\nLogin ke baad password badal sakte hain.')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🔐 Username / Password</button>
               </div>
-              <input id="admin-chat-input" type="text" required placeholder="Customer ko message likhein..." class="input-emerald text-xs w-full" />
+              <div class="flex gap-2 items-center">
+                <input id="admin-chat-input" type="text" required placeholder="Customer ko message likhein..." class="input-emerald text-xs flex-1 min-w-0" />
+                <button type="submit" class="pill-gold px-4 py-2.5 rounded-xl text-xs font-black shrink-0">Send ➤</button>
+              </div>
             </form>
           </div>
         </section>
