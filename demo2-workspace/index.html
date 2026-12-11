@@ -912,7 +912,7 @@
               <h2 class="text-lg font-extrabold text-[#f5b921]">💬 Customer Chat Messenger</h2>
               <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p><span id="admin-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span>
             </div>
-            <select id="admin-chat-thread-select" onchange="renderAdminChatBox()" class="input-emerald text-xs w-44 py-1.5">
+            <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs w-44 py-1.5">
               <option value="ALL">All Customers</option>
             </select>
           </div>
@@ -3760,6 +3760,7 @@ end $;</pre>
         liveChatActiveCustomerId = liveChatContacts.some(c => c.id === previous) ? previous : (liveChatContacts[0]?.id || null);
         sel.value = liveChatActiveCustomerId || '';
         await loadLiveChatMessages();
+        await markLiveChatRead();
       } else {
         await loadLiveChatMessages();
       }
@@ -3813,7 +3814,7 @@ end $;</pre>
         : liveChatMessages.map(m => {
           const mine = m.sender_role === 'CUSTOMER';
           const tm = new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-          return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You':'Shop Admin')+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?' ✓✓':'')+'</div></div></div>';
+          return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You':'Shop Admin')+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
         }).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -3856,6 +3857,14 @@ end $;</pre>
         document.getElementById('admin-chat-thread-select').value = contact.id;
         loadLiveChatMessages().catch(err=>showToast(err.message,'error'));
       }
+    }
+
+    async function selectLiveAdminChat() {
+      liveChatActiveCustomerId = document.getElementById('admin-chat-thread-select').value || null;
+      try {
+        await loadLiveChatMessages();
+        await markLiveChatRead();
+      } catch(err) { showToast(err.message || 'Chat load nahi hui.','error'); }
     }
 
     function renderAdminChatBox() {
