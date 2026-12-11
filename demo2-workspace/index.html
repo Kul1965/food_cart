@@ -1576,6 +1576,10 @@ end $;</pre>
           <span class="text-[9px] text-emerald-300">Admin only</span>
         </div>
         <p class="text-[10px] text-emerald-200 leading-relaxed">Sirf neeche chune gaye business records delete honge. App ke pages/features, login, settings, products aur current stock ko nahi chhedenge. Koi automatic deletion nahi hai.</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="document.querySelectorAll('.manual-delete-check').forEach(el => el.checked = true)" class="flex-1 rounded-lg bg-emerald-800/70 py-1.5 text-[10px] font-bold text-white">Select All</button>
+          <button type="button" onclick="document.querySelectorAll('.manual-delete-check').forEach(el => el.checked = false)" class="flex-1 rounded-lg bg-slate-700 py-1.5 text-[10px] font-bold text-white">Clear Selection</button>
+        </div>
         <div id="manual-delete-options" class="grid grid-cols-1 gap-1.5">
           <label class="flex items-center justify-between gap-2 rounded-lg bg-black/20 p-2 text-[11px]"><span><input type="checkbox" value="sales" class="manual-delete-check mr-2">Sales / Counter Bills</span><b id="delete-count-sales">0</b></label>
           <label class="flex items-center justify-between gap-2 rounded-lg bg-black/20 p-2 text-[11px]"><span><input type="checkbox" value="onlineOrders" class="manual-delete-check mr-2">Online Orders</span><b id="delete-count-onlineOrders">0</b></label>
@@ -1585,7 +1589,8 @@ end $;</pre>
           <label class="flex items-center justify-between gap-2 rounded-lg bg-black/20 p-2 text-[11px]"><span><input type="checkbox" value="reviews" class="manual-delete-check mr-2">Customer Reviews</span><b id="delete-count-reviews">0</b></label>
           <label class="flex items-center justify-between gap-2 rounded-lg bg-black/20 p-2 text-[11px]"><span><input type="checkbox" value="promos" class="manual-delete-check mr-2">Offers / Promotions</span><b id="delete-count-promos">0</b></label>
         </div>
-        <p class="text-[9px] text-amber-200">Products, stock, staff login, admin login, app settings aur Supabase configuration protected hain. Is control se alag Supabase tables/storage files delete nahi hote.</p>
+        <p class="text-[9px] text-amber-200 leading-relaxed">Protected: products, current stock, staff/admin login, app pages/features, shop settings aur Supabase connection. Ye control sirf upar listed app records ko clear karta hai; Supabase Auth users, separate tables aur Storage images ko nahi chhoota.</p>
+        <p class="text-[9px] text-emerald-200">Delete se pehle JSON backup download karne ka option milega. Koi automatic ya scheduled deletion nahi hai.</p>
         <button type="button" onclick="deleteSelectedBusinessData()" class="w-full rounded-xl bg-rose-700 hover:bg-rose-600 text-white py-2.5 text-xs font-black">🗑️ Delete Selected Records</button>
       </div>
       </div>
@@ -2262,7 +2267,8 @@ end $;</pre>
       const summary = selected.map(key => labels[key] + ': ' + (Array.isArray(appState[key]) ? appState[key].length : 0)).join('\\n');
       const total = selected.reduce((n,key) => n + (Array.isArray(appState[key]) ? appState[key].length : 0), 0);
       if (!total) { showToast('Selected categories mein koi record nahi hai.', 'info'); return; }
-      if (!confirm('Dhyan dein! Sirf ye records permanently delete honge:\\n\\n' + summary + '\\n\\nTotal records: ' + total + '\\n\\nProducts, current stock, login aur application features safe rahenge. Kya aap confirm karte hain?')) return;
+      if (confirm('Delete karne se pehle JSON backup download karna chahenge?')) exportJsonBackup();
+      if (!confirm('FINAL CHECK! Sirf ye selected records permanently delete honge:\\n\\n' + summary + '\\n\\nTotal records: ' + total + '\\n\\nProducts, current stock, login, settings aur application features safe rahenge. Kya aap aage badhna chahte hain?')) return;
       const typed = prompt('Final confirmation ke liye DELETE likhein:');
       if (typed !== 'DELETE') { showToast('Delete cancel kar diya gaya.', 'info'); return; }
       selected.forEach(key => { if (Array.isArray(appState[key])) appState[key] = []; });
