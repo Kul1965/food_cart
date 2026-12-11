@@ -3366,9 +3366,45 @@ end $;</pre>
       return uploaded;
     }
 
-    function fillPurchaseFromExisting() {
+    async function showSavedPurchaseProductPhoto(product) {
+      const preview = document.getElementById('pur-product-photo-preview-1');
+      const status = document.getElementById('pur-product-photo-status');
+      const requestId = (window.__purchasePhotoPreviewRequest || 0) + 1;
+      window.__purchasePhotoPreviewRequest = requestId;
+      if (preview) {
+        preview.removeAttribute('src');
+        preview.classList.add('hidden');
+      }
+      const paths = Array.isArray(product?.photoPaths) ? product.photoPaths.filter(Boolean) : [];
+      if (!paths.length) {
+        if (status) status.textContent = 'Is product ki saved photo nahi mili. Nayi photo select karke Purchase Save karein.';
+        return;
+      }
+      if (status) status.textContent = 'Saved product photo load ho rahi hai...';
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.storage.from('customer-avatars').createSignedUrl(paths[paths.length - 1], 3600);
+        if (requestId !== window.__purchasePhotoPreviewRequest) return;
+        if (error || !data?.signedUrl) throw error || new Error('Photo URL nahi mili.');
+        if (preview) {
+          preview.onload = () => { if (requestId === window.__purchasePhotoPreviewRequest && status) status.textContent = 'Saved product photo mil gayi.'; };
+          preview.onerror = () => { if (requestId === window.__purchasePhotoPreviewRequest && status) status.textContent = 'Photo ka record hai, lekin image load nahi hui. Storage permission check karni hogi.'; };
+          preview.src = data.signedUrl;
+          preview.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (requestId === window.__purchasePhotoPreviewRequest && status) status.textContent = 'Saved photo load nahi hui: ' + (err.message || 'Supabase Storage error');
+      }
+    }
+
+    async function fillPurchaseFromExisting() {
       const id = document.getElementById('pur-existing-select').value;
-      if (!id) { document.getElementById('pur-name').value = ''; document.getElementById('pur-code').value = ''; return; }
+      if (!id) {
+        document.getElementById('pur-name').value = '';
+        document.getElementById('pur-code').value = '';
+        await showSavedPurchaseProductPhoto(null);
+        return;
+      }
       const p = appState.products.find(x => x.id === id);
       if (!p) return;
       document.getElementById('pur-name').value = p.name;
@@ -3379,6 +3415,7 @@ end $;</pre>
       document.getElementById('pur-discount').value = p.discount || 0;
       document.getElementById('pur-gst').value = p.gstRate || 0;
       document.getElementById('pur-offer-tag').value = p.offerTag || '';
+      await showSavedPurchaseProductPhoto(p);
       previewPurchaseMargin();
     }
 
