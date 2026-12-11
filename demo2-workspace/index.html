@@ -139,43 +139,21 @@
       object-fit: cover !important;
     }
 
-    @page { size: 100mm 260mm; margin: 0; }
+    @page { size: auto; margin: 0; }
+    #print-area { box-sizing:border-box; }
     @media screen {
-      #print-area .staff-statement-actions { display:flex !important; }
-      #print-area #staff-statement-paper { width:100% !important; max-width:700px !important; margin:0 auto !important; }
+      #print-area .app-document-actions { display:flex !important; }
+      #print-area .app-document-paper { width:100% !important; max-width:760px !important; margin:0 auto !important; }
     }
     @media print {
-      #print-area .staff-statement-actions { display:none !important; }
-      #print-area { position:absolute !important; inset:auto !important; width:100mm !important; height:auto !important; overflow:visible !important; }
-      #print-area > div { max-width:100% !important; width:100% !important; }
-      #print-area #staff-statement-paper { width:100% !important; max-width:100% !important; }
-    }
-    @media print {
-      html, body { width: 100mm !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
-      body * { visibility: hidden !important; }
-      #print-area, #print-area * { visibility: visible !important; }
-      #print-area {
-        display: block !important; position: absolute !important; left: 0 !important; top: 0 !important;
-        width: 100mm !important; max-width: 100mm !important; min-height: 0 !important; height: auto !important;
-        margin: 0 !important; padding: 0 !important; background: #fff !important; color: #173c32 !important;
-        z-index: 999999 !important; overflow: visible !important; transform: none !important; zoom: 1 !important;
-      }
-      #print-area > div { width: 100mm !important; max-width: 100mm !important; min-height: 0 !important; height: auto !important; display: block !important; box-sizing: border-box !important; }
-      #print-area header { padding: 10mm 7mm !important; border-bottom-width: 2mm !important; }
-      #print-area header div:first-child { font-size: 10pt !important; letter-spacing: 1.5px !important; }
-      #print-area header div:last-child { font-size: 21pt !important; margin-top: 3mm !important; }
-      #print-area main { display: block !important; padding: 8mm 6mm !important; box-sizing: border-box !important; }
-      #print-area main h1 { font-size: 20pt !important; line-height: 1.2 !important; margin: 0 0 6mm !important; }
-      #print-area main h2 { font-size: 17pt !important; line-height: 1.2 !important; }
-      #print-area main > p:first-of-type { font-size: 10pt !important; margin: 0 0 7mm !important; }
-      #print-area main section { padding: 5mm !important; margin-bottom: 4mm !important; gap: 3mm !important; border-radius: 3mm !important; }
-      #print-area main section div { font-size: 9pt !important; }
-      #print-area main section div div:last-child { font-size: 19pt !important; margin-top: 2mm !important; }
-      #print-area main > h2 { margin: 5mm 0 4mm !important; }
-      #print-area table { width: 100% !important; font-size: 8pt !important; margin-top: 2mm !important; }
-      #print-area th, #print-area td { padding: 2.5mm 1.5mm !important; line-height: 1.3 !important; overflow-wrap: anywhere !important; }
-      #print-area main > p:last-child { margin-top: 7mm !important; padding: 6mm 3mm !important; font-size: 8pt !important; line-height: 1.5 !important; }
-      #print-area header, #print-area section, #print-area table, #print-area main > p:last-child { break-inside: avoid !important; page-break-inside: avoid !important; }
+      html, body { margin:0 !important; padding:0 !important; background:#fff !important; }
+      body * { visibility:hidden !important; }
+      #print-area, #print-area * { visibility:visible !important; }
+      #print-area { display:block !important; position:absolute !important; left:0 !important; top:0 !important; width:var(--doc-print-width,100mm) !important; max-width:none !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; overflow:visible !important; background:#fff !important; color:#173c32 !important; }
+      #print-area .app-document-actions { display:none !important; }
+      #print-area .app-document-paper { width:100% !important; max-width:none !important; margin:0 !important; }
+      #print-area table { max-width:100% !important; }
+      #print-area * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
     }
   </style>
 </head>
@@ -2692,6 +2670,30 @@ end $;</pre>
       openReceiptModal(bill);
     }
 
+    function openAppDocumentViewer(title, contentHtml, fileName, printWidth='100mm'){
+      const area=document.getElementById('print-area');
+      area.innerHTML=`
+        <div style="font-family:Arial,Helvetica,sans-serif;background:#fff;color:#173c32;min-height:100%;width:100%;box-sizing:border-box">
+          <div class="app-document-actions" style="position:sticky;top:0;z-index:10;display:flex;gap:9px;padding:12px;background:#eaf6f0;border-bottom:1px solid #cfe4db">
+            <button type="button" onclick="saveAppDocumentPdf()" style="flex:1;border:0;border-radius:12px;padding:14px 6px;background:#08785b;color:#fff;font-size:15px;font-weight:800">↓ Save PDF</button>
+            <button type="button" onclick="printAppDocument()" style="flex:1;border:0;border-radius:12px;padding:14px 6px;background:#08785b;color:#fff;font-size:15px;font-weight:800">Print</button>
+            <button type="button" onclick="closeAppDocumentViewer()" style="border:0;border-radius:12px;padding:14px 12px;background:#52675f;color:#fff;font-size:15px;font-weight:800">✕</button>
+          </div>
+          <div class="app-document-paper" id="app-document-paper" style="background:#fff;width:100%;max-width:760px;margin:0 auto">${contentHtml}</div>
+        </div>`;
+      area.classList.remove('hidden');
+      area.style.cssText='display:block!important;position:fixed;inset:0;width:100vw;height:100dvh;overflow-y:auto;overflow-x:hidden;background:#fff;z-index:1000000;padding:0;margin:0;--doc-print-width:'+printWidth+';';
+      document.body.style.overflow='hidden';
+      area.dataset.documentName=fileName||'Food_Cart_Document';
+    }
+    function closeAppDocumentViewer(){
+      const area=document.getElementById('print-area');
+      if(area){area.classList.add('hidden');area.removeAttribute('style');area.innerHTML='';delete area.dataset.documentName;}
+      document.body.style.overflow='';
+    }
+    function saveAppDocumentPdf(){ window.print(); }
+    function printAppDocument(){ window.print(); }
+
     // =========================================================================
     // 7. PRINTABLE / SHAREABLE RECEIPT WITH UPI QR & SIGNATURE/STAMP
     // =========================================================================
@@ -2811,11 +2813,9 @@ end $;</pre>
     }
 
     function printThermalReceipt() {
-      const printArea = document.getElementById('print-area');
-      printArea.innerHTML = document.getElementById('receipt-printable-body').innerHTML;
-      printArea.classList.remove('hidden');
-      window.print();
-      printArea.classList.add('hidden');
+      const content=document.getElementById('receipt-printable-body');
+      if(!content)return;
+      openAppDocumentViewer('Customer Bill',content.innerHTML,'Customer_Bill','80mm');
     }
 
     function shareBillOnWhatsApp() {
@@ -3178,8 +3178,7 @@ end $;</pre>
         grid.appendChild(card);
         new QRCode(card.querySelector(`#pqr-${i}`), { text: prod.code, width: 96, height: 96 });
       }
-      printArea.classList.remove('hidden');
-      setTimeout(() => { window.print(); printArea.classList.add('hidden'); }, 250);
+      openAppDocumentViewer('QR Sticker Sheet',grid.outerHTML,'QR_Stickers','210mm');
     }
 
     function setHisabFilter(mode) {
@@ -3758,74 +3757,32 @@ end $;</pre>
       const workedMs=x=>x.ended_at?Math.max(0,Number(x.worked_minutes||0))*60000:Math.max(0,Date.now()-Date.parse(x.started_at));
       const totalMs=logs.reduce((sum,x)=>sum+workedMs(x),0);
       const totalPay=logs.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(workedMs(x)/3600000)*rate),0);
-      const area=document.getElementById('print-area');
-      area.innerHTML=`
-        <div style="font-family:Arial,Helvetica,sans-serif;color:#173c32;width:100%;max-width:700px;margin:0 auto;background:#fff;box-sizing:border-box;min-height:100%">
-          <div class="staff-statement-actions" style="position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:12px;background:#eaf6f0;border-bottom:1px solid #cfe4db">
-            <button type="button" onclick="saveStaffStatementPdf()" style="flex:1;border:0;border-radius:12px;padding:14px 8px;background:#08785b;color:#fff;font-size:16px;font-weight:700">↓ Save PDF</button>
-            <button type="button" onclick="window.print()" style="flex:1;border:0;border-radius:12px;padding:14px 8px;background:#08785b;color:#fff;font-size:16px;font-weight:700">Print</button>
-            <button type="button" onclick="closeStaffStatement()" style="border:0;border-radius:12px;padding:14px 12px;background:#52675f;color:#fff;font-size:16px;font-weight:700">✕</button>
-          </div>
-          <div id="staff-statement-paper" style="background:#fff">
-            <header style="background:#08785b;color:#fff;padding:22px 24px;border-bottom:7px solid #e8c83c">
-              <div style="font-size:12px;letter-spacing:2px;font-weight:700">ACHARYA SMART FOOD CART</div>
-              <div style="font-size:25px;font-weight:800;margin-top:8px">Duty &amp; Salary Record</div>
-            </header>
-            <main style="padding:24px 20px">
-              <h1 style="font-size:24px;color:#08785b;margin:0 0 20px;font-weight:800">${esc(String(m.duty_role||'STAFF').toUpperCase())} Duty Statement</h1>
-              <h2 style="font-size:21px;margin:0 0 8px;color:#173c32">${esc(m.full_name||m.username)}</h2>
-              <p style="font-size:13px;margin:0 0 22px;color:#52675f">Phone: ${esc(m.phone||'—')} &nbsp; | &nbsp; Generated: ${date(new Date().toISOString())}</p>
-              <section style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-                <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">TOTAL DUTY</div><div style="font-size:22px;font-weight:800;margin-top:8px">${staffDuration(totalMs)}</div></div>
-                <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">HOURLY RATE</div><div style="font-size:22px;font-weight:800;margin-top:8px">${money(rate)}</div></div>
-              </section>
-              <section style="border:1px solid #eadb8c;border-radius:12px;background:#fff9df;padding:16px;margin-bottom:28px">
-                <div style="font-size:12px;color:#80621b;letter-spacing:1px">ESTIMATED EARNED</div>
-                <div style="font-size:25px;font-weight:800;color:#805b08;margin-top:8px">${money(totalPay)}</div>
-              </section>
-              <h2 style="font-size:20px;color:#08785b;margin:0 0 12px">Shift Details</h2>
-              <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
-                <thead><tr style="background:#e8f5ee;color:#205b48"><th style="border:1px solid #cbded5;padding:10px;text-align:left;width:7%">#</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty start</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty end</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duration</th><th style="border:1px solid #cbded5;padding:10px;text-align:right">Pay</th></tr></thead>
-                <tbody>${logs.length?logs.map((x,n)=>'<tr><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+(n+1)+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(date(x.started_at))+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(x.ended_at?date(x.ended_at):'Duty ON')+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+esc(staffDuration(workedMs(x)))+'</td><td style="border:1px solid #d7e1dc;padding:10px;text-align:right;vertical-align:top">'+money(x.ended_at?x.pay_amount:(workedMs(x)/3600000)*rate)+'</td></tr>').join(''):'<tr><td colspan="5" style="border:1px solid #d7e1dc;padding:16px;text-align:center">No duty records found.</td></tr>'}</tbody>
-              </table>
-              <p style="margin:28px 0 0;padding:18px 8px;border-top:1px solid #dce5e0;text-align:center;color:#71847c;font-size:12px;line-height:1.6">Generated from Acharya Smart Food Cart · Please verify before payment.</p>
-            </main>
-          </div>
+      const content=`
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#173c32;width:100%;background:#fff;box-sizing:border-box">
+          <header style="background:#08785b;color:#fff;padding:22px 24px;border-bottom:7px solid #e8c83c">
+            <div style="font-size:12px;letter-spacing:2px;font-weight:700">ACHARYA SMART FOOD CART</div>
+            <div style="font-size:25px;font-weight:800;margin-top:8px">Duty &amp; Salary Record</div>
+          </header>
+          <main style="padding:24px 20px">
+            <h1 style="font-size:24px;color:#08785b;margin:0 0 20px;font-weight:800">${esc(String(m.duty_role||'STAFF').toUpperCase())} Duty Statement</h1>
+            <h2 style="font-size:21px;margin:0 0 8px;color:#173c32">${esc(m.full_name||m.username)}</h2>
+            <p style="font-size:13px;margin:0 0 22px;color:#52675f">Phone: ${esc(m.phone||'—')} &nbsp; | &nbsp; Generated: ${date(new Date().toISOString())}</p>
+            <section style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+              <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">TOTAL DUTY</div><div style="font-size:22px;font-weight:800;margin-top:8px">${staffDuration(totalMs)}</div></div>
+              <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">HOURLY RATE</div><div style="font-size:22px;font-weight:800;margin-top:8px">${money(rate)}</div></div>
+            </section>
+            <section style="border:1px solid #eadb8c;border-radius:12px;background:#fff9df;padding:16px;margin-bottom:28px">
+              <div style="font-size:12px;color:#80621b;letter-spacing:1px">ESTIMATED EARNED</div><div style="font-size:25px;font-weight:800;color:#805b08;margin-top:8px">${money(totalPay)}</div>
+            </section>
+            <h2 style="font-size:20px;color:#08785b;margin:0 0 12px">Shift Details</h2>
+            <div style="width:100%;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
+              <thead><tr style="background:#e8f5ee;color:#205b48"><th style="border:1px solid #cbded5;padding:8px;text-align:left;width:7%">#</th><th style="border:1px solid #cbded5;padding:8px;text-align:left">Duty start</th><th style="border:1px solid #cbded5;padding:8px;text-align:left">Duty end</th><th style="border:1px solid #cbded5;padding:8px;text-align:left">Duration</th><th style="border:1px solid #cbded5;padding:8px;text-align:right">Pay</th></tr></thead>
+              <tbody>${logs.length?logs.map((x,n)=>'<tr><td style="border:1px solid #d7e1dc;padding:8px;vertical-align:top">'+(n+1)+'</td><td style="border:1px solid #d7e1dc;padding:8px;vertical-align:top;overflow-wrap:anywhere">'+esc(date(x.started_at))+'</td><td style="border:1px solid #d7e1dc;padding:8px;vertical-align:top;overflow-wrap:anywhere">'+esc(x.ended_at?date(x.ended_at):'Duty ON')+'</td><td style="border:1px solid #d7e1dc;padding:8px;vertical-align:top">'+esc(staffDuration(workedMs(x)))+'</td><td style="border:1px solid #d7e1dc;padding:8px;text-align:right;vertical-align:top">'+money(x.ended_at?x.pay_amount:(workedMs(x)/3600000)*rate)+'</td></tr>').join(''):'<tr><td colspan="5" style="border:1px solid #d7e1dc;padding:16px;text-align:center">No duty records found.</td></tr>'}</tbody>
+            </table></div>
+            <p style="margin:28px 0 0;padding:18px 8px;border-top:1px solid #dce5e0;text-align:center;color:#71847c;font-size:12px;line-height:1.6">Generated from Acharya Smart Food Cart · Please verify before payment.</p>
+          </main>
         </div>`;
-      area.classList.remove('hidden');
-      area.style.cssText='display:block!important;position:fixed;inset:0;width:100vw;height:100dvh;overflow-y:auto;overflow-x:hidden;background:#fff;z-index:1000000;padding:0;margin:0;';
-      document.body.style.overflow='hidden';
-    }
-
-    function closeStaffStatement(){
-      const area=document.getElementById('print-area');
-      if(area){area.classList.add('hidden');area.removeAttribute('style');}
-      document.body.style.overflow='';
-    }
-
-    async function saveStaffStatementPdf(){
-      const paper=document.getElementById('staff-statement-paper');
-      if(!paper)return;
-      const loadScript=src=>new Promise((resolve,reject)=>{
-        const script=document.createElement('script');script.src=src;script.async=true;
-        script.onload=resolve;script.onerror=()=>reject(new Error('PDF library load failed'));document.head.appendChild(script);
-      });
-      const btn=document.querySelector('.staff-statement-actions button');
-      try{
-        if(btn){btn.disabled=true;btn.textContent='Preparing…';}
-        if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
-        if(!window.jspdf?.jsPDF)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js');
-        const canvas=await window.html2canvas(paper,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
-        const width=292.5,height=width*(canvas.height/canvas.width);
-        const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'pt',format:[width,height],compress:true});
-        pdf.addImage(canvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,width,height,undefined,'FAST');
-        pdf.save('Staff_Duty_Statement.pdf');
-      }catch(err){
-        console.error('Statement PDF save failed:',err);
-        showToast('PDF save nahi hua. Internet check karke dobara try karein.','error');
-      }finally{
-        if(btn){btn.disabled=false;btn.textContent='↓ Save PDF';}
-      }
+      openAppDocumentViewer('Duty Statement',content,'Staff_Duty_Statement','100mm');
     }
 
     let myStaffProfile = null;
@@ -4671,12 +4628,12 @@ end $;</pre>
     }
 
     function printFullSummaryReport() {
-      const printArea = document.getElementById('print-area');
       const totalSales = appState.sales.reduce((s, x) => s + Number(x.grandTotal || 0), 0);
       const totalProfit = appState.sales.reduce((s, x) => s + Number(x.profit || 0), 0);
       const totalPur = appState.purchases.reduce((s, x) => s + Number(x.totalCost || 0), 0);
-      printArea.innerHTML = `<div style="font-family:sans-serif;max-width:600px;margin:auto;"><h2>${appState.profile.shopName} - Summary Report</h2><p>Date: ${new Date().toLocaleDateString('en-IN')}</p><hr/><p><strong>Sales:</strong> Rs ${totalSales}</p><p><strong>Purchases:</strong> Rs ${totalPur}</p><p><strong>Profit/Loss:</strong> Rs ${totalProfit}</p></div>`;
-      printArea.classList.remove('hidden'); window.print(); printArea.classList.add('hidden');
+      const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const content=`<div style="font-family:Arial,sans-serif;padding:24px 18px;color:#173c32"><h2 style="font-size:24px;font-weight:800;color:#08785b;margin:0 0 14px">${safe(appState.profile.shopName)} - Summary Report</h2><p style="font-size:14px;margin-bottom:16px">Date: ${new Date().toLocaleDateString('en-IN')}</p><hr style="border:0;border-top:2px solid #e8c83c;margin:14px 0"><div style="font-size:18px;line-height:2.2"><p><strong>Sales:</strong> ₹${totalSales.toFixed(2)}</p><p><strong>Purchases:</strong> ₹${totalPur.toFixed(2)}</p><p><strong>Profit/Loss:</strong> ₹${totalProfit.toFixed(2)}</p></div></div>`;
+      openAppDocumentViewer('Summary Report',content,'Summary_Report','100mm');
     }
 
     function setupBroadcastSync() {
