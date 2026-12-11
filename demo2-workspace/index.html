@@ -4960,10 +4960,20 @@ end $;</pre>
       if (remoteScanner) return;
       remoteScanner = new Html5Qrcode('remote-qr-reader');
       let lastT = 0;
+      if (typeof Html5Qrcode === 'undefined') {
+        remoteScanner = null;
+        showToast('Scanner library load nahi hui. Page refresh karke dobara try karein.', 'error');
+        return;
+      }
       remoteScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } },
         (code) => { const now = Date.now(); if (now - lastT > 1400) { lastT = now; dispatchRemoteScan(code); } },
         () => {}
-      ).catch(() => { showToast('Camera open nahi hua! HTTPS par kholein.', 'error'); remoteScanner = null; });
+      ).catch((err) => {
+        console.error('Remote camera start failed:', err);
+        const reason = err && (err.name || err.message) ? [err.name, err.message].filter(Boolean).join(': ') : 'Unknown camera error';
+        showToast('Camera error: ' + reason, 'error');
+        remoteScanner = null;
+      });
     }
 
     function stopRemoteCamera() {
