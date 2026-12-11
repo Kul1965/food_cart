@@ -3817,6 +3817,10 @@ end $;</pre>
       if (!unread.length) return;
       const { error } = await supabaseClient.from('demo2_customer_chat_messages').update({read_at:new Date().toISOString()}).eq('customer_id',liveChatActiveCustomerId).eq('sender_role','CUSTOMER').is('read_at',null);
       if (error) console.warn('Read receipt update:',error.message);
+      else {
+        liveChatUnreadCounts[liveChatActiveCustomerId] = 0;
+        renderLiveChatContacts();
+      }
     }
 
     async function loadLiveChatUnreadCounts() {
