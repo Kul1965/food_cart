@@ -917,14 +917,12 @@
           </select>
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
             <div class="shrink-0 border-b border-emerald-800/80 pb-3 mb-2 space-y-2">
-              <div class="flex items-center justify-between gap-2 min-w-0">
-                <div id="admin-chat-selected-name" class="font-bold text-sm text-emerald-100 truncate">Customer chunein</div>
-                <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear</button>
+              <div class="flex items-center gap-1.5 w-full min-w-0">
+                <input id="admin-chat-search" type="search" oninput="setLiveChatContactSearch(this.value)" placeholder="🔎 Search customer..." class="input-emerald flex-1 min-w-0 box-border h-8 py-1 px-2 text-[11px] rounded-lg" />
+                <span id="admin-chat-live-status" class="text-[9px] text-emerald-300 border border-emerald-700 rounded-full px-1.5 py-1 whitespace-nowrap shrink-0">● Live</span>
+                <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-2 py-1.5 rounded-lg text-[10px] font-bold whitespace-nowrap shrink-0">🧹 Clear</button>
               </div>
-              <div class="flex items-center gap-2 w-full min-w-0">
-                <input id="admin-chat-search" type="search" oninput="setLiveChatContactSearch(this.value)" placeholder="🔎 Customer ka naam search karein..." class="input-emerald flex-1 min-w-0 box-border h-9 py-1.5 px-3 text-xs rounded-lg" />
-                <span id="admin-chat-live-status" class="text-[10px] text-emerald-300 border border-emerald-700 rounded-full px-2 py-1.5 whitespace-nowrap shrink-0">● Connecting</span>
-              </div>
+              <div id="admin-chat-selected-name" class="text-[11px] text-emerald-200 truncate">Customer chunein</div>
             </div>
             <div id="admin-chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 pb-2"></div>
 
@@ -1682,6 +1680,7 @@ end $;</pre>
     let liveChatSearchTerm = '';
     let liveChatContactSearchTerm = '';
     const liveChatContactPhotoUrls = {};
+    let liveChatUnreadCounts = {};
     let cloudWriteQueue = Promise.resolve();
     let lastCloudUpdatedAt = 0;
     let broadcastChannel = null;
@@ -3767,6 +3766,7 @@ end $;</pre>
         const { data, error } = await supabaseClient.rpc('demo2_admin_chat_contacts');
         if (error) throw error;
         liveChatContacts = data || [];
+        await loadLiveChatUnreadCounts();
         await loadLiveChatContactPhotos();
         renderLiveChatContacts();
         const sel = document.getElementById('admin-chat-thread-select');
@@ -3819,6 +3819,17 @@ end $;</pre>
       if (error) console.warn('Read receipt update:',error.message);
     }
 
+    async function loadLiveChatUnreadCounts() {
+      liveChatUnreadCounts = {};
+      if (!supabaseClient || authenticatedProfile?.role !== 'ADMIN') return;
+      const {data,error} = await supabaseClient.from('demo2_customer_chat_messages')
+        .select('customer_id').eq('sender_role','CUSTOMER').is('read_at',null).limit(2000);
+      if (error) { console.warn('Unread message counts:',error.message); return; }
+      (data || []).forEach(row => {
+        liveChatUnreadCounts[row.customer_id] = (liveChatUnreadCounts[row.customer_id] || 0) + 1;
+      });
+    }
+
     function setLiveChatContactSearch(value) {
       liveChatContactSearchTerm = String(value || '').trim().toLocaleLowerCase();
       renderLiveChatContacts();
@@ -3867,7 +3878,9 @@ end $;</pre>
         const id = x.contact?.id || '';
         const selected = !!id && id===selectedId;
         const initials = name.trim().split(/\\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();
-        const photoHtml = x.photo ? '<img src="'+x.photo+'" alt="" class="w-14 h-14 rounded-full object-cover border-[3px] '+(selected?'border-emerald-400':'border-amber-400')+'"/>' : '<span class="w-14 h-14 rounded-full bg-emerald-800 border-[3px] border-amber-400 flex items-center justify-center text-white font-black">'+escapeChatText(initials||'👤')+'</span>';
+        const unreadCount = id ? (liveChatUnreadCounts[id] || 0) : 0;
+        const avatarFace = x.photo ? '<img src="'+x.photo+'" alt="" class="w-12 h-12 rounded-full object-cover border-[3px] '+(selected?'border-emerald-400':'border-amber-400')+'"/>' : '<span class="w-12 h-12 rounded-full bg-emerald-800 border-[3px] border-amber-400 flex items-center justify-center text-white font-black">'+escapeChatText(initials||'👤')+'</span>';
+        const photoHtml = '<span class="relative inline-flex">'+avatarFace+(unreadCount?'<span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#063b2d]">'+(unreadCount>99?'99+':unreadCount)+'</span>':'')+'</span>';
         const action = id ? 'onclick="chooseLiveChatContact(&quot;'+id+'&quot;)"' : 'disabled title="Is customer ka Messenger login account abhi active nahi hai"';
         return '<button type="button" '+action+' class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(selected?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5 disabled:opacity-60">'+photoHtml+'<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(name)+'</span>'+(id?'':'<span class="text-[9px] text-amber-300">Login needed</span>')+'</button>';
       }).join('') : '<div class="text-xs text-emerald-300/80 px-2 py-3">'+(q?'Is naam se koi customer nahi mila.':'Abhi koi customer record nahi mila.')+'</div>';
