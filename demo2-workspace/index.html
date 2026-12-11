@@ -343,7 +343,7 @@
           </div>
 
           <!-- Dropdown Menu -->
-          <div id="top-dropdown-menu" class="hidden absolute left-0 top-12 w-72 max-h-[calc(100dvh-150px)] overflow-y-auto overscroll-contain card-3d p-2 z-50 border border-[#f5b921]/50 shadow-2xl" style="-webkit-overflow-scrolling:touch; touch-action:pan-y;">
+          <div id="top-dropdown-menu" class="hidden absolute left-0 top-12 w-72 overflow-y-auto overscroll-contain card-3d p-2 z-50 border border-[#f5b921]/50 shadow-2xl" style="max-height:min(65dvh, calc(100dvh - 360px)); padding-bottom:calc(1rem + 76px); -webkit-overflow-scrolling:touch; touch-action:pan-y;">
             <div id="menu-navigation-cards" class="grid grid-cols-2 gap-2 p-1 mb-2">
               <button onclick="switchAdminTab('home'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🏠</span>Home</button>
               <button onclick="switchAdminTab('billing'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🛒</span>QR Billing</button>
