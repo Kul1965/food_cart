@@ -2422,15 +2422,11 @@ end $;</pre>
           }
         } catch (qrError) {
           console.error('Digital bill QR generation failed:', qrError);
-          const digitalUrl = buildDigitalBillUrl(bill);
-          const img = document.createElement('img');
-          img.alt = 'Digital Bill QR Code';
-          img.width = 144;
-          img.height = 144;
-          img.style.width = '144px';
-          img.style.height = '144px';
-          img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=144x144&format=png&data=' + encodeURIComponent(digitalUrl);
-          digitalQrEl.appendChild(img);
+          const link = document.createElement('a');
+          link.href = buildDigitalBillUrl(bill);
+          link.textContent = 'Open digital bill';
+          link.style.cssText = 'font-size:10px;color:#047857;text-decoration:underline;max-width:140px;overflow-wrap:anywhere';
+          digitalQrEl.appendChild(link);
         }
       }
     }
