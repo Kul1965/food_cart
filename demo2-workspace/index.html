@@ -919,12 +919,12 @@
             <div class="shrink-0 border-b border-emerald-800/80 pb-3 mb-2 space-y-2">
               <div class="flex items-center justify-between gap-2 min-w-0">
                 <div id="admin-chat-selected-name" class="font-bold text-sm text-emerald-100 truncate">Customer chunein</div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span id="admin-chat-live-status" class="text-[10px] text-emerald-300 border border-emerald-700 rounded-full px-2 py-1.5">● Connecting</span>
-                  <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">🧹 Clear</button>
-                </div>
+                <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear</button>
               </div>
-              <input id="admin-chat-search" type="search" oninput="setLiveChatContactSearch(this.value)" placeholder="🔎 Customer ka naam search karein..." class="input-emerald w-full min-w-0 box-border py-2.5 px-3 text-sm" />
+              <div class="flex items-center gap-2 w-full min-w-0">
+                <input id="admin-chat-search" type="search" oninput="setLiveChatContactSearch(this.value)" placeholder="🔎 Customer ka naam search karein..." class="input-emerald flex-1 min-w-0 box-border h-9 py-1.5 px-3 text-xs rounded-lg" />
+                <span id="admin-chat-live-status" class="text-[10px] text-emerald-300 border border-emerald-700 rounded-full px-2 py-1.5 whitespace-nowrap shrink-0">● Connecting</span>
+              </div>
             </div>
             <div id="admin-chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 pb-2"></div>
 
@@ -3905,7 +3905,10 @@ end $;</pre>
         : getFilteredLiveChatMessages().map(m => {
           const mine = m.sender_role === 'CUSTOMER';
           const tm = new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-          return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You':'Shop Admin')+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
+          const senderName = mine ? (authenticatedProfile.fullName || authenticatedProfile.full_name || 'You') : (appState.profile.adminName || 'Shop Admin');
+          const senderPhoto = mine ? '' : (appState.profile.adminPhoto || '');
+          const senderAvatar = senderPhoto ? '<img src="'+senderPhoto+'" alt="" class="w-7 h-7 rounded-full object-cover border border-amber-400 shrink-0"/>' : '<span class="w-7 h-7 rounded-full bg-emerald-900 border border-amber-400 flex items-center justify-center text-[11px] shrink-0">👤</span>';
+          return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[88%] px-3 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="flex items-center gap-2 mb-1">'+senderAvatar+'<span class="text-[10px] font-extrabold text-[#f5b921]">'+escapeChatText(senderName)+'</span></div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
         }).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -3975,7 +3978,10 @@ end $;</pre>
       box.innerHTML = getFilteredLiveChatMessages().map(m => {
         const mine=m.sender_role==='ADMIN';
         const tm=new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-        return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You (Admin)':escapeChatText(contact.full_name||contact.username))+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
+        const senderName = mine ? (appState.profile.adminName || 'Shop Admin') : (contact.full_name||contact.username||'Customer');
+        const senderPhoto = mine ? appState.profile.adminPhoto : (liveChatContactPhotoUrls[contact.id] || '');
+        const senderAvatar = senderPhoto ? '<img src="'+senderPhoto+'" alt="" class="w-7 h-7 rounded-full object-cover border border-amber-400 shrink-0"/>' : '<span class="w-7 h-7 rounded-full bg-emerald-900 border border-amber-400 flex items-center justify-center text-[11px] shrink-0">👤</span>';
+        return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[88%] px-3 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="flex items-center gap-2 mb-1">'+senderAvatar+'<span class="text-[10px] font-extrabold text-[#f5b921]">'+escapeChatText(senderName)+'</span></div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
       }).join('') || '<div class="text-center text-xs text-emerald-300/70 my-auto">Is customer ke saath chat shuru karein.</div>';
       box.scrollTop=box.scrollHeight;
     }
