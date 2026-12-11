@@ -2925,7 +2925,9 @@ end $;</pre>
       box.classList.remove('hidden');
       btn.innerHTML = '⏹ Stop Camera';
       posScanner = new Html5Qrcode('pos-qr-reader');
-      let lastT = 0;
+      // Ek hi QR camera ke saamne rehne par quantity dobara add na ho.
+      let lastDetectedCode = null;
+      let qrGoneTimer = null;
       if (typeof Html5Qrcode === 'undefined') {
         posScanner = null;
         box.classList.add('hidden');
@@ -2937,10 +2939,24 @@ end $;</pre>
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 220, height: 220 } },
         (decoded) => {
-          const now = Date.now();
-          if (now - lastT > 1500) { lastT = now; handleScannedCode(decoded); }
+          if (qrGoneTimer) {
+            clearTimeout(qrGoneTimer);
+            qrGoneTimer = null;
+          }
+          if (decoded !== lastDetectedCode) {
+            lastDetectedCode = decoded;
+            handleScannedCode(decoded);
+          }
         },
-        () => {}
+        () => {
+          // QR frame se lagbhag 1.2 second gayab rahe tabhi wahi QR dobara allow hoga.
+          if (lastDetectedCode && !qrGoneTimer) {
+            qrGoneTimer = setTimeout(() => {
+              lastDetectedCode = null;
+              qrGoneTimer = null;
+            }, 1200);
+          }
+        }
       ).catch((err) => {
         console.error('Billing camera start failed:', err);
         let reason = '';
