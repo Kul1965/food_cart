@@ -3832,30 +3832,45 @@ end $;</pre>
 
     async function loadLiveChatContactPhotos() {
       if (!supabaseClient || authenticatedProfile?.role !== 'ADMIN') return;
-      const rows = liveChatContacts.map(contact => ({contact, customer:getDirectoryCustomerForContact(contact)}))
-        .filter(x => x.customer?.photoPath && !liveChatContactPhotoUrls[x.contact.id]);
-      await Promise.all(rows.map(async ({contact,customer}) => {
+      const directoryRows = appState.customers.filter(c => c.photoPath && !adminDirectoryPhotoUrls[c.id]);
+      await Promise.all(directoryRows.map(async customer => {
         try {
           const {data,error} = await supabaseClient.storage.from('customer-avatars').createSignedUrl(customer.photoPath,3600);
-          if (!error && data?.signedUrl) liveChatContactPhotoUrls[contact.id] = data.signedUrl;
+          if (!error && data?.signedUrl) adminDirectoryPhotoUrls[customer.id] = data.signedUrl;
         } catch(err) { console.warn('Messenger customer photo:',err.message); }
       }));
+      liveChatContacts.forEach(contact => {
+        const customer = getDirectoryCustomerForContact(contact);
+        if (customer && adminDirectoryPhotoUrls[customer.id]) liveChatContactPhotoUrls[contact.id] = adminDirectoryPhotoUrls[customer.id];
+      });
     }
 
     function renderLiveChatContacts() {
       const strip = document.getElementById('admin-chat-contact-strip');
       if (!strip) return;
       const q = liveChatContactSearchTerm;
-      const matches = liveChatContacts.filter(c => !q || String(c.full_name || c.username || '').toLocaleLowerCase().includes(q) || String(c.phone || '').includes(q));
+      const usedContactIds = new Set();
+      const entries = appState.customers.map(customer => {
+        const phone = String(customer.phone || '').replace(/\\D/g,'').slice(-10);
+        const contact = liveChatContacts.find(c => phone && String(c.phone || '').replace(/\\D/g,'').slice(-10) === phone)
+          || liveChatContacts.find(c => String(c.full_name || '').trim().toLocaleLowerCase() === String(customer.name || '').trim().toLocaleLowerCase());
+        if (contact) usedContactIds.add(contact.id);
+        return {customer,contact,name:customer.name || contact?.full_name || 'Customer',phone:customer.phone || contact?.phone || '',photo:adminDirectoryPhotoUrls[customer.id] || (contact ? liveChatContactPhotoUrls[contact.id] : null)};
+      });
+      liveChatContacts.filter(c=>!usedContactIds.has(c.id)).forEach(contact => {
+        entries.push({customer:null,contact,name:contact.full_name || contact.username || 'Customer',phone:contact.phone || '',photo:liveChatContactPhotoUrls[contact.id]});
+      });
+      const matches = entries.filter(x => !q || String(x.name).toLocaleLowerCase().includes(q) || String(x.phone).includes(q));
       const selectedId = liveChatActiveCustomerId || document.getElementById('admin-chat-thread-select')?.value;
-      strip.innerHTML = matches.length ? matches.map(c => {
-        const name = c.full_name || c.username || 'Customer';
-        const photo = liveChatContactPhotoUrls[c.id];
-        const initials = name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
-        return '<button type="button" onclick="chooseLiveChatContact(&quot;'+c.id+'&quot;)" class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(c.id===selectedId?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5" aria-label="Chat with '+escapeChatText(name)+'">'+
-          (photo?'<img src="'+photo+'" alt="" class="w-14 h-14 rounded-full object-cover border-[3px] '+(c.id===selectedId?'border-emerald-400':'border-amber-400')+'"/>':'<span class="w-14 h-14 rounded-full bg-emerald-800 border-[3px] border-amber-400 flex items-center justify-center text-white font-black">'+escapeChatText(initials||'👤')+'</span>')+
-          '<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(name)+'</span></button>';
-      }).join('') : '<div class="text-xs text-emerald-300/80 px-2 py-3">'+(q?'Is naam se koi customer nahi mila.':'Abhi koi active Customer account nahi mila.')+'</div>';
+      strip.innerHTML = matches.length ? matches.map(x => {
+        const name = x.name;
+        const id = x.contact?.id || '';
+        const selected = !!id && id===selectedId;
+        const initials = name.trim().split(/\\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();
+        const photoHtml = x.photo ? '<img src="'+x.photo+'" alt="" class="w-14 h-14 rounded-full object-cover border-[3px] '+(selected?'border-emerald-400':'border-amber-400')+'"/>' : '<span class="w-14 h-14 rounded-full bg-emerald-800 border-[3px] border-amber-400 flex items-center justify-center text-white font-black">'+escapeChatText(initials||'👤')+'</span>';
+        const action = id ? 'onclick="chooseLiveChatContact(&quot;'+id+'&quot;)"' : 'disabled title="Is customer ka Messenger login account abhi active nahi hai"';
+        return '<button type="button" '+action+' class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(selected?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5 disabled:opacity-60">'+photoHtml+'<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(name)+'</span>'+(id?'':'<span class="text-[9px] text-amber-300">Login needed</span>')+'</button>';
+      }).join('') : '<div class="text-xs text-emerald-300/80 px-2 py-3">'+(q?'Is naam se koi customer nahi mila.':'Abhi koi customer record nahi mila.')+'</div>';
     }
 
     async function chooseLiveChatContact(id) {
