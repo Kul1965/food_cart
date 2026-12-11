@@ -794,10 +794,13 @@
             </div>
 
             <div class="rounded-xl border border-emerald-700/70 bg-[#051e16] p-3 space-y-2">
-              <label class="text-xs font-bold text-amber-300 block">📸 Saman ki asli photo (AI pehchan ke liye)</label>
-              <input id="pur-product-photo" type="file" accept="image/*" capture="environment" onchange="previewPurchaseProductPhoto(event)" class="block w-full text-xs text-emerald-100 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-800 file:px-3 file:py-2 file:text-emerald-100" />
-              <img id="pur-product-photo-preview" alt="Product photo preview" class="hidden w-28 h-28 rounded-xl object-contain bg-white border border-emerald-600 p-1" />
-              <p id="pur-product-photo-note" class="text-[10px] text-emerald-300/80">Packet ko saamne se saaf photo lein. Photo product record ke saath save hogi; sticker lagane ki zarurat nahi.</p>
+              <label class="text-xs font-bold text-amber-300 block">📦 Packet par laga original QR / Barcode scan karein</label>
+              <div class="flex gap-1.5">
+                <input id="pur-pack-code" type="text" placeholder="Scan hone par code yahan aayega" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
+                <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-3 rounded-xl text-xs whitespace-nowrap">📷 Scan</button>
+              </div>
+              <div id="add-qr-reader" class="hidden w-full overflow-hidden rounded-xl bg-black/60 mt-2"></div>
+              <p class="text-[10px] text-emerald-300/80">Scan hua code product ke saath save hoga. Billing mein isi packet ka barcode scan karne par item milega; koi sticker nahi chahiye.</p>
             </div>
 
             <input id="pur-code" type="hidden" />
@@ -3380,56 +3383,6 @@ end $;</pre>
       document.getElementById('pur-unit-profit').textContent = `${finalSell - cost >= 0 ? '+' : ''}Rs ${(finalSell - cost).toFixed(1)}`;
     }
 
-    let pendingPurchaseProductPhoto = null;
-    let purchaseProductPhotoPreviewUrl = '';
-
-    function previewPurchaseProductPhoto(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        e.target.value = '';
-        return showToast('Saman ki image file chunein.', 'warning');
-      }
-      if (file.size > 12 * 1024 * 1024) {
-        e.target.value = '';
-        return showToast('Photo 12 MB se chhoti chunein.', 'warning');
-      }
-      pendingPurchaseProductPhoto = file;
-      if (purchaseProductPhotoPreviewUrl) URL.revokeObjectURL(purchaseProductPhotoPreviewUrl);
-      purchaseProductPhotoPreviewUrl = URL.createObjectURL(file);
-      const preview = document.getElementById('pur-product-photo-preview');
-      preview.src = purchaseProductPhotoPreviewUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('pur-product-photo-note').textContent = 'Photo select ho gayi. Save Purchase dabane par cloud mein upload hogi.';
-    }
-
-    async function uploadPurchaseProductPhoto(file, product) {
-      if (!file) return;
-      if (!authenticatedProfile?.userId || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
-        throw new Error('Product photo save karne ke liye Admin login dobara verify karein.');
-      }
-      const source = await createImageBitmap(file);
-      const maxSide = 640;
-      const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(source.width * scale));
-      canvas.height = Math.max(1, Math.round(source.height * scale));
-      const ctx = canvas.getContext('2d', { alpha: false });
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-      source.close?.();
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.78));
-      if (!blob) throw new Error('Product photo compress nahi hui.');
-      const client = await waitForAuthClient();
-      const path = authenticatedProfile.userId + '/products/' + product.id + '.jpg';
-      const { error } = await client.storage.from('customer-avatars').upload(path, blob, {
-        contentType: 'image/jpeg', upsert: true, cacheControl: '3600'
-      });
-      if (error) throw error;
-      product.photoPath = path;
-    }
-
     async function handlePurchaseSubmit(e) {
       e.preventDefault();
       const existingId = document.getElementById('pur-existing-select').value;
@@ -3447,8 +3400,6 @@ end $;</pre>
       const offerTag = document.getElementById('pur-offer-tag').value.trim();
       const purDate = document.getElementById('pur-date').value || todayISO();
 
-      const productsBeforePurchase = appState.products.map(p => ({ ...p, barcodeAliases: Array.isArray(p.barcodeAliases) ? [...p.barcodeAliases] : p.barcodeAliases }));
-      const purchasesCountBefore = appState.purchases.length;
       let target = appState.products.find(p => p.id === existingId || p.code.toLowerCase() === code.toLowerCase());
       if (target) {
         // Moving weighted-average purchase cost: keep the value of old stock
@@ -3475,25 +3426,7 @@ end $;</pre>
         date: new Date(purDate + 'T10:00:00').toISOString()
       });
 
-      try {
-        if (pendingPurchaseProductPhoto) {
-          await uploadPurchaseProductPhoto(pendingPurchaseProductPhoto, target);
-        }
-      } catch (photoError) {
-        appState.products = productsBeforePurchase;
-        appState.purchases.length = purchasesCountBefore;
-        showToast('Photo cloud mein save nahi hui: ' + (photoError.message || 'Upload error') + '. Data rollback kar diya; dobara koshish karein.', 'error');
-        return;
-      }
-
       saveState(true);
-      pendingPurchaseProductPhoto = null;
-      if (purchaseProductPhotoPreviewUrl) URL.revokeObjectURL(purchaseProductPhotoPreviewUrl);
-      purchaseProductPhotoPreviewUrl = '';
-      document.getElementById('pur-product-photo').value = '';
-      document.getElementById('pur-product-photo-preview').src = '';
-      document.getElementById('pur-product-photo-preview').classList.add('hidden');
-      document.getElementById('pur-product-photo-note').textContent = 'Packet ko saamne se saaf photo lein. Photo product record ke saath save hogi; sticker lagane ki zarurat nahi.';
       e.target.reset();
       document.getElementById('pur-date').value = todayISO();
       renderAll();
