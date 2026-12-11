@@ -352,6 +352,9 @@
               <span>🧾 GST, UPI QR & Signature</span><span>⚙️</span>
             </button>
             <div class="border-t border-emerald-800 my-1"></div>
+            <button onclick="openAccountManager(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-bold text-amber-300 flex items-center justify-between">
+              <span>🔐 Create Customer / Staff Login</span><span>+</span>
+            </button>
             <button onclick="switchAdminTab('customers'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold flex items-center justify-between">
               <span>👥 Customer Directory</span><span>→</span>
             </button>
@@ -1081,7 +1084,7 @@ end $;</pre>
             </button>
           </div>
 
-          <button onclick="openCustomerLoginModal()" class="pill-dark px-3 py-2 rounded-full text-xs font-bold text-amber-300 shrink-0 flex items-center gap-1">
+          <button onclick="customerSession.userId ? logoutAccount() : openCustomerLoginModal()" class="pill-dark px-3 py-2 rounded-full text-xs font-bold text-amber-300 shrink-0 flex items-center gap-1">
             <span>👤</span> <span id="cust-header-profile-btn">Login</span>
           </button>
         </div>
@@ -1097,8 +1100,8 @@ end $;</pre>
               <p id="cust-welcome-sub" class="text-[11px] text-emerald-200/80">Ghar baithe order karein ya dukaan se pickup karein</p>
             </div>
             <div class="text-right">
-              <button onclick="openCustomerLoginModal()" class="pill-gold px-3 py-1.5 rounded-xl text-xs font-extrabold">
-                👤 Profile / Login
+              <button onclick="customerSession.userId ? logoutAccount() : openCustomerLoginModal()" class="pill-gold px-3 py-1.5 rounded-xl text-xs font-extrabold">
+                👤 Profile / Logout
               </button>
               <p id="cust-loyalty-badge" class="text-[10px] text-amber-300 font-bold mt-1">🎁 50 Welcome Points</p>
             </div>
@@ -1311,6 +1314,23 @@ end $;</pre>
         <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">🔐 Login</button>
         <button type="button" onclick="registerCustomerAccount()" class="w-full bg-emerald-700 py-3 rounded-xl text-xs font-black text-white">➕ Create Customer Account</button>
       </form>
+    </div>
+  </div>
+
+  <div id="account-manager-modal" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-3d max-w-md w-full p-5 border border-[#f5b921]/60 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center"><h3 class="font-black text-[#f5b921]">Create / Assign Account</h3><button onclick="closeModal('account-manager-modal')" class="text-white text-xl">✕</button></div>
+      <p class="text-[11px] text-emerald-200">Naya username banayein ya existing customer username par duty role assign karein. Admin account protected rahega.</p>
+      <form onsubmit="adminCreateOrAssignAccount(event)" class="space-y-2.5">
+        <input id="account-username" required minlength="3" class="input-emerald text-xs" placeholder="Username (existing ya new)"/>
+        <input id="account-full-name" required class="input-emerald text-xs" placeholder="Full name"/>
+        <input id="account-phone" class="input-emerald text-xs" placeholder="Mobile number"/>
+        <select id="account-role" class="input-emerald text-xs"><option value="CUSTOMER">CUSTOMER</option><option value="PORTER">PORTER</option><option value="SHOPKEEPER">SHOPKEEPER</option><option value="COOK">COOK</option><option value="STOREKEEPER">STOREKEEPER</option></select>
+        <input id="account-hourly-rate" type="number" min="0" step="0.01" value="0" class="input-emerald text-xs" placeholder="Hourly rate"/>
+        <input id="account-password" type="password" minlength="8" class="input-emerald text-xs" placeholder="Password (new account ke liye zaroori)"/>
+        <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">Save Account & Role</button>
+      </form>
+      <p class="text-[10px] text-emerald-300">Existing account ka password blank chhodenge to password same rahega.</p>
     </div>
   </div>
 
@@ -1614,7 +1634,8 @@ end $;</pre>
       }
 
       setupBroadcastSync();
-      initSupabaseIfSaved();\n
+      initSupabaseIfSaved();
+      if (new URLSearchParams(window.location.search).get('mode') !== 'customer') openAdminLoginModal();\n
       document.getElementById('pur-date').value = todayISO();
 
       if (params.get('mode') === 'customer') {
@@ -3113,6 +3134,36 @@ end $;</pre>
       } catch (err) {
         showToast(err.message || 'Registration failed', 'error');
       }
+    }
+
+    function openAccountManager() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN') return showToast('Admin login required.', 'error');
+      ['account-username','account-full-name','account-phone','account-password'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('account-hourly-rate').value = '0';
+      document.getElementById('account-role').value = 'CUSTOMER';
+      document.getElementById('account-manager-modal').classList.remove('hidden');
+    }
+
+    async function adminCreateOrAssignAccount(e) {
+      e.preventDefault();
+      try {
+        if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN') throw new Error('Admin permission required.');
+        const client = await waitForAuthClient();
+        const payload = {
+          action: 'promote_member',
+          username: document.getElementById('account-username').value.trim(),
+          full_name: document.getElementById('account-full-name').value.trim(),
+          phone: document.getElementById('account-phone').value.trim(),
+          role: document.getElementById('account-role').value,
+          hourly_rate: Number(document.getElementById('account-hourly-rate').value || 0),
+          password: document.getElementById('account-password').value || undefined
+        };
+        const { data, error } = await client.functions.invoke('demo2-accounts', { body: payload });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        closeModal('account-manager-modal');
+        showToast(data?.message || 'Account and role saved.', 'success');
+      } catch (err) { showToast(err.message || 'Account save failed.', 'error'); }
     }
 
     async function logoutAccount() {
