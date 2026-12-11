@@ -364,34 +364,25 @@
             <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#f5b921] border-b border-emerald-800">
               Quick Shop & Customer Controls
             </div>
-            <button onclick="switchAppMode('customer'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-xs font-extrabold text-amber-300 flex items-center justify-between my-1">
-              <span>🛍️ Open Customer Store Page</span><span>→</span>
-            </button>
-            <button onclick="copyCustomerStoreLink(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold text-emerald-200 flex items-center justify-between">
-              <span>🔗 Copy Customer Link</span><span>📋</span>
-            </button>
-            <button onclick="triggerAdminPhotoPicker(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold text-white flex items-center justify-between">
-              <span>📷 Upload Admin Photo</span><span>+</span>
-            </button>
-            <button onclick="openSettingsModal(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold text-white flex items-center justify-between">
-              <span>🧾 GST, UPI QR & Signature</span><span>⚙️</span>
-            </button>
+            <div class="grid grid-cols-2 gap-2 p-1 mt-2">
+              <button onclick="switchAppMode('customer'); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-amber-300"><span class="block text-xl mb-1">🛍️</span>Open Customer Store Page</button>
+              <button onclick="copyCustomerStoreLink(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-emerald-200"><span class="block text-xl mb-1">🔗</span>Copy Customer Link</button>
+              <button onclick="triggerAdminPhotoPicker(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📷</span>Upload Admin Photo</button>
+              <button onclick="openSettingsModal(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🧾</span>GST, UPI QR & Signature</button>
+              <button onclick="openAccountManager(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-amber-300"><span class="block text-xl mb-1">🔐</span>Create Customer / Staff Login</button>
+              <button onclick="exportJsonBackup(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-[#f5b921]"><span class="block text-xl mb-1">💾</span>Download JSON Backup</button>
+              <button onclick="logoutAccount(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-rose-300"><span class="block text-xl mb-1">🚪</span>Secure Logout</button>
+            </div>
+
+
+
+
             <div class="border-t border-emerald-800 my-1"></div>
-            <button onclick="openAccountManager(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-bold text-amber-300 flex items-center justify-between">
-              <span>🔐 Create Customer / Staff Login</span><span>+</span>
-            </button>
-            <button onclick="switchAdminTab('customers'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold flex items-center justify-between">
-              <span>👥 Customer Directory</span><span>→</span>
-            </button>
-            <button onclick="switchAdminTab('hisab'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold flex items-center justify-between">
-              <span>📊 Profit / Ghata Register</span><span>→</span>
-            </button>
-            <button onclick="exportJsonBackup(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-bold text-[#f5b921] flex items-center justify-between">
-              <span>💾 Download JSON Backup</span><span>↓</span>
-            </button>
-            <button onclick="logoutAccount(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-900/50 text-xs font-bold text-rose-300 flex items-center justify-between">
-              <span>🚪 Secure Logout</span><span>↗</span>
-            </button>
+
+
+
+
+
           </div>
         </div>
       </div>
