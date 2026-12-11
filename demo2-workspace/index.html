@@ -3462,6 +3462,8 @@ end $;</pre>
       const offerTag = document.getElementById('pur-offer-tag').value.trim();
       const purDate = document.getElementById('pur-date').value || todayISO();
 
+      const productsBeforePurchase = appState.products.map(p => ({ ...p, barcodeAliases: Array.isArray(p.barcodeAliases) ? [...p.barcodeAliases] : p.barcodeAliases }));
+      const purchasesCountBefore = appState.purchases.length;
       let target = appState.products.find(p => p.id === existingId || p.code.toLowerCase() === code.toLowerCase());
       if (target) {
         // Moving weighted-average purchase cost: keep the value of old stock
@@ -3493,7 +3495,9 @@ end $;</pre>
           await uploadPurchaseProductPhoto(pendingPurchaseProductPhoto, target);
         }
       } catch (photoError) {
-        showToast('Photo cloud mein save nahi hui: ' + (photoError.message || 'Upload error') + '. Purchase dobara Save karein.', 'error');
+        appState.products = productsBeforePurchase;
+        appState.purchases.length = purchasesCountBefore;
+        showToast('Photo cloud mein save nahi hui: ' + (photoError.message || 'Upload error') + '. Data rollback kar diya; dobara koshish karein.', 'error');
         return;
       }
 
