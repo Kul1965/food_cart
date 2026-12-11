@@ -154,8 +154,31 @@
         z-index: 999999 !important; overflow: visible !important;
         transform: none !important; zoom: 1 !important;
       }
-      #print-area table { width: 100% !important; font-size: 10pt !important; }
-      #print-area th, #print-area td { padding: 7px !important; }
+      #print-area > div {
+        min-height: 277mm !important;
+        height: 277mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        box-sizing: border-box !important;
+      }
+      #print-area header { padding: 34px 32px !important; }
+      #print-area header div:last-child { font-size: 32px !important; }
+      #print-area main {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 34px 30px !important;
+        box-sizing: border-box !important;
+      }
+      #print-area main h1 { font-size: 30px !important; margin-bottom: 26px !important; }
+      #print-area main h2 { font-size: 25px !important; }
+      #print-area main > p:first-of-type { font-size: 15px !important; margin-bottom: 30px !important; }
+      #print-area main section { padding: 22px !important; margin-bottom: 22px !important; }
+      #print-area main section div { font-size: 15px !important; }
+      #print-area main section div div:last-child { font-size: 30px !important; }
+      #print-area table { width: 100% !important; font-size: 14pt !important; margin-top: 8px !important; }
+      #print-area th, #print-area td { padding: 16px 12px !important; }
+      #print-area main > p:last-child { margin-top: auto !important; padding: 26px 12px !important; font-size: 14px !important; }
       #print-area header, #print-area section, #print-area table { break-inside: avoid; page-break-inside: avoid; }
     }
   </style>
