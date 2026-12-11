@@ -3010,7 +3010,10 @@ end $;</pre>
       }
       bill.returnedItems = returned.concat([{ itemIndex: selected.index, productId: item.productId, name: item.name, qty, amount: refund, cost: costValue, reason: String(reason).trim(), date: new Date().toISOString() }]);
       bill.returnedAmount = Number(bill.returnedAmount || 0) + refund;
-      const taxableTotal = Number(bill.taxableAmount ?? (Number(bill.grandTotal || 0) - Number(bill.gstAmount || 0)));\n      const netBillFactor = baseTotal > 0 ? taxableTotal / baseTotal : 1;\n      const returnedNetSale = Number(item.salePrice ?? item.mrp ?? 0) * netBillFactor * qty;\n      bill.returnedProfit = Number(bill.returnedProfit || 0) + (returnedNetSale - costValue);
+      const taxableTotal = Number(bill.taxableAmount ?? (Number(bill.grandTotal || 0) - Number(bill.gstAmount || 0)));
+      const netBillFactor = baseTotal > 0 ? taxableTotal / baseTotal : 1;
+      const returnedNetSale = Number(item.salePrice ?? item.mrp ?? 0) * netBillFactor * qty;
+      bill.returnedProfit = Number(bill.returnedProfit || 0) + (returnedNetSale - costValue);
       const allReturned = (bill.items || []).every((x, index) => {
         const q = bill.returnedItems.filter(r => r.itemIndex === index).reduce((n, r) => n + Number(r.qty || 0), 0);
         return q >= Number(x.qty || 0);
