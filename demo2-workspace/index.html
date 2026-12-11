@@ -915,6 +915,7 @@
             <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs w-44 py-1.5">
               <option value="ALL">All Customers</option>
             </select>
+            <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear Chat</button>
           </div>
 
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
@@ -1237,7 +1238,7 @@ end $;</pre>
               <h2 class="text-lg font-extrabold text-[#f5b921]">💬 Direct Admin Messenger</h2>
               <p class="text-xs text-emerald-200/80">Dukaan ke malik se seedha baat karein</p>
             </div>
-            <span id="cust-chat-live-status" class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Connecting</span>
+            <div class="flex flex-col items-end gap-1"><span id="cust-chat-live-status" class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Connecting</span><button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">🧹 Clear Chat</button></div>
           </div>
 
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
@@ -3883,6 +3884,30 @@ end $;</pre>
         return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[82%] px-3.5 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="text-[10px] font-extrabold text-[#f5b921] mb-0.5">'+(mine?'You (Admin)':escapeChatText(contact.full_name||contact.username))+'</div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
       }).join('') || '<div class="text-center text-xs text-emerald-300/70 my-auto">Is customer ke saath chat shuru karein.</div>';
       box.scrollTop=box.scrollHeight;
+    }
+
+    async function clearLiveChatConversation() {
+      const role = authenticatedProfile?.role;
+      if (!supabaseClient || !authenticatedProfile?.userId || authenticatedProfile.authRole !== role || !['ADMIN','CUSTOMER'].includes(role)) {
+        return showToast('Pehle apne account se login karein.', 'warning');
+      }
+      const customerId = role === 'ADMIN'
+        ? (document.getElementById('admin-chat-thread-select')?.value || '')
+        : authenticatedProfile.userId;
+      if (!customerId) return showToast('Pehle ek customer ki chat select karein.', 'warning');
+      const contact = liveChatContacts.find(c => c.id === customerId);
+      const label = role === 'ADMIN' ? (contact?.full_name || contact?.username || 'selected customer') : 'Admin ke saath aapki';
+      if (!confirm(label + ' ki poori chat history clear kar dein? Ye dono taraf se delete hogi aur wapas nahi aayegi.')) return;
+      try {
+        const { error, count } = await supabaseClient.from('demo2_customer_chat_messages')
+          .delete({ count:'exact' }).eq('customer_id', customerId);
+        if (error) throw error;
+        liveChatMessages = [];
+        if (role === 'ADMIN') renderAdminChatBox(); else renderCustomerChatBox();
+        showToast('Chat history clear ho gayi.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Chat clear nahi hui.','error');
+      }
     }
 
     async function handleAdminSendMessage(e) {
