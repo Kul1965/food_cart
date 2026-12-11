@@ -795,17 +795,13 @@
 
             <div class="rounded-xl border border-emerald-700/70 bg-[#051e16] p-3 space-y-3">
               <div>
-                <label class="text-xs font-bold text-amber-300 block">📸 Saman ki pehchan wali 2 photos</label>
-                <p class="text-[10px] text-emerald-200/80">Ek saamne se aur ek doosre angle se. Har photo 50–100 KB ke aas-paas compress hogi; product par kuch chipkana nahi hai.</p>
+                <label class="text-xs font-bold text-amber-300 block">📸 Saman ki pehchan ke liye 1 photo</label>
+                <p class="text-[10px] text-emerald-200/80">Saamne se ek saaf photo lein. Photo 50–100 KB ke aas-paas compress hogi; product par kuch chipkana nahi hai.</p>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="text-[11px] text-emerald-200">Photo 1
+              <div>
+                <label class="text-[11px] text-emerald-200">Product Photo
                   <input id="pur-product-photo-1" type="file" accept="image/*" capture="environment" onchange="previewPurchaseProductPhoto(1)" class="block w-full mt-1 text-[10px]" />
-                  <img id="pur-product-photo-preview-1" class="hidden mt-2 w-full h-24 object-contain rounded-lg bg-black/30" alt="Product reference photo 1" />
-                </label>
-                <label class="text-[11px] text-emerald-200">Photo 2
-                  <input id="pur-product-photo-2" type="file" accept="image/*" capture="environment" onchange="previewPurchaseProductPhoto(2)" class="block w-full mt-1 text-[10px]" />
-                  <img id="pur-product-photo-preview-2" class="hidden mt-2 w-full h-24 object-contain rounded-lg bg-black/30" alt="Product reference photo 2" />
+                  <img id="pur-product-photo-preview-1" class="hidden mt-2 w-full h-28 object-contain rounded-lg bg-black/30" alt="Product reference photo" />
                 </label>
               </div>
               <p id="pur-product-photo-status" class="text-[10px] text-emerald-300/80">Photos Purchase Save ke saath Supabase storage mein save hongi.</p>
@@ -3326,7 +3322,7 @@ end $;</pre>
       preview.src = URL.createObjectURL(file);
       preview.classList.remove('hidden');
       const status = document.getElementById('pur-product-photo-status');
-      if (status) status.textContent = 'Photo ' + slot + ' select ho gayi. Save par compress hokar upload hogi.';
+      if (status) status.textContent = 'Product photo select ho gayi. Save par compress hokar upload hogi.';
     }
 
     async function compressProductReferencePhoto(file) {
@@ -3366,7 +3362,7 @@ end $;</pre>
         uploaded.push(path);
       }
       const status = document.getElementById('pur-product-photo-status');
-      if (status) status.textContent = 'Product reference photos upload ho gayi.';
+      if (status) status.textContent = 'Product reference photo upload ho gayi.';
       return uploaded;
     }
 
@@ -3443,7 +3439,7 @@ end $;</pre>
 
     async function handlePurchaseSubmit(e) {
       e.preventDefault();
-      const photoFiles = [1, 2].map(n => ({ slot: n, file: document.getElementById('pur-product-photo-' + n)?.files?.[0] })).filter(item => item.file);
+      const photoFiles = [{ slot: 1, file: document.getElementById('pur-product-photo-1')?.files?.[0] }].filter(item => item.file);
       const existingId = document.getElementById('pur-existing-select').value;
       const selectedExisting = appState.products.find(p => p.id === existingId);
       const name = document.getElementById('pur-name').value.trim();
@@ -3459,11 +3455,11 @@ end $;</pre>
       const purDate = document.getElementById('pur-date').value || todayISO();
 
       const targetId = selectedExisting ? selectedExisting.id : ('p_' + Date.now());
-      let savedPhotoPaths = selectedExisting && Array.isArray(selectedExisting.photoPaths) ? [...selectedExisting.photoPaths] : [];
+      let savedPhotoPaths = selectedExisting && Array.isArray(selectedExisting.photoPaths) ? selectedExisting.photoPaths.slice(-1) : [];
       if (photoFiles.length) {
         try {
           const uploadedPaths = await uploadPurchaseProductPhotos(photoFiles, targetId);
-          savedPhotoPaths = Array.from(new Set([...savedPhotoPaths, ...uploadedPaths])).slice(-2);
+          savedPhotoPaths = uploadedPaths.slice(-1);
         } catch (photoError) {
           showToast('Product photo save nahi hui: ' + (photoError.message || 'Supabase error'), 'error');
           return;
