@@ -237,10 +237,6 @@
               <p id="header-shop-tagline" class="text-[11px] sm:text-xs text-emerald-100/90 truncate">
                 Har Saman Mein Bharosa, Har Bill Mein Bachat
               </p>
-              <p class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5 mt-0.5 truncate">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
-                <span class="truncate">ADMIN: <span id="header-admin-name">KUL PRASAD ACHARYA</span> • Online</span>
-              </p>
             </div>
           </div>
 
@@ -256,20 +252,27 @@
           </div>
         </div>
 
-        <!-- Live Clock, Date & Cloud Status Pill Row -->
-        <div class="grid grid-cols-3 gap-2 mt-3">
-          <div class="status-pill px-2 py-1.5 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold text-white">
+        <!-- Full-width admin identity keeps the name readable on phones -->
+        <div class="flex items-center gap-1.5 mt-1.5 px-1 text-[10px] sm:text-xs font-bold text-emerald-400 whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
+          <span>ADMIN: <span id="header-admin-name">KUL PRASAD ACHARYA</span> • Online</span>
+        </div>
+
+        <!-- Slim Live Clock, Date & Cloud Status -->
+        <div class="grid grid-cols-3 gap-1.5 mt-2">
+          <div class="status-pill min-w-0 px-1.5 py-1 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-bold text-white whitespace-nowrap">
             <span>🕒</span>
             <span id="live-clock" class="font-mono-num">08:01:09 AM</span>
           </div>
-          <div class="status-pill px-2 py-1.5 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold text-white">
+          <div class="status-pill min-w-0 px-1.5 py-1 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-bold text-white whitespace-nowrap">
             <span>📅</span>
             <span id="live-date" class="font-mono-num">09/12/2026</span>
           </div>
-          <button onclick="openSupabaseSection()" class="status-pill px-2 py-1.5 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-bold text-emerald-200 truncate hover:border-amber-400/60">
+          <button onclick="openSupabaseSection()" class="status-pill min-w-0 px-1.5 py-1 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-bold text-emerald-200 whitespace-nowrap hover:border-amber-400/60">
             <span>☁️</span>
-            <span id="cloud-status-text" class="truncate">Cloud: Local</span>
+            <span id="cloud-status-text">Cloud: Local</span>
           </button>
+        </div>
         </div>
       </div>
     </header>
