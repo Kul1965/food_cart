@@ -359,6 +359,7 @@
               <button onclick="switchAdminTab('offers'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🎁</span>Offers</button>
               <button onclick="switchAdminTab('mobilescan'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📱</span>Mobile Scan</button>
               <button onclick="switchAdminTab('cloud'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">☁️</span>Supabase</button>
+              <button onclick="openLogsViewer(); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">📜</span>Logs</button>
             </div>
             <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#f5b921] border-b border-emerald-800">
               Quick Shop & Customer Controls
@@ -1619,6 +1620,33 @@ end $;</pre>
       <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-gray-200">
         <button onclick="printThermalReceipt()" class="bg-emerald-900 text-white font-bold py-2.5 rounded-xl text-xs">🖨️ Print Bill</button>
         <button onclick="shareBillOnWhatsApp()" class="bg-green-600 text-white font-bold py-2.5 rounded-xl text-xs">📲 WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESTORED: IMAGE & ACTIVITY LOGS VIEWER -->
+  <div id="logs-viewer-modal" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="card-3d w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#f5b921]/50 p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h3 class="text-base font-black text-[#f5b921]">📜 Image &amp; Activity Logs</h3>
+        <button type="button" onclick="closeModal('logs-viewer-modal')" class="rounded-lg px-3 py-1.5 bg-emerald-900 text-white font-bold">✕</button>
+      </div>
+      <p id="logs-viewer-status" class="text-xs text-emerald-200 mb-3">Cloud logs load ho rahe hain…</p>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button id="logs-tab-activity" type="button" onclick="switchLogsTab('activity')" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400 text-black">📋 Activity Logs</button>
+        <button id="logs-tab-images" type="button" onclick="switchLogsTab('images')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-900 text-white">🖼️ Image Logs</button>
+        <button type="button" onclick="loadCloudLogsViewer()" class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-800 text-white">↻ Refresh</button>
+      </div>
+      <div id="logs-activity-panel" class="space-y-2">
+        <div class="overflow-x-auto rounded-xl border border-emerald-800">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-emerald-950 text-amber-300"><tr><th class="p-2">Time / Category</th><th class="p-2">Activity</th></tr></thead>
+            <tbody id="logs-activity-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="logs-images-panel" class="hidden space-y-2">
+        <div id="logs-image-rows" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
     </div>
   </div>
@@ -5056,6 +5084,79 @@ end $;</pre>
       if (!inp.value.trim()) return;
       dispatchRemoteScan(inp.value.trim());
       inp.value = '';
+    }
+
+    function openLogsViewer() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
+        showToast('Logs dekhne ke liye Admin login zaroori hai.', 'error');
+        return;
+      }
+      const modal = document.getElementById('logs-viewer-modal');
+      if (modal) modal.classList.remove('hidden');
+      loadCloudLogsViewer();
+    }
+
+    function switchLogsTab(tab) {
+      const activity = tab === 'activity';
+      document.getElementById('logs-activity-panel').classList.toggle('hidden', !activity);
+      document.getElementById('logs-images-panel').classList.toggle('hidden', activity);
+      document.getElementById('logs-tab-activity').className = 'px-3 py-2 rounded-xl text-xs font-bold ' + (activity ? 'bg-amber-400 text-black' : 'bg-emerald-900 text-white');
+      document.getElementById('logs-tab-images').className = 'px-3 py-2 rounded-xl text-xs font-bold ' + (!activity ? 'bg-amber-400 text-black' : 'bg-emerald-900 text-white');
+    }
+
+    function logsEscape(value) {
+      return String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    }
+
+    async function loadCloudLogsViewer() {
+      const status = document.getElementById('logs-viewer-status');
+      const activityRows = document.getElementById('logs-activity-rows');
+      const imageRows = document.getElementById('logs-image-rows');
+      if (!status || !activityRows || !imageRows) return;
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
+        status.textContent = 'Admin login required.';
+        return;
+      }
+      if (!supabaseClient) {
+        status.textContent = 'Supabase connected nahi hai. Pehle Admin > Supabase mein connect karein.';
+        activityRows.innerHTML = '<tr><td colspan="2" class="p-3 text-rose-300">Cloud connection unavailable.</td></tr>';
+        imageRows.innerHTML = '';
+        return;
+      }
+      status.textContent = 'Cloud logs load ho rahe hain…';
+      activityRows.innerHTML = '<tr><td colspan="2" class="p-3 text-emerald-200">Loading…</td></tr>';
+      imageRows.innerHTML = '';
+      try {
+        const [activityResult, imageResult] = await Promise.all([
+          supabaseClient.from('retail_activity_data_logs')
+            .select('id,log_category,ref_code,actor_role,summary,created_at')
+            .order('created_at', { ascending: false }).limit(200),
+          supabaseClient.from('retail_image_media_logs')
+            .select('id,entity_type,entity_ref,file_name,mime_type,compressed_data_url,size_bytes,uploaded_by,created_at')
+            .order('created_at', { ascending: false }).limit(80)
+        ]);
+        if (activityResult.error) throw new Error('Activity logs: ' + activityResult.error.message);
+        if (imageResult.error) throw new Error('Image logs: ' + imageResult.error.message);
+        const activities = activityResult.data || [];
+        const images = imageResult.data || [];
+        activityRows.innerHTML = activities.length ? activities.map(item => {
+          const when = item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '—';
+          return '<tr class="border-t border-emerald-900"><td class="p-2 align-top whitespace-nowrap"><div class="font-bold text-amber-300">' + logsEscape(item.log_category || 'GENERAL') + '</div><div class="text-[10px] text-emerald-300">' + logsEscape(when) + '</div><div class="text-[10px] text-emerald-400">' + logsEscape(item.actor_role || '') + '</div></td><td class="p-2 text-white break-words">' + logsEscape(item.summary || item.ref_code || '—') + '</td></tr>';
+        }).join('') : '<tr><td colspan="2" class="p-3 text-emerald-200">Abhi koi activity log nahi hai.</td></tr>';
+        imageRows.innerHTML = images.length ? images.map(item => {
+          const preview = String(item.compressed_data_url || '');
+          const safePreview = /^data:image\/(png|jpeg|webp);base64,/i.test(preview) ? preview : '';
+          const when = item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '—';
+          return '<div class="rounded-xl border border-emerald-800 bg-emerald-950/60 p-2 flex gap-3">' +
+            (safePreview ? '<img src="' + safePreview + '" alt="" class="w-16 h-16 object-cover rounded-lg">' : '<div class="w-16 h-16 rounded-lg bg-emerald-900 flex items-center justify-center">🖼️</div>') +
+            '<div class="min-w-0 text-xs"><div class="font-bold text-white break-words">' + logsEscape(item.file_name || 'Image') + '</div><div class="text-emerald-300">' + logsEscape(item.entity_type || '') + ' · ' + logsEscape(item.entity_ref || '') + '</div><div class="text-emerald-400">' + logsEscape(when) + '</div><div class="text-emerald-400">' + Math.round(Number(item.size_bytes || 0) / 1024) + ' KB · ' + logsEscape(item.uploaded_by || '') + '</div></div></div>';
+        }).join('') : '<p class="rounded-xl border border-emerald-800 p-3 text-xs text-emerald-200">Cloud mein abhi image logs nahi hain.</p>';
+        status.textContent = 'Cloud se ' + activities.length + ' activity logs aur ' + images.length + ' image logs load hue.';
+      } catch (err) {
+        console.error('Cloud logs load failed:', err);
+        status.textContent = 'Logs load nahi hue: ' + (err.message || String(err));
+        activityRows.innerHTML = '<tr><td colspan="2" class="p-3 text-rose-300">' + logsEscape(err.message || String(err)) + '</td></tr>';
+      }
     }
 
     function closeModal(id) {
