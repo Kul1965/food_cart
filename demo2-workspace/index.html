@@ -1348,13 +1348,45 @@ end $;</pre>
     </div>
   </div>
 
+  <!-- STAFF MODE: role-specific secure workspace -->
+  <div id="staff-mode-wrapper" class="hidden min-h-screen bg-[#050b08] text-white pb-8">
+    <header class="sticky top-0 z-30 bg-[#071a12]/95 backdrop-blur border-b border-emerald-800 px-4 py-3">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <div><p class="text-[10px] uppercase tracking-widest text-emerald-300">DEMO2 WORKSPACE</p><h1 class="text-lg font-black text-amber-300">Staff Dashboard</h1></div>
+        <button onclick="logoutAccount()" class="rounded-xl border border-rose-500/70 bg-rose-950/60 px-3 py-2 text-xs font-bold text-rose-200">Logout</button>
+      </div>
+    </header>
+    <main class="max-w-xl mx-auto p-4 space-y-4">
+      <section class="rounded-3xl border border-amber-300/50 bg-[#10140f] p-4 space-y-2">
+        <p class="text-xs text-emerald-300">Welcome</p>
+        <div class="flex items-center justify-between gap-2"><h2 id="staff-self-name" class="text-xl font-extrabold">Staff Member</h2><span id="staff-self-role" class="rounded-full border border-amber-300/50 px-3 py-1 text-xs font-bold text-amber-200">STAFF</span></div>
+        <p id="staff-self-phone" class="text-xs text-gray-300"></p>
+      </section>
+      <section class="rounded-3xl border border-emerald-700 bg-[#0d1711] p-4 space-y-3">
+        <div class="flex items-center justify-between"><h3 class="font-extrabold text-amber-200">My Duty</h3><span id="staff-self-status" class="text-sm font-bold text-gray-300">Checking…</span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-2xl border border-emerald-800 p-3"><p class="text-[10px] text-emerald-300">DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs font-bold">—</p></div>
+          <div class="rounded-2xl border border-emerald-800 p-3"><p class="text-[10px] text-emerald-300">WORKED</p><p id="staff-self-worked" class="mt-2 text-sm font-extrabold">0h 0m</p></div>
+        </div>
+        <div class="flex items-center justify-between"><span class="text-xs text-gray-300">Hourly rate</span><strong id="staff-self-rate" class="text-amber-200">₹0.00</strong></div>
+        <button id="staff-self-duty-btn" onclick="toggleMyStaffDuty()" class="w-full rounded-2xl border border-emerald-400 bg-emerald-900 py-4 text-base font-black text-emerald-100">▶ DUTY ON</button>
+        <p id="staff-self-note" class="text-[10px] text-emerald-300">Duty start/stop records Supabase mein save honge.</p>
+      </section>
+      <section class="rounded-3xl border border-emerald-800 bg-[#0d1711] p-4 space-y-3">
+        <div class="flex items-center justify-between"><h3 class="font-extrabold text-amber-200">My Duty History</h3><button onclick="loadMyStaffDashboard()" class="text-xs text-emerald-300 underline">Refresh</button></div>
+        <div id="staff-self-history" class="space-y-2"><p class="text-xs text-emerald-300">Loading…</p></div>
+      </section>
+      <p class="text-center text-[10px] text-gray-500">Secure Staff access • demo2-workspace</p>
+    </main>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- MODAL 1: CUSTOMER LOGIN / PROFILE                                     -->
   <!-- ===================================================================== -->
   <div id="customer-login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="card-3d max-w-md w-full p-5 border border-[#f5b921]/50 relative space-y-3 max-h-[90vh] overflow-y-auto">
       <button onclick="closeModal('customer-login-modal')" class="absolute top-3.5 right-3.5 text-emerald-300 font-bold text-lg">✕</button>
-      <div class="flex items-center gap-2.5"><img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/><span id="customer-photo-placeholder" class="text-2xl">👤</span><div><h3 class="font-extrabold text-base text-[#f5b921]">Customer Secure Login / Profile</h3><p class="text-[11px] text-emerald-200">Apni photo camera ya gallery se chunein</p></div></div>
+      <div class="flex items-center gap-2.5"><img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/><span id="customer-photo-placeholder" class="text-2xl">👤</span><div><h3 class="font-extrabold text-base text-[#f5b921]">Customer / Staff Secure Login</h3><p class="text-[11px] text-emerald-200">Apni photo camera ya gallery se chunein</p></div></div>
       <div class="rounded-xl border border-emerald-700 p-3 space-y-2">
         <div class="flex items-center gap-2"><button type="button" onclick="document.getElementById('customer-photo-file-input').click()" class="pill-dark px-3 py-2 rounded-lg text-xs font-bold">📷 Camera / Gallery</button><span id="customer-photo-size" class="text-[10px] text-emerald-300">Target: 50–60 KB</span></div>
         <p class="text-[10px] text-emerald-200">Photo automatically compress hogi. Dusre customers aapki photo nahi dekh sakte.</p>
@@ -2232,31 +2264,44 @@ end $;</pre>
       const adminOnlyIds = ['header-admin-avatar-btn', 'mode-switch-btn', 'header-settings-btn', 'header-admin-identity', 'header-admin-status'];
       adminOnlyIds.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', mode === 'customer');
+        if (el) el.classList.toggle('hidden', mode !== 'admin');
       });
     }
 
     function switchAppMode(mode) {
+      const staffAllowed = authenticatedProfile && authenticatedProfile.role === 'CUSTOMER' &&
+        authenticatedProfile.authRole === 'CUSTOMER' &&
+        ['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(authenticatedProfile.dutyRole||'').toUpperCase());
       if (mode === 'admin' && (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN')) {
         currentMode = 'customer';
         updateBrandedHeaderMode('customer');
         document.getElementById('admin-mode-wrapper').classList.add('hidden');
         document.getElementById('customer-mode-wrapper').classList.remove('hidden');
+        document.getElementById('staff-mode-wrapper').classList.add('hidden');
         openAdminLoginModal();
+        return;
+      }
+      if (mode === 'staff' && !staffAllowed) {
+        showToast('Staff dashboard ke liye valid Staff role zaroori hai.','warning');
         return;
       }
       currentMode = mode;
       updateBrandedHeaderMode(mode);
       const adminWrap = document.getElementById('admin-mode-wrapper');
       const custWrap = document.getElementById('customer-mode-wrapper');
+      const staffWrap = document.getElementById('staff-mode-wrapper');
       if (mode === 'customer') {
-        adminWrap.classList.add('hidden');
+        adminWrap.classList.add('hidden'); staffWrap.classList.add('hidden');
         custWrap.classList.remove('hidden');
         document.getElementById('mode-switch-icon').textContent = '🔐';
         document.getElementById('mode-switch-label').textContent = 'Admin POS';
         renderCustomerStorefront();
+      } else if (mode === 'staff') {
+        adminWrap.classList.add('hidden'); custWrap.classList.add('hidden');
+        staffWrap.classList.remove('hidden');
+        loadMyStaffDashboard();
       } else {
-        custWrap.classList.add('hidden');
+        custWrap.classList.add('hidden'); staffWrap.classList.add('hidden');
         adminWrap.classList.remove('hidden');
         document.getElementById('mode-switch-icon').textContent = '🛍️';
         document.getElementById('mode-switch-label').textContent = 'Customer Store';
@@ -3315,9 +3360,13 @@ end $;</pre>
       };
       localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
       authReady = true;
-      renderCustomerStorefront();
-      await loadCustomerPhoto();
-      startLiveMessenger().catch(err => console.warn("Live messenger:", err.message));
+      if (dutyRole && ['PORTER','SHOPKEEPER','STOREKEEPER'].includes(dutyRole)) {
+        // Staff accounts use the dedicated Staff portal; customer shopping UI remains separate.
+      } else {
+        renderCustomerStorefront();
+        await loadCustomerPhoto();
+        startLiveMessenger().catch(err => console.warn("Live messenger:", err.message));
+      }
       return authenticatedProfile;
     }
 
@@ -3447,8 +3496,13 @@ end $;</pre>
           throw new Error('Admin account ko Admin Login se sign in karein.');
         }
         closeModal('customer-login-modal');
-        switchAppMode('customer');
-        showToast('Swagat hai ' + customerSession.name + '!', 'success');
+        if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
+          switchAppMode('staff');
+          showToast('Staff login successful. Welcome ' + customerSession.name + '!', 'success');
+        } else {
+          switchAppMode('customer');
+          showToast('Swagat hai ' + customerSession.name + '!', 'success');
+        }
       } catch (err) {
         showToast(err.message || 'Login failed', 'error');
       }
@@ -3674,6 +3728,53 @@ end $;</pre>
       const esc=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
       area.innerHTML='<div style="font-family:Arial;color:#111;max-width:700px;margin:auto"><h2>Staff Duty Statement</h2><h3>'+esc(m.full_name||m.username)+'</h3><p>Role: '+esc(m.duty_role)+' | Phone: '+esc(m.phone||'—')+'</p><p>Hourly Rate: ₹'+Number(m.hourly_rate||0).toFixed(2)+'</p><hr/><table style="width:100%;border-collapse:collapse"><tr><th align="left">Start</th><th align="left">End</th><th align="right">Worked</th><th align="right">Pay</th></tr>'+logs.map(x=>'<tr><td>'+esc(new Date(x.started_at).toLocaleString())+'</td><td>'+esc(x.ended_at?new Date(x.ended_at).toLocaleString():'Duty ON')+'</td><td align="right">'+staffDuration(Number(x.worked_minutes||0)*60000)+'</td><td align="right">₹'+Number(x.pay_amount||0).toFixed(2)+'</td></tr>').join('')+'</table><hr/><h3>Total Pay: ₹'+total.toFixed(2)+'</h3></div>';
       area.classList.remove('hidden');window.print();area.classList.add('hidden');
+    }
+
+    let myStaffProfile = null;
+    let myStaffSessions = [];
+    function staffElapsedLabel(ms){
+      const mins=Math.max(0,Math.floor(ms/60000)),days=Math.floor(mins/1440),hours=Math.floor((mins%1440)/60),m=mins%60;
+      return (days?days+'d ':'')+hours+'h '+m+'m';
+    }
+    async function loadMyStaffDashboard(){
+      if(!authenticatedProfile?.userId || !['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(authenticatedProfile.dutyRole||'').toUpperCase())) return;
+      const history=document.getElementById('staff-self-history');
+      if(history)history.innerHTML='<p class="text-xs text-emerald-300">Supabase se load ho raha hai…</p>';
+      try{
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'staff_me'}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        myStaffProfile=data.profile;myStaffSessions=Array.isArray(data.sessions)?data.sessions:[];
+        document.getElementById('staff-self-name').textContent=myStaffProfile.full_name||myStaffProfile.username;
+        document.getElementById('staff-self-role').textContent=myStaffProfile.duty_role;
+        document.getElementById('staff-self-phone').textContent=myStaffProfile.phone||'';
+        document.getElementById('staff-self-rate').textContent='₹'+Number(myStaffProfile.hourly_rate||0).toFixed(2)+'/hour';
+        const open=myStaffSessions.find(x=>!x.ended_at);
+        const latest=open||myStaffSessions[0];
+        const elapsed=open?Math.max(0,Date.now()-Date.parse(open.started_at)):Number(latest?.worked_minutes||0)*60000;
+        document.getElementById('staff-self-status').textContent=open?'● DUTY ON':'● DUTY OFF';
+        document.getElementById('staff-self-status').className='text-sm font-bold '+(open?'text-green-400':'text-gray-300');
+        document.getElementById('staff-self-start').textContent=latest?.started_at?new Date(latest.started_at).toLocaleString('en-IN'):'—';
+        document.getElementById('staff-self-worked').textContent=staffElapsedLabel(elapsed);
+        const btn=document.getElementById('staff-self-duty-btn');
+        btn.textContent=open?'■ DUTY OFF':'▶ DUTY ON';
+        btn.className='w-full rounded-2xl border py-4 text-base font-black '+(open?'border-rose-400 bg-rose-950 text-rose-100':'border-emerald-400 bg-emerald-900 text-emerald-100');
+        history.innerHTML=myStaffSessions.length?myStaffSessions.map(x=>'<div class="rounded-xl border border-emerald-900 bg-black/20 p-3 text-xs flex justify-between gap-3"><div><strong>'+new Date(x.started_at).toLocaleString('en-IN')+'</strong><p class="text-emerald-300 mt-1">'+(x.ended_at?new Date(x.ended_at).toLocaleString('en-IN'):'Still on duty')+'</p></div><div class="text-right"><strong>'+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</strong><p class="text-amber-200 mt-1">₹'+Number(x.pay_amount||0).toFixed(2)+'</p></div></div>').join(''):'<p class="text-xs text-emerald-300">Abhi duty history nahi hai.</p>';
+      }catch(err){
+        if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
+        showToast(err.message||'Staff dashboard load nahi hua.','error');
+      }
+    }
+    async function toggleMyStaffDuty(){
+      try{
+        if(!myStaffProfile)await loadMyStaffDashboard();
+        if(!myStaffProfile)throw new Error('Staff profile load nahi hua.');
+        const open=myStaffSessions.some(x=>!x.ended_at);
+        const client=await waitForAuthClient();
+        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'staff_toggle_duty',mode:open?'stop':'start'}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        await loadMyStaffDashboard();showToast(data?.message||'Duty status update ho gaya.','success');
+      }catch(err){showToast(err.message||'Duty update nahi hui.','error');}
     }
 
     async function adminCreateOrAssignAccount(e) {
@@ -4683,6 +4784,8 @@ end $;</pre>
                   if (profile.role === 'ADMIN' && profile.authRole === 'ADMIN') {
                     closeModal('admin-auth-modal');
                     if (new URLSearchParams(location.search).get('mode') !== 'customer') switchAppMode('admin');
+                  } else if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
+                    switchAppMode('staff');
                   } else if (new URLSearchParams(location.search).get('mode') === 'customer') {
                     switchAppMode('customer');
                   }
@@ -4700,6 +4803,8 @@ end $;</pre>
             if (restoredProfile.role === 'ADMIN' && restoredProfile.authRole === 'ADMIN') {
               closeModal('admin-auth-modal');
               if (new URLSearchParams(location.search).get('mode') !== 'customer') switchAppMode('admin');
+            } else if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(restoredProfile.dutyRole||'').toUpperCase())) {
+              switchAppMode('staff');
             }
           } catch (authError) {
             console.warn('Could not restore saved login:', authError);
