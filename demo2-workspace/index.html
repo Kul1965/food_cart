@@ -3372,7 +3372,7 @@ end $;</pre>
         const averageCost = nextStock > 0
           ? ((oldStock * oldUnitCost) + (qty * cost)) / nextStock
           : cost;
-        Object.assign(target, { name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock });
+        Object.assign(target, { code, name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock });
       } else {
         target = { id: 'p_' + Date.now(), code, name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0 };
         appState.products.unshift(target);
