@@ -140,6 +140,16 @@
     }
 
     @page { size: 100mm 260mm; margin: 0; }
+    @media screen {
+      #print-area .staff-statement-actions { display:flex !important; }
+      #print-area #staff-statement-paper { width:100% !important; max-width:700px !important; margin:0 auto !important; }
+    }
+    @media print {
+      #print-area .staff-statement-actions { display:none !important; }
+      #print-area { position:absolute !important; inset:auto !important; width:100mm !important; height:auto !important; overflow:visible !important; }
+      #print-area > div { max-width:100% !important; width:100% !important; }
+      #print-area #staff-statement-paper { width:100% !important; max-width:100% !important; }
+    }
     @media print {
       html, body { width: 100mm !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
       body * { visibility: hidden !important; }
@@ -3738,7 +3748,7 @@ end $;</pre>
       }catch(err){showToast(err.message||'Staff role change nahi hua.','error');}
     }
 
-    async function printStaffStatement(i){
+    function printStaffStatement(i){
       const m=staffDirectory[i];if(!m)return;
       const logs=Array.isArray(m.sessions)?m.sessions:[];
       const rate=Number(m.hourly_rate||0);
@@ -3750,58 +3760,71 @@ end $;</pre>
       const totalPay=logs.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(workedMs(x)/3600000)*rate),0);
       const area=document.getElementById('print-area');
       area.innerHTML=`
-        <div style="font-family:Arial,Helvetica,sans-serif;color:#173c32;width:100%;max-width:100%;margin:0 auto;background:#fff;box-sizing:border-box">
-          <header style="background:#08785b;color:#fff;padding:22px 24px;border-bottom:7px solid #e8c83c">
-            <div style="font-size:12px;letter-spacing:2px;font-weight:700">ACHARYA SMART FOOD CART</div>
-            <div style="font-size:25px;font-weight:800;margin-top:8px">Duty &amp; Salary Record</div>
-          </header>
-          <main style="padding:24px 20px">
-            <h1 style="font-size:24px;color:#08785b;margin:0 0 20px;font-weight:800">${esc(String(m.duty_role||'STAFF').toUpperCase())} Duty Statement</h1>
-            <h2 style="font-size:21px;margin:0 0 8px;color:#173c32">${esc(m.full_name||m.username)}</h2>
-            <p style="font-size:13px;margin:0 0 22px;color:#52675f">Phone: ${esc(m.phone||'—')} &nbsp; | &nbsp; Generated: ${date(new Date().toISOString())}</p>
-            <section style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-              <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">TOTAL DUTY</div><div style="font-size:22px;font-weight:800;margin-top:8px">${staffDuration(totalMs)}</div></div>
-              <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">HOURLY RATE</div><div style="font-size:22px;font-weight:800;margin-top:8px">${money(rate)}</div></div>
-            </section>
-            <section style="border:1px solid #eadb8c;border-radius:12px;background:#fff9df;padding:16px;margin-bottom:28px">
-              <div style="font-size:12px;color:#80621b;letter-spacing:1px">ESTIMATED EARNED</div>
-              <div style="font-size:25px;font-weight:800;color:#805b08;margin-top:8px">${money(totalPay)}</div>
-            </section>
-            <h2 style="font-size:20px;color:#08785b;margin:0 0 12px">Shift Details</h2>
-            <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
-              <thead><tr style="background:#e8f5ee;color:#205b48"><th style="border:1px solid #cbded5;padding:10px;text-align:left;width:7%">#</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty start</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty end</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duration</th><th style="border:1px solid #cbded5;padding:10px;text-align:right">Pay</th></tr></thead>
-              <tbody>${logs.length?logs.map((x,n)=>'<tr><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+(n+1)+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(date(x.started_at))+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(x.ended_at?date(x.ended_at):'Duty ON')+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+esc(staffDuration(workedMs(x)))+'</td><td style="border:1px solid #d7e1dc;padding:10px;text-align:right;vertical-align:top">'+money(x.ended_at?x.pay_amount:(workedMs(x)/3600000)*rate)+'</td></tr>').join(''):'<tr><td colspan="5" style="border:1px solid #d7e1dc;padding:16px;text-align:center">No duty records found.</td></tr>'}</tbody>
-            </table>
-            <p style="margin:28px 0 0;padding:18px 8px;border-top:1px solid #dce5e0;text-align:center;color:#71847c;font-size:12px;line-height:1.6">Generated from Acharya Smart Food Cart · Please verify before payment.</p>
-          </main>
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#173c32;width:100%;max-width:700px;margin:0 auto;background:#fff;box-sizing:border-box;min-height:100%">
+          <div class="staff-statement-actions" style="position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:12px;background:#eaf6f0;border-bottom:1px solid #cfe4db">
+            <button type="button" onclick="saveStaffStatementPdf()" style="flex:1;border:0;border-radius:12px;padding:14px 8px;background:#08785b;color:#fff;font-size:16px;font-weight:700">↓ Save PDF</button>
+            <button type="button" onclick="window.print()" style="flex:1;border:0;border-radius:12px;padding:14px 8px;background:#08785b;color:#fff;font-size:16px;font-weight:700">Print</button>
+            <button type="button" onclick="closeStaffStatement()" style="border:0;border-radius:12px;padding:14px 12px;background:#52675f;color:#fff;font-size:16px;font-weight:700">✕</button>
+          </div>
+          <div id="staff-statement-paper" style="background:#fff">
+            <header style="background:#08785b;color:#fff;padding:22px 24px;border-bottom:7px solid #e8c83c">
+              <div style="font-size:12px;letter-spacing:2px;font-weight:700">ACHARYA SMART FOOD CART</div>
+              <div style="font-size:25px;font-weight:800;margin-top:8px">Duty &amp; Salary Record</div>
+            </header>
+            <main style="padding:24px 20px">
+              <h1 style="font-size:24px;color:#08785b;margin:0 0 20px;font-weight:800">${esc(String(m.duty_role||'STAFF').toUpperCase())} Duty Statement</h1>
+              <h2 style="font-size:21px;margin:0 0 8px;color:#173c32">${esc(m.full_name||m.username)}</h2>
+              <p style="font-size:13px;margin:0 0 22px;color:#52675f">Phone: ${esc(m.phone||'—')} &nbsp; | &nbsp; Generated: ${date(new Date().toISOString())}</p>
+              <section style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+                <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">TOTAL DUTY</div><div style="font-size:22px;font-weight:800;margin-top:8px">${staffDuration(totalMs)}</div></div>
+                <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">HOURLY RATE</div><div style="font-size:22px;font-weight:800;margin-top:8px">${money(rate)}</div></div>
+              </section>
+              <section style="border:1px solid #eadb8c;border-radius:12px;background:#fff9df;padding:16px;margin-bottom:28px">
+                <div style="font-size:12px;color:#80621b;letter-spacing:1px">ESTIMATED EARNED</div>
+                <div style="font-size:25px;font-weight:800;color:#805b08;margin-top:8px">${money(totalPay)}</div>
+              </section>
+              <h2 style="font-size:20px;color:#08785b;margin:0 0 12px">Shift Details</h2>
+              <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
+                <thead><tr style="background:#e8f5ee;color:#205b48"><th style="border:1px solid #cbded5;padding:10px;text-align:left;width:7%">#</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty start</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty end</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duration</th><th style="border:1px solid #cbded5;padding:10px;text-align:right">Pay</th></tr></thead>
+                <tbody>${logs.length?logs.map((x,n)=>'<tr><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+(n+1)+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(date(x.started_at))+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(x.ended_at?date(x.ended_at):'Duty ON')+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+esc(staffDuration(workedMs(x)))+'</td><td style="border:1px solid #d7e1dc;padding:10px;text-align:right;vertical-align:top">'+money(x.ended_at?x.pay_amount:(workedMs(x)/3600000)*rate)+'</td></tr>').join(''):'<tr><td colspan="5" style="border:1px solid #d7e1dc;padding:16px;text-align:center">No duty records found.</td></tr>'}</tbody>
+              </table>
+              <p style="margin:28px 0 0;padding:18px 8px;border-top:1px solid #dce5e0;text-align:center;color:#71847c;font-size:12px;line-height:1.6">Generated from Acharya Smart Food Cart · Please verify before payment.</p>
+            </main>
+          </div>
         </div>`;
       area.classList.remove('hidden');
-      area.style.cssText='display:block!important;position:fixed;left:-10000px;top:0;width:390px;max-width:390px;background:#fff;z-index:999999;overflow:visible;';
-      const loadScript=(src)=>new Promise((resolve,reject)=>{
-        const existing=[...document.scripts].find(s=>s.src===src);
-        if(existing){if(existing.dataset.loaded==='yes'){resolve();return;}existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
+      area.style.cssText='display:block!important;position:fixed;inset:0;width:100vw;height:100dvh;overflow-y:auto;overflow-x:hidden;background:#fff;z-index:1000000;padding:0;margin:0;';
+      document.body.style.overflow='hidden';
+    }
+
+    function closeStaffStatement(){
+      const area=document.getElementById('print-area');
+      if(area){area.classList.add('hidden');area.removeAttribute('style');}
+      document.body.style.overflow='';
+    }
+
+    async function saveStaffStatementPdf(){
+      const paper=document.getElementById('staff-statement-paper');
+      if(!paper)return;
+      const loadScript=src=>new Promise((resolve,reject)=>{
         const script=document.createElement('script');script.src=src;script.async=true;
-        script.onload=()=>{script.dataset.loaded='yes';resolve();};script.onerror=reject;document.head.appendChild(script);
+        script.onload=resolve;script.onerror=()=>reject(new Error('PDF library load failed'));document.head.appendChild(script);
       });
+      const btn=document.querySelector('.staff-statement-actions button');
       try{
-        if(!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
-        if(!window.jspdf?.jsPDF) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js');
-        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-        const canvas=await window.html2canvas(area,{scale:3,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:430});
-        const pageWidth=292.5;
-        const pageHeight=pageWidth*(canvas.height/canvas.width);
-        const {jsPDF}=window.jspdf;
-        const pdf=new jsPDF({orientation:'portrait',unit:'pt',format:[pageWidth,pageHeight],compress:true});
-        pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',0,0,pageWidth,pageHeight,undefined,'FAST');
-        const safeName=String(m.full_name||m.username||'staff').replace(/[^a-z0-9_-]+/gi,'_');
-        pdf.save('Duty_Statement_'+safeName+'.pdf');
-        showToast('Mobile-size PDF saved successfully.','success');
+        if(btn){btn.disabled=true;btn.textContent='Preparing…';}
+        if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+        if(!window.jspdf?.jsPDF)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js');
+        const canvas=await window.html2canvas(paper,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+        const width=292.5,height=width*(canvas.height/canvas.width);
+        const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'pt',format:[width,height],compress:true});
+        pdf.addImage(canvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,width,height,undefined,'FAST');
+        pdf.save('Staff_Duty_Statement.pdf');
       }catch(err){
-        console.error('Mobile PDF generation failed:',err);
-        showToast('PDF nahi ban paya. Internet connection check karke dobara try karein.','error');
+        console.error('Statement PDF save failed:',err);
+        showToast('PDF save nahi hua. Internet check karke dobara try karein.','error');
       }finally{
-        area.classList.add('hidden');
-        area.removeAttribute('style');
+        if(btn){btn.disabled=false;btn.textContent='↓ Save PDF';}
       }
     }
 
