@@ -800,26 +800,11 @@
               <p id="pur-product-photo-note" class="text-[10px] text-emerald-300/80">Packet ko saamne se saaf photo lein. Photo product record ke saath save hogi; sticker lagane ki zarurat nahi.</p>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs font-bold text-emerald-200 block mb-1">Apna Internal QR Code</label>
-                <div class="flex gap-1.5">
-                  <input id="pur-code" type="text" placeholder="Auto SRM code" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
-                  <button type="button" onclick="autoFillPurchaseCode()" class="pill-dark px-2.5 rounded-xl text-xs">🎲</button>
-                </div>
-                <div class="mt-2">
-                  <button type="button" onclick="printPurchaseQrSticker()" class="pill-dark w-full py-2 rounded-xl text-xs font-bold">🖨️ Apna QR Sticker Print</button>
-                </div>
-                <label class="text-xs font-bold text-amber-300 block mt-3 mb-1">Packet ka Original QR / Barcode</label>
-                <div class="flex gap-1.5">
-                  <input id="pur-pack-code" type="text" placeholder="Company packet barcode" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
-                  <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-2.5 rounded-xl text-xs whitespace-nowrap">📷 Packet Scan</button>
-                </div>
-                <div id="add-qr-reader" class="hidden w-full overflow-hidden rounded-xl bg-black/60 mt-2"></div>
-              </div>
-                <label class="text-xs font-bold text-emerald-200 block mb-1">Supplier / Mandi Naam</label>
-                <input id="pur-supplier" type="text" value="Wholesale Mandi" class="input-emerald" />
-              </div>
+            <input id="pur-code" type="hidden" />
+            <input id="pur-pack-code" type="hidden" />
+            <div>
+              <label class="text-xs font-bold text-emerald-200 block mb-1">Supplier / Mandi Naam</label>
+              <input id="pur-supplier" type="text" value="Wholesale Mandi" class="input-emerald" />
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
