@@ -1369,8 +1369,11 @@ end $;</pre>
           <div class="rounded-2xl border border-emerald-800 p-3"><p class="text-[10px] text-emerald-300">WORKED</p><p id="staff-self-worked" class="mt-2 text-sm font-extrabold">0h 0m</p></div>
         </div>
         <div class="flex items-center justify-between"><span class="text-xs text-gray-300">Hourly rate</span><strong id="staff-self-rate" class="text-amber-200">₹0.00</strong></div>
-        <button id="staff-self-duty-btn" onclick="toggleMyStaffDuty()" class="w-full rounded-2xl border border-emerald-400 bg-emerald-900 py-4 text-base font-black text-emerald-100">▶ DUTY ON</button>
-        <p id="staff-self-note" class="text-[10px] text-emerald-300">Duty start/stop records Supabase mein save honge.</p>
+        <div class="rounded-2xl border border-emerald-800 bg-black/20 p-3">
+          <p class="text-[10px] uppercase tracking-wider text-emerald-300">Duty control</p>
+          <p class="mt-1 text-xs font-semibold text-white">Duty ON/OFF sirf Admin karega.</p>
+          <p class="mt-1 text-[10px] text-gray-400">Yahan aap apna current status aur duty timing dekh sakte hain.</p>
+        </div>
       </section>
       <section class="rounded-3xl border border-emerald-800 bg-[#0d1711] p-4 space-y-3">
         <div class="flex items-center justify-between"><h3 class="font-extrabold text-amber-200">My Duty History</h3><button onclick="loadMyStaffDashboard()" class="text-xs text-emerald-300 underline">Refresh</button></div>
@@ -3756,25 +3759,11 @@ end $;</pre>
         document.getElementById('staff-self-status').className='text-sm font-bold '+(open?'text-green-400':'text-gray-300');
         document.getElementById('staff-self-start').textContent=latest?.started_at?new Date(latest.started_at).toLocaleString('en-IN'):'—';
         document.getElementById('staff-self-worked').textContent=staffElapsedLabel(elapsed);
-        const btn=document.getElementById('staff-self-duty-btn');
-        btn.textContent=open?'■ DUTY OFF':'▶ DUTY ON';
-        btn.className='w-full rounded-2xl border py-4 text-base font-black '+(open?'border-rose-400 bg-rose-950 text-rose-100':'border-emerald-400 bg-emerald-900 text-emerald-100');
         history.innerHTML=myStaffSessions.length?myStaffSessions.map(x=>'<div class="rounded-xl border border-emerald-900 bg-black/20 p-3 text-xs flex justify-between gap-3"><div><strong>'+new Date(x.started_at).toLocaleString('en-IN')+'</strong><p class="text-emerald-300 mt-1">'+(x.ended_at?new Date(x.ended_at).toLocaleString('en-IN'):'Still on duty')+'</p></div><div class="text-right"><strong>'+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</strong><p class="text-amber-200 mt-1">₹'+Number(x.pay_amount||0).toFixed(2)+'</p></div></div>').join(''):'<p class="text-xs text-emerald-300">Abhi duty history nahi hai.</p>';
       }catch(err){
         if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
         showToast(err.message||'Staff dashboard load nahi hua.','error');
       }
-    }
-    async function toggleMyStaffDuty(){
-      try{
-        if(!myStaffProfile)await loadMyStaffDashboard();
-        if(!myStaffProfile)throw new Error('Staff profile load nahi hua.');
-        const open=myStaffSessions.some(x=>!x.ended_at);
-        const client=await waitForAuthClient();
-        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'staff_toggle_duty',mode:open?'stop':'start'}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);
-        await loadMyStaffDashboard();showToast(data?.message||'Duty status update ho gaya.','success');
-      }catch(err){showToast(err.message||'Duty update nahi hui.','error');}
     }
 
     async function adminCreateOrAssignAccount(e) {
