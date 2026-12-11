@@ -1668,7 +1668,7 @@ end $;</pre>
     function saveState(syncCloud = true) {
       localStorage.setItem(STORE_KEY, JSON.stringify(appState));
       if (broadcastChannel) broadcastChannel.postMessage({ type: 'STATE_UPDATED' });
-      if (syncCloud && supabaseClient) pushLocalToSupabase(true);
+      if (syncCloud && supabaseClient && authenticatedProfile?.role === 'ADMIN' && authenticatedProfile?.authRole === 'ADMIN') pushLocalToSupabase(true);
     }
 
     function loadCustomerSession() {
@@ -3351,50 +3351,60 @@ end $;</pre>
       document.getElementById('co-grand-total').textContent = `Rs ${grandTotal.toFixed(0)}`;
     }
 
-    function placeCustomerOnlineOrder() {
+    async function placeCustomerOnlineOrder() {
       if (!customerCart.length) return showToast('Pehle cart mein saman add karein!', 'warning');
+      if (!authenticatedProfile || !customerSession.userId) {
+        showToast('Online order ke liye pehle Customer Login / Registration karein.', 'warning');
+        openCustomerLoginModal();
+        return;
+      }
       const name = document.getElementById('co-name').value.trim();
       const phone = document.getElementById('co-phone').value.trim();
       const deliveryType = document.getElementById('co-delivery-type').value;
       const address = document.getElementById('co-address').value.trim();
       const payMethod = document.getElementById('co-pay-method').value;
       const note = document.getElementById('co-note').value.trim();
-
       if (!name || !phone) return showToast('Kripya apna Naam aur Mobile Number bharein!', 'warning');
       if (deliveryType === 'Home Delivery' && !address) return showToast('Delivery address bharein!', 'warning');
 
-      customerSession = {
-        name, phone, address,
-        userId: authenticatedProfile?.userId || null,
-        role: authenticatedProfile ? (authenticatedProfile.role === 'ADMIN' ? 'ADMIN' : (authenticatedProfile.dutyRole || 'CUSTOMER')) : null
-      };
-      if (customerSession.userId) localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
-      upsertCustomerRecord({ name, phone, address, addPoints: 15 });
-
-      const mrpTotal = customerCart.reduce((s, c) => s + (c.mrp * c.qty), 0);
-      const grandTotal = customerCart.reduce((s, c) => s + (c.salePrice * c.qty), 0);
+      const mrpTotal = customerCart.reduce((sum, item) => sum + item.mrp * item.qty, 0);
+      const grandTotal = customerCart.reduce((sum, item) => sum + item.salePrice * item.qty, 0);
       const newOrder = {
         id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-        customerName: name, customerPhone: phone, deliveryType, address, payMethod, note,
+        customerPhone: phone, deliveryType, address, payMethod, note,
         items: JSON.parse(JSON.stringify(customerCart)),
         mrpTotal, savingsTotal: Math.max(0, mrpTotal - grandTotal), grandTotal,
         status: 'Pending', accounted: false, date: new Date().toISOString()
       };
 
-      appState.onlineOrders.unshift(newOrder);
-      appState.messages.push({
-        id: 'm_' + Date.now(), sender: 'customer', customerName: name, customerPhone: phone,
-        text: `🛒 Naya Online Order (${newOrder.id}): Rs ${grandTotal} (${deliveryType})`,
-        time: new Date().toISOString(), readByAdmin: false
-      });
-
-      customerCart = [];
-      saveState(true);
-      updateCustomerCartBadges();
-      renderCustomerStorefront();
-      playBeep(1040, 0.14);
-      showToast(`🎉 Order ${newOrder.id} Placed!`, 'success');
-      switchCustTab('myorders');
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.functions.invoke('demo2-accounts', {
+          body: { action: 'customer_order', order: newOrder }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        const { data: cloudState, error: readError } = await client.from('shop_state')
+          .select('payload').eq('id', 'main_shop').maybeSingle();
+        if (!readError && cloudState?.payload) {
+          appState = {
+            ...appState, ...cloudState.payload,
+            profile: { ...appState.profile, ...(cloudState.payload.profile || {}) }
+          };
+        } else {
+          appState.onlineOrders.unshift({ ...newOrder, customerName: customerSession.name, customerUserId: customerSession.userId });
+        }
+        customerCart = [];
+        localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        updateCustomerCartBadges();
+        renderCustomerStorefront();
+        playBeep(1040, 0.14);
+        showToast('Order ' + (data.order_id || newOrder.id) + ' Supabase par securely save ho gaya!', 'success');
+        switchCustTab('myorders');
+      } catch (err) {
+        console.error('Secure customer order failed:', err);
+        showToast(err.message || 'Order cloud par save nahi hua. Dobara try karein.', 'error');
+      }
     }
 
     function renderCustomerOrders() {
