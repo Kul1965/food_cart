@@ -285,66 +285,18 @@
     <!-- MODE A: ADMIN POS, CUSTOMERS, ORDERS, STOCK, HISAB & INBOX          -->
     <!-- =================================================================== -->
     <div id="admin-mode-wrapper">
-      <!-- Horizontal Scrollable Pill Bar + ≡ Menu ▼ Dropdown -->
+      <!-- Single top navigation button; all admin pages are inside its dropdown -->
       <div class="sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
         <div class="max-w-5xl mx-auto relative">
-          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-            <button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" class="pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-bold text-white">
-              <span>☰ Menu</span>
-              <span class="text-[10px] text-[#f5b921]">▼</span>
-            </button>
-            <a href="../index.html" aria-label="Return to Food Cart main dashboard" title="Return to Food Cart"
-              class="pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-extrabold text-black shadow-md">
-              <span>↩</span> Return to Food Cart
-            </a>
-
-            <button onclick="switchAdminTab('home')" data-atab="home" class="admin-pill pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>🏠</span> Home
-            </button>
-            <button onclick="switchAdminTab('billing')" data-atab="billing" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>🛒</span> QR Billing
-            </button>
-            <button onclick="switchAdminTab('customers')" data-atab="customers" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>👥</span> Customers <span id="pill-cust-count" class="bg-emerald-500/30 text-emerald-200 text-[10px] font-black px-1.5 rounded-full">0</span>
-            </button>
-            <button onclick="switchAdminTab('staff')" data-atab="staff" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>👨‍🍳</span> Staff
-            </button>
-            <button onclick="switchAdminTab('orders')" data-atab="orders" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>🛵</span> Online Orders <span id="pill-pending-orders" class="bg-[#f5b921] text-black text-[10px] font-black px-1.5 rounded-full">0</span>
-            </button>
-            <button onclick="switchAdminTab('stock')" data-atab="stock" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>📦</span> Stock
-            </button>
-            <button onclick="switchAdminTab('purchase')" data-atab="purchase" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>📥</span> Purchase
-            </button>
-            <button onclick="switchAdminTab('qrmaker')" data-atab="qrmaker" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>📷</span> QR Maker
-            </button>
-            <button onclick="switchAdminTab('hisab')" data-atab="hisab" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>📊</span> Profit/Loss
-            </button>
-            <button onclick="switchAdminTab('chat')" data-atab="chat" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>💬</span> Chat <span id="pill-unread-chat" class="bg-emerald-400 text-black text-[10px] font-black px-1.5 rounded-full">0</span>
-            </button>
-            <button onclick="switchAdminTab('ratings')" data-atab="ratings" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>⭐</span> Ratings
-            </button>
-            <button onclick="switchAdminTab('offers')" data-atab="offers" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>🎁</span> Offers
-            </button>
-            <button onclick="switchAdminTab('mobilescan')" data-atab="mobilescan" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>📱</span> Mobile Scan
-            </button>
-            <button onclick="switchAdminTab('cloud')" data-atab="cloud" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
-              <span>☁️</span> Supabase
-            </button>
-          </div>
+          <button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" class="pill-dark px-4 py-2.5 rounded-full text-sm flex items-center gap-2 font-bold text-white shadow-lg">
+            <span>☰ Pura Menu</span>
+            <span class="text-xs text-[#f5b921]">▼</span>
+          </button>
 
           <!-- Dropdown Menu -->
-          <div id="top-dropdown-menu" class="hidden absolute left-0 top-12 w-72 card-3d p-2 z-50 border border-[#f5b921]/50 shadow-2xl">
+          <div id="top-dropdown-menu" class="hidden absolute left-0 top-14 w-[min(92vw,420px)] max-h-[78vh] overflow-y-auto card-3d p-2 z-50 border border-[#f5b921]/50 shadow-2xl">
             <div id="menu-navigation-cards" class="grid grid-cols-2 gap-2 p-1 mb-2">
+              <button onclick="location.href='../index.html'; closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">↩️</span>Return to Food Cart</button>
               <button onclick="switchAdminTab('home'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🏠</span>Home</button>
               <button onclick="switchAdminTab('billing'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">🛒</span>QR Billing</button>
               <button onclick="switchAdminTab('customers'); closeTopDropdown()" class="card-3d p-3 rounded-xl text-left text-xs font-bold text-white"><span class="block text-xl mb-1">👥</span>Customers</button>
@@ -1106,16 +1058,7 @@ end $;</pre>
         </section>
       </main>
 
-      <!-- ADMIN BOTTOM 5-TAB BAR -->
-      <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/95 backdrop-blur-md border-t border-emerald-900/90 px-2 py-1.5 shadow-2xl">
-        <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
-          <button onclick="switchAdminTab('home')" data-abtab="home" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold"><span class="text-lg leading-none">🏠</span><span class="text-[10px] mt-1">Home</span></button>
-          <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🛒</span><span class="text-[10px] mt-1">Billing</span></button>
-          <button onclick="switchAdminTab('staff')" data-abtab="staff" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👨‍🍳</span><span class="text-[10px] mt-1">Staff</span></button>
-          <button onclick="switchAdminTab('customers')" data-abtab="customers" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👥</span><span class="text-[10px] mt-1">Members</span></button>
-          <button onclick="switchAdminTab('chat')" data-abtab="chat" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">💬</span><span class="text-[10px] mt-1">Chat</span></button>
-        </div>
-      </nav>
+      <!-- Admin bottom navigation removed; all pages are in the top dropdown. -->
     </div>
 
     <!-- =================================================================== -->
