@@ -1596,6 +1596,10 @@ end $;</pre>
     const STORE_KEY = 'smart_retail_pro_v4';
     const CUST_SESSION_KEY = 'smart_retail_cust_session_v4';
     const SB_CFG_KEY = 'smart_retail_sb_cfg_v4';
+    // Public client configuration: lets every device connect to the same Supabase project.
+    // This is a publishable key, never a service_role/secret key.
+    const SB_DEFAULT_URL = 'https://ndkroajgxvbvnmhldbuz.supabase.co';
+    const SB_DEFAULT_KEY = 'sb_publishable_fwtkWpGa1TeYJTMR-VhTJw_pGVnIV6y';
     const ORDER_STATUS_FLOW = ['Pending', 'Confirmed', 'Packed', 'Out for Delivery', 'Delivered'];
 
     const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -4924,15 +4928,20 @@ end $;</pre>
 
     function initSupabaseIfSaved() {
       try {
-        const cfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-        if (cfg && cfg.url && cfg.key) {
-          const cleanUrl = normalizeSupabaseProjectUrl(cfg.url);
-          document.getElementById('sb-url').value = cleanUrl;
-          document.getElementById('sb-key').value = cfg.key;
-          connectSupabase(cleanUrl, cfg.key, true);
+        const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+        // Use device-specific saved settings when present; otherwise use the app's
+        // shared public project configuration so a new tablet connects automatically.
+        const url = saved && saved.url ? saved.url : SB_DEFAULT_URL;
+        const key = saved && saved.key ? saved.key : SB_DEFAULT_KEY;
+        const cleanUrl = normalizeSupabaseProjectUrl(url);
+        document.getElementById('sb-url').value = cleanUrl;
+        document.getElementById('sb-key').value = key;
+        if (!saved || !saved.url || !saved.key) {
+          localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url: cleanUrl, key }));
         }
+        connectSupabase(cleanUrl, key, true);
       } catch (e) {
-        console.warn('Saved Supabase settings need attention:', e);
+        console.warn('Supabase settings need attention:', e);
         const status = document.getElementById('cloud-status-text');
         if (status) status.textContent = 'Cloud: Setup';
       }
