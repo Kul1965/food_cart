@@ -906,23 +906,26 @@
         </section>
 
         <!-- ADMIN TAB 9: MESSENGER INBOX -->
-        <section id="atab-chat" class="hidden space-y-4">
-          <div class="space-y-2">
-            <div class="min-w-0">
-              <h2 class="text-base font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
-              <p class="text-xs text-emerald-200/80 whitespace-nowrap">☁️ Supabase Live • Private one-to-one chat</p>
-            </div>
-            <div class="flex items-center gap-2 w-full min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
-              <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs w-40 shrink-0 py-2">
-                <option value="ALL">All Customers</option>
-              </select>
-              <input id="admin-chat-search" type="search" oninput="setLiveChatSearch(this.value)" placeholder="🔎 Search chat..." class="input-emerald text-xs w-32 shrink-0 py-2" />
-              <span id="admin-chat-live-status" class="text-[10px] text-emerald-300 shrink-0 border border-emerald-700 rounded-full px-2 py-2">● Connecting</span>
-              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear</button>
-            </div>
+        <section id="atab-chat" class="hidden space-y-3">
+          <div class="min-w-0">
+            <h2 class="text-base font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
+            <p class="text-xs text-emerald-200/80 whitespace-nowrap">☁️ Supabase Live • Private one-to-one chat</p>
           </div>
-
+          <div id="admin-chat-contact-strip" class="flex items-start gap-3 overflow-x-auto no-scrollbar py-2 min-h-[94px]" aria-label="Customer conversations"></div>
+          <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="hidden" aria-hidden="true" tabindex="-1">
+            <option value="">Customer chunein...</option>
+          </select>
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
+            <div class="shrink-0 border-b border-emerald-800/80 pb-3 mb-2 space-y-2">
+              <div class="flex items-center justify-between gap-2 min-w-0">
+                <div id="admin-chat-selected-name" class="font-bold text-sm text-emerald-100 truncate">Customer chunein</div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="admin-chat-live-status" class="text-[10px] text-emerald-300 border border-emerald-700 rounded-full px-2 py-1.5">● Connecting</span>
+                  <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">🧹 Clear</button>
+                </div>
+              </div>
+              <input id="admin-chat-search" type="search" oninput="setLiveChatContactSearch(this.value)" placeholder="🔎 Customer ka naam search karein..." class="input-emerald w-full min-w-0 box-border py-2.5 px-3 text-sm" />
+            </div>
             <div id="admin-chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 pb-2"></div>
 
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-2 border-t border-emerald-800/80">
@@ -1677,6 +1680,8 @@ end $;</pre>
     let liveChatActiveCustomerId = null;
     let liveChatLoading = false;
     let liveChatSearchTerm = '';
+    let liveChatContactSearchTerm = '';
+    const liveChatContactPhotoUrls = {};
     let cloudWriteQueue = Promise.resolve();
     let lastCloudUpdatedAt = 0;
     let broadcastChannel = null;
@@ -3762,6 +3767,8 @@ end $;</pre>
         const { data, error } = await supabaseClient.rpc('demo2_admin_chat_contacts');
         if (error) throw error;
         liveChatContacts = data || [];
+        await loadLiveChatContactPhotos();
+        renderLiveChatContacts();
         const sel = document.getElementById('admin-chat-thread-select');
         const previous = liveChatActiveCustomerId || sel.value;
         sel.innerHTML = '<option value="">Customer chunein...</option>' + liveChatContacts.map(c =>
@@ -3810,6 +3817,54 @@ end $;</pre>
       if (!unread.length) return;
       const { error } = await supabaseClient.from('demo2_customer_chat_messages').update({read_at:new Date().toISOString()}).eq('customer_id',liveChatActiveCustomerId).eq('sender_role','CUSTOMER').is('read_at',null);
       if (error) console.warn('Read receipt update:',error.message);
+    }
+
+    function setLiveChatContactSearch(value) {
+      liveChatContactSearchTerm = String(value || '').trim().toLocaleLowerCase();
+      renderLiveChatContacts();
+    }
+
+    function getDirectoryCustomerForContact(contact) {
+      const phone = String(contact?.phone || '').replace(/\\D/g,'').slice(-10);
+      return appState.customers.find(c => phone && String(c.phone || '').replace(/\\D/g,'').slice(-10) === phone)
+        || appState.customers.find(c => String(c.name || '').trim().toLocaleLowerCase() === String(contact?.full_name || '').trim().toLocaleLowerCase());
+    }
+
+    async function loadLiveChatContactPhotos() {
+      if (!supabaseClient || authenticatedProfile?.role !== 'ADMIN') return;
+      const rows = liveChatContacts.map(contact => ({contact, customer:getDirectoryCustomerForContact(contact)}))
+        .filter(x => x.customer?.photoPath && !liveChatContactPhotoUrls[x.contact.id]);
+      await Promise.all(rows.map(async ({contact,customer}) => {
+        try {
+          const {data,error} = await supabaseClient.storage.from('customer-avatars').createSignedUrl(customer.photoPath,3600);
+          if (!error && data?.signedUrl) liveChatContactPhotoUrls[contact.id] = data.signedUrl;
+        } catch(err) { console.warn('Messenger customer photo:',err.message); }
+      }));
+    }
+
+    function renderLiveChatContacts() {
+      const strip = document.getElementById('admin-chat-contact-strip');
+      if (!strip) return;
+      const q = liveChatContactSearchTerm;
+      const matches = liveChatContacts.filter(c => !q || String(c.full_name || c.username || '').toLocaleLowerCase().includes(q) || String(c.phone || '').includes(q));
+      const selectedId = liveChatActiveCustomerId || document.getElementById('admin-chat-thread-select')?.value;
+      strip.innerHTML = matches.length ? matches.map(c => {
+        const name = c.full_name || c.username || 'Customer';
+        const photo = liveChatContactPhotoUrls[c.id];
+        const initials = name.trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+        return '<button type="button" onclick="chooseLiveChatContact(\\''+c.id+'\\')" class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(c.id===selectedId?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5" aria-label="Chat with '+escapeChatText(name)+'">'+
+          (photo?'<img src="'+photo+'" alt="" class="w-14 h-14 rounded-full object-cover border-[3px] '+(c.id===selectedId?'border-emerald-400':'border-amber-400')+'"/>':'<span class="w-14 h-14 rounded-full bg-emerald-800 border-[3px] border-amber-400 flex items-center justify-center text-white font-black">'+escapeChatText(initials||'👤')+'</span>')+
+          '<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(name)+'</span></button>';
+      }).join('') : '<div class="text-xs text-emerald-300/80 px-2 py-3">'+(q?'Is naam se koi customer nahi mila.':'Abhi koi active Customer account nahi mila.')+'</div>';
+    }
+
+    async function chooseLiveChatContact(id) {
+      const sel = document.getElementById('admin-chat-thread-select');
+      if (!sel || !liveChatContacts.some(c=>c.id===id)) return;
+      sel.value = id;
+      liveChatActiveCustomerId = id;
+      renderLiveChatContacts();
+      await selectLiveAdminChat();
     }
 
     function setLiveChatSearch(value) {
@@ -3882,6 +3937,7 @@ end $;</pre>
 
     async function selectLiveAdminChat() {
       liveChatActiveCustomerId = document.getElementById('admin-chat-thread-select').value || null;
+      renderLiveChatContacts();
       try {
         await loadLiveChatMessages();
         await markLiveChatRead();
@@ -3894,6 +3950,9 @@ end $;</pre>
       if (!box || !sel) return;
       liveChatActiveCustomerId = sel.value || null;
       const contact = liveChatContacts.find(c=>c.id===liveChatActiveCustomerId);
+      const selectedName = document.getElementById('admin-chat-selected-name');
+      if (selectedName) selectedName.textContent = contact ? (contact.full_name || contact.username || 'Customer') : 'Customer chunein';
+      renderLiveChatContacts();
       if (!contact) {
         box.innerHTML = '<div class="text-center text-xs text-emerald-300/80 my-auto">'+(liveChatContacts.length?'Customer select karein.':'Abhi koi active Customer account nahi mila.')+'</div>';
         return;
