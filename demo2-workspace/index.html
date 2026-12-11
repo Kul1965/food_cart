@@ -3497,11 +3497,11 @@ end $;</pre>
       let parsed;
       try { parsed = new URL(raw); } catch (_) { throw new Error('Project URL sahi nahi hai. Example: https://your-project.supabase.co'); }
       if (parsed.protocol !== 'https:') throw new Error('Supabase URL https:// se shuru hona chahiye.');
-      if (/^\\/rest\\/v1\\/?$/i.test(parsed.pathname)) parsed.pathname = '';
+      if (parsed.pathname === '/rest/v1' || parsed.pathname === '/rest/v1/') parsed.pathname = '';
       else if (parsed.pathname && parsed.pathname !== '/') throw new Error('Sirf Project URL dalein, /rest/v1/ nahi.');
       parsed.search = '';
       parsed.hash = '';
-      return parsed.origin.replace(/\\/$/, '');
+      return parsed.origin;
     }
 
     function initSupabaseIfSaved() {
