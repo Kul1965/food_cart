@@ -797,13 +797,14 @@
               <div>
                 <label class="text-xs font-bold text-emerald-200 block mb-1">QR / Barcode (Khali = Auto)</label>
                 <div class="flex gap-1.5">
-                  <div class="flex gap-1.5">
-                    <input id="pur-code" type="text" placeholder="Auto QR" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
-                    <button type="button" onclick="autoFillPurchaseCode()" class="pill-dark px-2.5 rounded-xl text-xs">🎲</button>
-                    <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-2.5 rounded-xl text-xs whitespace-nowrap">📷 Scan</button>
-                  </div>
-                  <div id="add-qr-reader" class="hidden w-full overflow-hidden rounded-xl bg-black/60 mt-2"></div>
-              </div>
+                  <input id="pur-code" type="text" placeholder="Auto QR" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
+                  <button type="button" onclick="autoFillPurchaseCode()" class="pill-dark px-2.5 rounded-xl text-xs">🎲</button>
+                  <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-2.5 rounded-xl text-xs whitespace-nowrap">📷 Scan</button>
+                </div>
+                <div class="mt-2">
+                  <button type="button" onclick="printPurchaseQrSticker()" class="pill-dark w-full py-2 rounded-xl text-xs font-bold">🖨️ Auto QR Banao & Sticker Print</button>
+                </div>
+                <div id="add-qr-reader" class="hidden w-full overflow-hidden rounded-xl bg-black/60 mt-2"></div>
               <div>
                 <label class="text-xs font-bold text-emerald-200 block mb-1">Supplier / Mandi Naam</label>
                 <input id="pur-supplier" type="text" value="Wholesale Mandi" class="input-emerald" />
@@ -3330,7 +3331,48 @@ end $;</pre>
     }
 
     function autoFillPurchaseCode() {
-      document.getElementById('pur-code').value = 'SRM-' + Math.floor(1000 + Math.random() * 9000);
+      const field = document.getElementById('pur-code');
+      if (!field.value.trim()) field.value = 'SRM-' + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    function printPurchaseQrSticker() {
+      const name = document.getElementById('pur-name').value.trim();
+      if (!name) {
+        showToast('Pehle saman ka naam likhein.', 'warning');
+        document.getElementById('pur-name').focus();
+        return;
+      }
+      autoFillPurchaseCode();
+      const code = document.getElementById('pur-code').value.trim();
+      const mrp = Number(document.getElementById('pur-price').value || 0);
+      const discount = Number(document.getElementById('pur-discount').value || 0);
+      const finalPrice = Math.max(0, mrp - (mrp * discount / 100));
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = '';
+      const card = document.createElement('div');
+      card.style.cssText = 'width:260px;margin:0 auto;border:2px dashed #111;border-radius:12px;padding:14px;text-align:center;font-family:Arial,sans-serif;color:#111;background:#fff;';
+      const shop = document.createElement('div');
+      shop.style.cssText = 'font-size:11px;font-weight:800;';
+      shop.textContent = (appState.profile && appState.profile.shopName) || 'SMART RETAIL MART';
+      const product = document.createElement('div');
+      product.style.cssText = 'font-size:15px;font-weight:800;margin:5px 0;';
+      product.textContent = name;
+      const qr = document.createElement('div');
+      qr.style.cssText = 'display:flex;justify-content:center;margin:8px 0;';
+      const codeText = document.createElement('div');
+      codeText.style.cssText = 'font-family:monospace;font-size:12px;font-weight:700;';
+      codeText.textContent = code;
+      const price = document.createElement('div');
+      price.style.cssText = 'font-size:16px;font-weight:900;margin-top:4px;';
+      price.textContent = mrp > 0 ? 'Rs ' + finalPrice.toFixed(2) : '';
+      card.append(shop, product, qr, codeText, price);
+      printArea.appendChild(card);
+      new QRCode(qr, { text: code, width: 135, height: 135, colorDark: '#000000', colorLight: '#ffffff' });
+      printArea.classList.remove('hidden');
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add('hidden');
+      }, 300);
     }
 
     function previewPurchaseMargin() {
