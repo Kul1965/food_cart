@@ -221,7 +221,7 @@
         <div class="flex items-center justify-between gap-2.5">
           <!-- Circular Gold Avatar Badge (KP + Camera Trigger) + Shop Title & Tagline -->
           <div class="flex items-center gap-3 min-w-0">
-            <button type="button" onclick="triggerAdminPhotoPicker()" title="Tap to Upload Admin Photo"
+            <button id="header-admin-avatar-btn" type="button" onclick="triggerAdminPhotoPicker()" title="Tap to Upload Admin Photo"
               class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#f5b921] bg-gradient-to-br from-emerald-700 to-emerald-950 flex items-center justify-center shrink-0 shadow-lg">
               <img id="header-admin-photo" src="" alt="Admin" class="hidden w-full h-full object-cover rounded-full" />
               <span id="header-admin-initials" class="text-base sm:text-lg font-black text-white tracking-wider">KP</span>
@@ -246,20 +246,20 @@
               <span id="mode-switch-icon">🛍️</span>
               <span id="mode-switch-label">Customer Store</span>
             </button>
-            <button onclick="openSettingsModal()" class="pill-dark p-2 rounded-xl text-amber-300" title="Settings, UPI QR & Stamp">
+            <button id="header-settings-btn" onclick="openSettingsModal()" class="pill-dark p-2 rounded-xl text-amber-300" title="Settings, UPI QR & Stamp">
               ⚙️
             </button>
           </div>
         </div>
 
         <!-- Full-width admin identity keeps the name readable on phones -->
-        <div class="flex items-center gap-1.5 mt-1.5 px-1 text-[10px] sm:text-xs font-bold text-emerald-400 whitespace-nowrap">
+        <div id="header-admin-identity" class="flex items-center gap-1.5 mt-1.5 px-1 text-[10px] sm:text-xs font-bold text-emerald-400 whitespace-nowrap">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse shrink-0"></span>
           <span>ADMIN: <span id="header-admin-name">KUL PRASAD ACHARYA</span> • Online</span>
         </div>
 
         <!-- Slim Live Clock, Date & Cloud Status -->
-        <div class="grid grid-cols-3 gap-1.5 mt-2">
+        <div id="header-admin-status" class="grid grid-cols-3 gap-1.5 mt-2">
           <div class="status-pill min-w-0 px-1.5 py-1 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-bold text-white whitespace-nowrap">
             <span>🕒</span>
             <span id="live-clock" class="font-mono-num">08:01:09 AM</span>
@@ -1877,6 +1877,7 @@ end $;</pre>
     // 4. ADMIN PHOTO, GST, UPI QR & SIGNATURE/STAMP SETTINGS
     // =========================================================================
     function triggerAdminPhotoPicker() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin login required.', 'warning');
       document.getElementById('admin-photo-file-input').click();
     }
 
@@ -1940,6 +1941,10 @@ end $;</pre>
     }
 
     function openSettingsModal() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
+        showToast('Shop Settings sirf Admin Login ke baad khulengi.', 'warning');
+        return;
+      }
       document.getElementById('set-shop-name').value = appState.profile.shopName || '';
       document.getElementById('set-shop-tagline').value = appState.profile.tagline || '';
       document.getElementById('set-admin-name').value = appState.profile.adminName || '';
@@ -1974,6 +1979,7 @@ end $;</pre>
     }
 
     function saveShopProfile() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin permission required.', 'error');
       appState.profile.shopName = document.getElementById('set-shop-name').value.trim() || 'SMART RETAIL MART';
       appState.profile.tagline = document.getElementById('set-shop-tagline').value.trim() || '';
       appState.profile.adminName = document.getElementById('set-admin-name').value.trim() || 'ADMIN';
@@ -1995,6 +2001,14 @@ end $;</pre>
       switchAppMode(currentMode === 'admin' ? 'customer' : 'admin');
     }
 
+    function updateBrandedHeaderMode(mode) {
+      const adminOnlyIds = ['header-admin-avatar-btn', 'mode-switch-btn', 'header-settings-btn', 'header-admin-identity', 'header-admin-status'];
+      adminOnlyIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', mode === 'customer');
+      });
+    }
+
     function switchAppMode(mode) {
       if (mode === 'admin' && (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN')) {
         currentMode = 'customer';
@@ -2004,6 +2018,7 @@ end $;</pre>
         return;
       }
       currentMode = mode;
+      updateBrandedHeaderMode(mode);
       const adminWrap = document.getElementById('admin-mode-wrapper');
       const custWrap = document.getElementById('customer-mode-wrapper');
       if (mode === 'customer') {
@@ -3733,6 +3748,7 @@ end $;</pre>
     }
 
     function exportJsonBackup() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin login required.', 'error');
       const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3742,6 +3758,7 @@ end $;</pre>
     }
 
     function importJsonBackup(e) {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin login required.', 'error');
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -3758,6 +3775,8 @@ end $;</pre>
     }
 
     function resetDemoData() {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') return showToast('Admin login required.', 'error');
+      if (!confirm('Demo data reset karna hai? Existing local data replace ho sakta hai.')) return;
       appState = getInitialDemoState(); saveState(true); renderAll(); closeModal('settings-modal');
       showToast('Fresh Demo Data Loaded!', 'success');
     }
