@@ -2943,8 +2943,14 @@ end $;</pre>
         () => {}
       ).catch((err) => {
         console.error('Billing camera start failed:', err);
-        const reason = err && (err.name || err.message) ? [err.name, err.message].filter(Boolean).join(': ') : 'Unknown camera error';
-        showToast('Billing camera error: ' + reason, 'warning');
+        let reason = '';
+        try {
+          if (typeof err === 'string') reason = err;
+          else if (err && (err.name || err.message)) reason = [err.name, err.message].filter(Boolean).join(': ');
+          else if (err !== undefined && err !== null) reason = JSON.stringify(err);
+        } catch (_) {}
+        if (!reason || reason === '{}') reason = String(err || 'No error details returned');
+        showToast('Billing camera error: ' + reason.slice(0, 220), 'warning');
         box.classList.add('hidden');
         btn.innerHTML = '📷 Start Camera';
         posScanner = null;
