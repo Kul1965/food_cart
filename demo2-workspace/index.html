@@ -3701,7 +3701,7 @@ end $;</pre>
         const pay=open?(workedMs/3600000)*rate:Number(latest?.pay_amount||0);
         const started=open?.started_at||latest?.started_at||null;
         const startedLabel=started?new Date(started).toLocaleString('en-IN'):'—';
-        return '<article class="rounded-3xl border border-amber-300/60 bg-[#10120d] p-4 space-y-3 shadow-lg"><div class="flex justify-between gap-2"><div class="min-w-0"><h3 class="text-lg font-extrabold text-white">'+esc(m.full_name||m.username)+'</h3><p class="text-sm text-gray-300">'+esc(m.duty_role)+'</p><p class="text-xs text-amber-200 mt-1">'+esc(m.phone)+'</p></div><span class="text-sm font-extrabold '+(open?'text-green-400':'text-gray-400')+'">'+(open?'● DUTY ON':'● DUTY OFF')+'</span></div><div class="grid grid-cols-3 gap-2"><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">STARTED</p><p class="text-xs font-bold mt-2 break-words">'+esc(startedLabel)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">WORKED</p><p class="text-sm font-extrabold mt-2">'+staffDuration(workedMs)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">SHIFT PAY</p><p class="text-sm font-extrabold mt-2">₹'+pay.toFixed(2)+'</p></div></div><div><label class="text-xs text-gray-300">HOURLY RATE (₹)</label><div class="flex gap-2 mt-1"><input id="staff-rate-'+i+'" type="number" min="0" step="0.01" value="'+rate+'" class="input-emerald text-lg"/><button onclick="saveStaffRate('+i+')" class="rounded-2xl bg-green-800 border border-green-400 px-4 font-extrabold text-green-100">Save Rate</button></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleStaffDuty('+i+')" class="rounded-2xl border border-rose-400 bg-rose-950/80 py-4 font-extrabold text-rose-200">'+(open?'■ DUTY OFF':'▶ DUTY ON')+'</button><button onclick="printStaffStatement('+i+')" class="rounded-2xl border border-amber-300/50 bg-black/30 py-4 text-sm font-bold text-amber-200">📄 Statement / PDF</button></div><button onclick="removeStaffMember('+i+')" class="w-full rounded-2xl border border-rose-400 bg-rose-950/80 py-3 font-extrabold text-rose-200">🗑️ Remove Staff</button></article>';
+        return '<article class="rounded-3xl border border-amber-300/60 bg-[#10120d] p-4 space-y-3 shadow-lg"><div class="flex justify-between gap-2"><div class="min-w-0"><h3 class="text-lg font-extrabold text-white">'+esc(m.full_name||m.username)+'</h3><p class="text-sm text-gray-300">'+esc(m.duty_role)+'</p><p class="text-xs text-amber-200 mt-1">'+esc(m.phone)+'</p></div><span class="text-sm font-extrabold '+(open?'text-green-400':'text-gray-400')+'">'+(open?'● DUTY ON':'● DUTY OFF')+'</span></div><div class="grid grid-cols-3 gap-2"><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">STARTED</p><p class="text-xs font-bold mt-2 break-words">'+esc(startedLabel)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">WORKED</p><p class="text-sm font-extrabold mt-2">'+staffDuration(workedMs)+'</p></div><div class="rounded-2xl border border-amber-300/40 p-2 bg-black/30"><p class="text-[10px] text-amber-200">SHIFT PAY</p><p class="text-sm font-extrabold mt-2">₹'+pay.toFixed(2)+'</p></div></div><div><label class="text-xs text-gray-300">HOURLY RATE (₹)</label><div class="flex gap-2 mt-1"><input id="staff-rate-'+i+'" type="number" min="0" step="0.01" value="'+rate+'" class="input-emerald text-lg"/><button onclick="saveStaffRate('+i+')" class="rounded-2xl bg-green-800 border border-green-400 px-4 font-extrabold text-green-100">Save Rate</button></div></div><div class="grid grid-cols-2 gap-2"><button onclick="toggleStaffDuty('+i+')" class="rounded-2xl border border-rose-400 bg-rose-950/80 py-4 font-extrabold text-rose-200">'+(open?'■ DUTY OFF':'▶ DUTY ON')+'</button><button onclick="printStaffStatement('+i+')" class="rounded-2xl border border-amber-300/50 bg-black/30 py-4 text-sm font-bold text-amber-200">📄 Save Mobile PDF</button></div><button onclick="removeStaffMember('+i+')" class="w-full rounded-2xl border border-rose-400 bg-rose-950/80 py-3 font-extrabold text-rose-200">🗑️ Remove Staff</button></article>';
       }).join('');
     }
 
@@ -3776,9 +3776,33 @@ end $;</pre>
           </main>
         </div>`;
       area.classList.remove('hidden');
-      const cleanup=()=>{area.classList.add('hidden');window.removeEventListener('afterprint',cleanup);};
-      window.addEventListener('afterprint',cleanup,{once:true});
-      setTimeout(()=>window.print(),150);
+      area.style.cssText='display:block!important;position:fixed;left:-10000px;top:0;width:390px;max-width:390px;background:#fff;z-index:999999;overflow:visible;';
+      const loadScript=(src)=>new Promise((resolve,reject)=>{
+        const existing=[...document.scripts].find(s=>s.src===src);
+        if(existing){if(existing.dataset.loaded==='yes'){resolve();return;}existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
+        const script=document.createElement('script');script.src=src;script.async=true;
+        script.onload=()=>{script.dataset.loaded='yes';resolve();};script.onerror=reject;document.head.appendChild(script);
+      });
+      try{
+        if(!window.html2canvas) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+        if(!window.jspdf?.jsPDF) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js');
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const canvas=await window.html2canvas(area,{scale:3,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:430});
+        const pageWidth=292.5;
+        const pageHeight=pageWidth*(canvas.height/canvas.width);
+        const {jsPDF}=window.jspdf;
+        const pdf=new jsPDF({orientation:'portrait',unit:'pt',format:[pageWidth,pageHeight],compress:true});
+        pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',0,0,pageWidth,pageHeight,undefined,'FAST');
+        const safeName=String(m.full_name||m.username||'staff').replace(/[^a-z0-9_-]+/gi,'_');
+        pdf.save('Duty_Statement_'+safeName+'.pdf');
+        showToast('Mobile-size PDF saved successfully.','success');
+      }catch(err){
+        console.error('Mobile PDF generation failed:',err);
+        showToast('PDF nahi ban paya. Internet connection check karke dobara try karein.','error');
+      }finally{
+        area.classList.add('hidden');
+        area.removeAttribute('style');
+      }
     }
 
     let myStaffProfile = null;
