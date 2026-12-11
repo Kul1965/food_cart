@@ -2956,7 +2956,7 @@ end $;</pre>
         return { item, index, returnedQty, available: Math.max(0, Number(item.qty || 0) - returnedQty) };
       }).filter(x => x.available > 0);
       if (!availableItems.length) return showToast('Is bill ka poora saman pehle hi return ho chuka hai.', 'warning');
-      const choices = availableItems.map((x, i) => `${i + 1}. ${x.item.name} — bika ${x.item.qty}, pehle return ${x.returnedQty}, ab baki ${x.available}`).join('\\n');
+      const choices = availableItems.map((x, i) => `${i + 1}. ${x.item.name} — bika ${x.item.qty}, pehle return ${x.returnedQty}, ab baki ${x.available}`).join('\n');
       const choiceRaw = prompt(`Bill ${bill.id} — kaunsa item return hai? Number likhein:\\n${choices}`);
       if (choiceRaw === null) return;
       const choice = Number(choiceRaw);
@@ -2977,6 +2977,7 @@ end $;</pre>
       const costValue = unitCost * qty;
       if (!confirm(`${qty} x ${item.name} return karein?\\nRefund/adjustment: Rs ${refund.toFixed(2)}\\nStock mein ${qty} wapas judega.`)) return;
       const product = appState.products.find(p => p.id === item.productId);
+      if (!product) return showToast('Is item ka stock record nahi mila; return save nahi hua.', 'error');
       if (product) {
         product.stock = Number(product.stock || 0) + qty;
         product.sold = Math.max(0, Number(product.sold || 0) - qty);
@@ -2992,7 +2993,7 @@ end $;</pre>
       bill.returnedAt = allReturned ? new Date().toISOString() : bill.returnedAt;
       bill.returnReason = String(reason).trim();
       const phone = String(bill.customerPhone || '').replace(/\\D/g, '').slice(-10);
-      const customer = appState.customers.find(c => phone && String(c.phone || '').replace(/\\D/g, '').slice(-10) === phone);
+      const customer = appState.customers.find(c => (phone && String(c.phone || '').replace(/\\D/g, '').slice(-10) === phone) || (!phone && bill.customerName && String(c.name || '').toLowerCase() === String(bill.customerName).toLowerCase()));
       if (customer) {
         customer.totalSpend = Math.max(0, Number(customer.totalSpend || 0) - refund);
         const earned = Math.max(5, Math.floor(Number(bill.grandTotal || 0) / 50));
