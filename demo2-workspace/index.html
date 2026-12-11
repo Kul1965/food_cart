@@ -648,7 +648,8 @@
 
           <!-- Manual Add Customer Card -->
           <form onsubmit="handleAdminAddCustomer(event)" class="card-3d p-4 space-y-3">
-            <h3 class="text-xs font-extrabold text-amber-300">+ Naya Customer Add Karein</h3>
+            <h3 id="adm-cust-form-title" class="text-xs font-extrabold text-amber-300">+ Naya Customer Add Karein</h3>
+            <input id="adm-cust-edit-id" type="hidden" value=""/>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input id="adm-cust-name" type="text" required placeholder="Customer Name *" class="input-emerald text-xs" />
               <input id="adm-cust-phone" type="tel" required placeholder="Mobile Number *" class="input-emerald text-xs font-mono-num" />
@@ -659,13 +660,18 @@
                 <img id="adm-cust-photo-preview" class="hidden w-14 h-14 rounded-full object-cover border-2 border-amber-400" alt="Customer photo preview"/>
                 <div id="adm-cust-photo-placeholder" class="w-14 h-14 rounded-full bg-emerald-950 border border-emerald-600 flex items-center justify-center text-2xl">👤</div>
                 <div class="min-w-0 flex-1">
-                  <label for="adm-cust-photo" class="block text-xs font-bold text-amber-300 mb-1">Customer Photo (Optional)</label>
-                  <input id="adm-cust-photo" type="file" accept="image/*" capture="environment" onchange="previewAdminCustomerPhoto(event)" class="block w-full text-[11px] text-emerald-100"/>
-                  <p id="adm-cust-photo-size" class="text-[10px] text-emerald-300 mt-1">Camera ya Gallery • Auto compress 50–60 KB</p>
+                  <label class="block text-xs font-bold text-amber-300 mb-1">Customer Photo (Optional)</label>
+                  <input id="adm-cust-photo-camera" type="file" accept="image/*" capture="environment" onchange="previewAdminCustomerPhoto(event)" class="hidden"/>
+                  <input id="adm-cust-photo-gallery" type="file" accept="image/*" onchange="previewAdminCustomerPhoto(event)" class="hidden"/>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="document.getElementById('adm-cust-photo-camera').click()" class="pill-dark px-3 py-2 rounded-lg text-xs">📷 Camera</button>
+                    <button type="button" onclick="document.getElementById('adm-cust-photo-gallery').click()" class="pill-dark px-3 py-2 rounded-lg text-xs">🖼️ Gallery</button>
+                  </div>
+                  <p id="adm-cust-photo-size" class="text-[10px] text-emerald-300 mt-1">Auto compress target 50–60 KB</p>
                 </div>
               </div>
             </div>
-            <button type="submit" class="pill-gold px-4 py-2 rounded-xl text-xs font-black">+ Save Customer to Directory</button>
+            <div class="flex flex-wrap gap-2"><button id="adm-cust-save-btn" type="submit" class="pill-gold px-4 py-2 rounded-xl text-xs font-black">+ Save Customer to Directory</button><button id="adm-cust-cancel-edit" type="button" onclick="cancelCustomerDirectoryEdit()" class="hidden pill-dark px-4 py-2 rounded-xl text-xs">Cancel Edit</button></div>
           </form>
 
           <input id="cust-dir-search" type="text" placeholder="Customer naam ya mobile number se khojein..." oninput="renderCustomerDirectory()" class="input-emerald text-xs" />
@@ -1358,6 +1364,23 @@ end $;</pre>
     </div>
   </div>
 
+  <div id="admin-customer-view-modal" class="hidden fixed inset-0 z-[85] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="card-3d max-w-md w-full p-5 border border-amber-400/50 space-y-3 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between"><h3 class="text-lg font-black text-amber-300">👤 Customer Details</h3><button type="button" onclick="closeModal('admin-customer-view-modal')" class="text-xl text-emerald-200">✕</button></div>
+      <div class="flex justify-center"><img id="adm-cust-view-photo" class="hidden w-28 h-28 rounded-full object-cover border-2 border-amber-400" alt="Customer photo"/><div id="adm-cust-view-placeholder" class="w-28 h-28 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-4xl">👤</div></div>
+      <div class="rounded-xl bg-[#051e16] p-3 space-y-2 text-sm">
+        <p><span class="text-emerald-400">Name:</span> <strong id="adm-cust-view-name" class="text-white"></strong></p>
+        <p><span class="text-emerald-400">Mobile:</span> <strong id="adm-cust-view-phone" class="text-white"></strong></p>
+        <p><span class="text-emerald-400">Address:</span> <strong id="adm-cust-view-address" class="text-white"></strong></p>
+        <p><span class="text-emerald-400">Points:</span> <strong id="adm-cust-view-points" class="text-white"></strong></p>
+        <p><span class="text-emerald-400">Orders / Bills:</span> <strong id="adm-cust-view-orders" class="text-white"></strong></p>
+        <p><span class="text-emerald-400">Total Purchase:</span> <strong id="adm-cust-view-spend" class="text-white"></strong></p>
+        <p><span class="text-emerald-400">Last Active:</span> <strong id="adm-cust-view-active" class="text-white"></strong></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2"><button id="adm-cust-view-edit" type="button" class="pill-gold py-2 rounded-xl text-xs font-black">✏️ Edit</button><button id="adm-cust-view-delete" type="button" class="bg-red-900 text-white py-2 rounded-xl text-xs font-black">🗑️ Delete</button></div>
+    </div>
+  </div>
+
   <div id="admin-auth-modal" class="hidden fixed inset-0 z-[70] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="card-3d max-w-sm w-full p-5 border border-[#f5b921]/60 space-y-3">
       <div class="text-center"><div class="text-3xl">🔐</div><h3 class="text-lg font-black text-[#f5b921]">Administrator Login</h3><p class="text-xs text-emerald-200">Admin POS access ke liye Supabase login zaroori hai</p></div>
@@ -1853,41 +1876,116 @@ end $;</pre>
       const img = document.getElementById('adm-cust-photo-preview');
       img.src = url; img.classList.remove('hidden');
       document.getElementById('adm-cust-photo-placeholder').classList.add('hidden');
-      document.getElementById('adm-cust-photo-size').textContent = 'Photo selected • save karne par 50–60 KB target';
+      document.getElementById('adm-cust-photo-size').textContent = 'Photo selected • save par 50–60 KB compress hogi';
+    }
+
+    async function saveAdminDirectoryPhoto(customer) {
+      if (!adminDirectoryPhotoFile) return;
+      const client = await waitForAuthClient();
+      const blob = await compressCustomerPhoto(adminDirectoryPhotoFile);
+      if (blob.size > 60 * 1024) throw new Error('Photo 60 KB se kam nahi hui. Chhoti photo chunein.');
+      const path = authenticatedProfile.userId + '/directory-' + customer.id + '.jpg';
+      const { error } = await client.storage.from('customer-avatars').upload(path, blob, { contentType:'image/jpeg', upsert:true, cacheControl:'3600' });
+      if (error) throw error;
+      customer.photoPath = path;
+      adminDirectoryPhotoUrls[customer.id] = null;
+      document.getElementById('adm-cust-photo-size').textContent = 'Saved • ' + Math.round(blob.size / 1024) + ' KB';
     }
 
     async function handleAdminAddCustomer(e) {
       e.preventDefault();
       try {
-        if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
-          throw new Error('Customer photo ke liye Admin login required hai.');
+        if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') throw new Error('Admin login required.');
+        const editId = document.getElementById('adm-cust-edit-id').value;
+        const name = document.getElementById('adm-cust-name').value.trim();
+        const phone = document.getElementById('adm-cust-phone').value.trim();
+        const address = document.getElementById('adm-cust-address').value.trim();
+        if (editId) {
+          const customer = appState.customers.find(c => c.id === editId);
+          if (!customer) throw new Error('Customer record nahi mila.');
+          const cleanPhone = phone.replace(/\\D/g, '').slice(-10);
+          if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\\D/g,'').endsWith(cleanPhone))) throw new Error('Ye mobile number kisi aur customer ka hai.');
+          customer.name = name; customer.phone = cleanPhone || phone; customer.address = address;
+          await saveAdminDirectoryPhoto(customer);
+          saveState(true); cancelCustomerDirectoryEdit(); renderAll();
+          showToast('Customer details update ho gayi.', 'success');
+        } else {
+          const customer = upsertCustomerRecord({ name, phone, address, addPoints: 0 });
+          if (!customer) throw new Error('Customer ka naam ya mobile number bharein.');
+          await saveAdminDirectoryPhoto(customer);
+          saveState(true); e.target.reset(); resetAdminCustomerPhoto(); renderAll();
+          showToast('Customer directory mein save ho gaya.', 'success');
         }
-        const customer = upsertCustomerRecord({
-          name: document.getElementById('adm-cust-name').value.trim(),
-          phone: document.getElementById('adm-cust-phone').value.trim(),
-          address: document.getElementById('adm-cust-address').value.trim(),
-          addPoints: 50
-        });
-        if (!customer) throw new Error('Customer ka naam ya mobile number bharein.');
-        if (adminDirectoryPhotoFile) {
-          const client = await waitForAuthClient();
-          const blob = await compressCustomerPhoto(adminDirectoryPhotoFile);
-          if (blob.size > 60 * 1024) throw new Error('Photo 60 KB se kam nahi hui. Chhoti photo chunein.');
-          const path = authenticatedProfile.userId + '/directory-' + customer.id + '.jpg';
-          const { error } = await client.storage.from('customer-avatars').upload(path, blob, { contentType:'image/jpeg', upsert:true, cacheControl:'3600' });
-          if (error) throw error;
-          customer.photoPath = path;
-          adminDirectoryPhotoUrls[customer.id] = null;
-          document.getElementById('adm-cust-photo-size').textContent = 'Saved • ' + Math.round(blob.size / 1024) + ' KB';
-        }
-        saveState(true);
-        e.target.reset();
-        adminDirectoryPhotoFile = null;
-        document.getElementById('adm-cust-photo-preview').classList.add('hidden');
-        document.getElementById('adm-cust-photo-placeholder').classList.remove('hidden');
-        renderAll();
-        showToast('Customer directory mein save ho gaya.', 'success');
       } catch (err) { showToast(err.message || 'Customer save nahi hua.', 'error'); }
+    }
+
+    function resetAdminCustomerPhoto() {
+      adminDirectoryPhotoFile = null;
+      ['adm-cust-photo-camera','adm-cust-photo-gallery'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+      document.getElementById('adm-cust-photo-preview').classList.add('hidden');
+      document.getElementById('adm-cust-photo-placeholder').classList.remove('hidden');
+      document.getElementById('adm-cust-photo-size').textContent = 'Auto compress target 50–60 KB';
+    }
+
+    function cancelCustomerDirectoryEdit() {
+      const form = document.querySelector('#atab-customers form');
+      form.reset();
+      document.getElementById('adm-cust-edit-id').value = '';
+      document.getElementById('adm-cust-form-title').textContent = '+ Naya Customer Add Karein';
+      document.getElementById('adm-cust-save-btn').textContent = '+ Save Customer to Directory';
+      document.getElementById('adm-cust-cancel-edit').classList.add('hidden');
+      resetAdminCustomerPhoto();
+    }
+
+    function editCustomerDirectoryRecord(id) {
+      const c = appState.customers.find(x => x.id === id);
+      if (!c) return showToast('Customer record nahi mila.', 'error');
+      closeModal('admin-customer-view-modal');
+      document.getElementById('adm-cust-edit-id').value = c.id;
+      document.getElementById('adm-cust-name').value = c.name || '';
+      document.getElementById('adm-cust-phone').value = c.phone || '';
+      document.getElementById('adm-cust-address').value = c.address || '';
+      document.getElementById('adm-cust-form-title').textContent = '✏️ Customer Details Edit Karein';
+      document.getElementById('adm-cust-save-btn').textContent = '💾 Update Customer';
+      document.getElementById('adm-cust-cancel-edit').classList.remove('hidden');
+      resetAdminCustomerPhoto();
+      if (c.photoPath && adminDirectoryPhotoUrls[c.id]) {
+        const img=document.getElementById('adm-cust-photo-preview'); img.src=adminDirectoryPhotoUrls[c.id]; img.classList.remove('hidden');
+        document.getElementById('adm-cust-photo-placeholder').classList.add('hidden');
+      }
+      document.getElementById('atab-customers').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    function viewCustomerDirectoryRecord(id) {
+      const c = appState.customers.find(x => x.id === id);
+      if (!c) return;
+      const set=(key,value)=>document.getElementById('adm-cust-view-'+key).textContent=value || '—';
+      set('name',c.name); set('phone',c.phone); set('address',c.address); set('points',String(c.points||0));
+      set('orders',String(c.totalOrders||0)); set('spend','Rs '+Math.round(c.totalSpend||0));
+      set('active',c.lastActive ? new Date(c.lastActive).toLocaleString() : '—');
+      const photo=document.getElementById('adm-cust-view-photo'), placeholder=document.getElementById('adm-cust-view-placeholder');
+      if(c.photoPath && adminDirectoryPhotoUrls[c.id]) { photo.src=adminDirectoryPhotoUrls[c.id]; photo.classList.remove('hidden'); placeholder.classList.add('hidden'); }
+      else { photo.classList.add('hidden'); placeholder.classList.remove('hidden'); }
+      document.getElementById('adm-cust-view-edit').onclick=()=>editCustomerDirectoryRecord(id);
+      document.getElementById('adm-cust-view-delete').onclick=()=>deleteCustomerDirectoryRecord(id);
+      document.getElementById('admin-customer-view-modal').classList.remove('hidden');
+    }
+
+    async function deleteCustomerDirectoryRecord(id) {
+      if (!confirm('Is customer ka directory record delete karein? Billing aur order history ko nahi chhedenge.')) return;
+      try {
+        if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') throw new Error('Admin login required.');
+        const c=appState.customers.find(x=>x.id===id); if(!c) return;
+        if(c.photoPath) {
+          const client=await waitForAuthClient();
+          const {error}=await client.storage.from('customer-avatars').remove([c.photoPath]);
+          if(error) console.warn('Photo cleanup:',error.message);
+        }
+        appState.customers=appState.customers.filter(x=>x.id!==id);
+        delete adminDirectoryPhotoUrls[id];
+        saveState(true); closeModal('admin-customer-view-modal'); renderAll();
+        showToast('Customer directory record delete ho gaya. Bills/orders safe hain.', 'success');
+      } catch(err) { showToast(err.message || 'Delete nahi hua.', 'error'); }
     }
 
     function renderCustomerDirectory() {
@@ -1896,12 +1994,7 @@ end $;</pre>
       const list = appState.customers.filter(c =>
         !q || c.name.toLowerCase().includes(q) || (c.phone || '').includes(q) || (c.address || '').toLowerCase().includes(q)
       );
-
-      if (!list.length) {
-        box.innerHTML = `<div class="card-3d p-5 text-center text-xs text-emerald-200">Koi customer record nahi mila.</div>`;
-        return;
-      }
-
+      if (!list.length) { box.innerHTML = `<div class="card-3d p-5 text-center text-xs text-emerald-200">Koi customer record nahi mila.</div>`; return; }
       const photoRows = list.filter(c => c.photoPath && !adminDirectoryPhotoUrls[c.id]);
       if (photoRows.length && authenticatedProfile?.role === 'ADMIN' && authenticatedProfile?.authRole === 'ADMIN') {
         (async () => {
@@ -1920,28 +2013,22 @@ end $;</pre>
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               ${c.photoPath && adminDirectoryPhotoUrls[c.id] ? `<img src="${adminDirectoryPhotoUrls[c.id]}" alt="Customer photo" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shrink-0"/>` : `<div class="w-12 h-12 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-xl shrink-0">👤</div>`}
-              <div class="min-w-0">
-              <h3 class="font-extrabold text-sm text-white">${c.name}</h3>
-              <p class="text-xs font-mono-num text-emerald-300">📱 ${c.phone || 'N/A'}</p>
-              ${c.address ? `<p class="text-[11px] text-emerald-200/80 mt-0.5">📍 ${c.address}</p>` : ''}
-              </div>
+              <div class="min-w-0"><h3 class="font-extrabold text-sm text-white">${c.name}</h3><p class="text-xs font-mono-num text-emerald-300">📱 ${c.phone || 'N/A'}</p>${c.address ? `<p class="text-[11px] text-emerald-200/80 mt-0.5">📍 ${c.address}</p>` : ''}</div>
             </div>
-            <span class="bg-[#f5b921] text-black text-[10px] font-black px-2.5 py-1 rounded-full shrink-0">
-              🎁 ${c.points || 0} Pts
-            </span>
+            <span class="bg-[#f5b921] text-black text-[10px] font-black px-2.5 py-1 rounded-full shrink-0">🎁 ${c.points || 0} Pts</span>
           </div>
-
           <div class="grid grid-cols-2 gap-2 bg-[#051e16] rounded-xl p-2 text-center text-xs">
             <div><span class="text-[10px] text-emerald-400 block">Total Orders/Bills</span><strong class="font-mono-num">${c.totalOrders || 0}</strong></div>
             <div><span class="text-[10px] text-emerald-400 block">Total Kharidari</span><strong class="font-mono-num text-[#f5b921]">Rs ${Math.round(c.totalSpend || 0)}</strong></div>
           </div>
-
-          <div class="flex gap-2 pt-1">
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="viewCustomerDirectoryRecord('${c.id}')" class="pill-dark px-3 py-1.5 rounded-xl text-xs">👁️ View</button>
+            <button onclick="editCustomerDirectoryRecord('${c.id}')" class="pill-dark px-3 py-1.5 rounded-xl text-xs">✏️ Edit</button>
             <button onclick="openAdminChatForCustomer('${c.phone}', '${c.name}')" class="pill-dark px-3 py-1.5 rounded-xl text-xs">💬 Chat</button>
             <button onclick="quickBillForCustomer('${c.id}')" class="pill-gold px-3 py-1.5 rounded-xl text-xs">🧾 Quick Bill</button>
+            <button onclick="deleteCustomerDirectoryRecord('${c.id}')" class="bg-red-900 text-white px-3 py-1.5 rounded-xl text-xs">🗑️ Delete</button>
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     function quickBillForCustomer(custId) {
