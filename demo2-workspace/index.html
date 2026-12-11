@@ -139,18 +139,24 @@
       object-fit: cover !important;
     }
 
+    @page { size: A4 portrait; margin: 10mm; }
     @media print {
-      body * { visibility: hidden; }
-      #print-area, #print-area * { visibility: visible; }
+      html, body { width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
       #print-area {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        background: #ffffff !important;
-        color: #000000 !important;
-        padding: 16px;
-        z-index: 99999;
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important; top: 0 !important;
+        width: 100% !important; max-width: none !important;
+        margin: 0 !important; padding: 0 !important;
+        background: #ffffff !important; color: #173c32 !important;
+        z-index: 999999 !important; overflow: visible !important;
+        transform: none !important; zoom: 1 !important;
       }
+      #print-area table { width: 100% !important; font-size: 10pt !important; }
+      #print-area th, #print-area td { padding: 7px !important; }
+      #print-area header, #print-area section, #print-area table { break-inside: avoid; page-break-inside: avoid; }
     }
   </style>
 </head>
@@ -3726,11 +3732,44 @@ end $;</pre>
     function printStaffStatement(i){
       const m=staffDirectory[i];if(!m)return;
       const logs=Array.isArray(m.sessions)?m.sessions:[];
-      const total=logs.reduce((a,x)=>a+Number(x.pay_amount||0),0);
+      const rate=Number(m.hourly_rate||0);
+      const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const money=v=>'₹'+Number(v||0).toFixed(2);
+      const date=v=>v?new Date(v).toLocaleString('en-IN'):'—';
+      const workedMs=x=>x.ended_at?Math.max(0,Number(x.worked_minutes||0))*60000:Math.max(0,Date.now()-Date.parse(x.started_at));
+      const totalMs=logs.reduce((sum,x)=>sum+workedMs(x),0);
+      const totalPay=logs.reduce((sum,x)=>sum+(x.ended_at?Number(x.pay_amount||0):(workedMs(x)/3600000)*rate),0);
       const area=document.getElementById('print-area');
-      const esc=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      area.innerHTML='<div style="font-family:Arial;color:#111;max-width:700px;margin:auto"><h2>Staff Duty Statement</h2><h3>'+esc(m.full_name||m.username)+'</h3><p>Role: '+esc(m.duty_role)+' | Phone: '+esc(m.phone||'—')+'</p><p>Hourly Rate: ₹'+Number(m.hourly_rate||0).toFixed(2)+'</p><hr/><table style="width:100%;border-collapse:collapse"><tr><th align="left">Start</th><th align="left">End</th><th align="right">Worked</th><th align="right">Pay</th></tr>'+logs.map(x=>'<tr><td>'+esc(new Date(x.started_at).toLocaleString())+'</td><td>'+esc(x.ended_at?new Date(x.ended_at).toLocaleString():'Duty ON')+'</td><td align="right">'+staffDuration(Number(x.worked_minutes||0)*60000)+'</td><td align="right">₹'+Number(x.pay_amount||0).toFixed(2)+'</td></tr>').join('')+'</table><hr/><h3>Total Pay: ₹'+total.toFixed(2)+'</h3></div>';
-      area.classList.remove('hidden');window.print();area.classList.add('hidden');
+      area.innerHTML=`
+        <div style="font-family:Arial,Helvetica,sans-serif;color:#173c32;width:100%;max-width:100%;margin:0 auto;background:#fff;box-sizing:border-box">
+          <header style="background:#08785b;color:#fff;padding:22px 24px;border-bottom:7px solid #e8c83c">
+            <div style="font-size:12px;letter-spacing:2px;font-weight:700">ACHARYA SMART FOOD CART</div>
+            <div style="font-size:25px;font-weight:800;margin-top:8px">Duty &amp; Salary Record</div>
+          </header>
+          <main style="padding:24px 20px">
+            <h1 style="font-size:24px;color:#08785b;margin:0 0 20px;font-weight:800">${esc(String(m.duty_role||'STAFF').toUpperCase())} Duty Statement</h1>
+            <h2 style="font-size:21px;margin:0 0 8px;color:#173c32">${esc(m.full_name||m.username)}</h2>
+            <p style="font-size:13px;margin:0 0 22px;color:#52675f">Phone: ${esc(m.phone||'—')} &nbsp; | &nbsp; Generated: ${date(new Date().toISOString())}</p>
+            <section style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+              <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">TOTAL DUTY</div><div style="font-size:22px;font-weight:800;margin-top:8px">${staffDuration(totalMs)}</div></div>
+              <div style="border:1px solid #cfe4db;border-radius:12px;background:#f1faf5;padding:16px"><div style="font-size:12px;color:#58766b;letter-spacing:1px">HOURLY RATE</div><div style="font-size:22px;font-weight:800;margin-top:8px">${money(rate)}</div></div>
+            </section>
+            <section style="border:1px solid #eadb8c;border-radius:12px;background:#fff9df;padding:16px;margin-bottom:28px">
+              <div style="font-size:12px;color:#80621b;letter-spacing:1px">ESTIMATED EARNED</div>
+              <div style="font-size:25px;font-weight:800;color:#805b08;margin-top:8px">${money(totalPay)}</div>
+            </section>
+            <h2 style="font-size:20px;color:#08785b;margin:0 0 12px">Shift Details</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
+              <thead><tr style="background:#e8f5ee;color:#205b48"><th style="border:1px solid #cbded5;padding:10px;text-align:left;width:7%">#</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty start</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duty end</th><th style="border:1px solid #cbded5;padding:10px;text-align:left">Duration</th><th style="border:1px solid #cbded5;padding:10px;text-align:right">Pay</th></tr></thead>
+              <tbody>${logs.length?logs.map((x,n)=>'<tr><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+(n+1)+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(date(x.started_at))+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top;overflow-wrap:anywhere">'+esc(x.ended_at?date(x.ended_at):'Duty ON')+'</td><td style="border:1px solid #d7e1dc;padding:10px;vertical-align:top">'+esc(staffDuration(workedMs(x)))+'</td><td style="border:1px solid #d7e1dc;padding:10px;text-align:right;vertical-align:top">'+money(x.ended_at?x.pay_amount:(workedMs(x)/3600000)*rate)+'</td></tr>').join(''):'<tr><td colspan="5" style="border:1px solid #d7e1dc;padding:16px;text-align:center">No duty records found.</td></tr>'}</tbody>
+            </table>
+            <p style="margin:28px 0 0;padding:18px 8px;border-top:1px solid #dce5e0;text-align:center;color:#71847c;font-size:12px;line-height:1.6">Generated from Acharya Smart Food Cart · Please verify before payment.</p>
+          </main>
+        </div>`;
+      area.classList.remove('hidden');
+      const cleanup=()=>{area.classList.add('hidden');window.removeEventListener('afterprint',cleanup);};
+      window.addEventListener('afterprint',cleanup,{once:true});
+      setTimeout(()=>window.print(),150);
     }
 
     let myStaffProfile = null;
