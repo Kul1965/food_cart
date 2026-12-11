@@ -3555,14 +3555,13 @@ end $;</pre>
           .eq('id', 'main_shop')
           .maybeSingle();
         if (error) throw error;
+        supabaseClient = client;
         if (!data || !data.payload || typeof data.payload !== 'object') {
-          supabaseClient = null;
           if (statusEl) statusEl.textContent = 'Cloud: Empty';
           if (!silent) showToast('Cloud table khali hai. Pehle local data check karein, phir Push Data dabayein.', 'warning');
           return false;
         }
 
-        supabaseClient = client;
         lastCloudUpdatedAt = Date.parse(data.updated_at || '') || 0;
         appState = {
           ...appState,
