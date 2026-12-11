@@ -2926,6 +2926,13 @@ end $;</pre>
       btn.innerHTML = '⏹ Stop Camera';
       posScanner = new Html5Qrcode('pos-qr-reader');
       let lastT = 0;
+      if (typeof Html5Qrcode === 'undefined') {
+        posScanner = null;
+        box.classList.add('hidden');
+        btn.innerHTML = '📷 Start Camera';
+        showToast('QR scanner library load nahi hui. Internet check karke refresh karein.', 'warning');
+        return;
+      }
       posScanner.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 220, height: 220 } },
@@ -2934,8 +2941,10 @@ end $;</pre>
           if (now - lastT > 1500) { lastT = now; handleScannedCode(decoded); }
         },
         () => {}
-      ).catch(() => {
-        showToast('Camera unavailable! HTTPS (GitHub Pages) par kholein ya Demo Scan use karein.', 'warning');
+      ).catch((err) => {
+        console.error('Billing camera start failed:', err);
+        const reason = err && (err.name || err.message) ? [err.name, err.message].filter(Boolean).join(': ') : 'Unknown camera error';
+        showToast('Billing camera error: ' + reason, 'warning');
         box.classList.add('hidden');
         btn.innerHTML = '📷 Start Camera';
         posScanner = null;
