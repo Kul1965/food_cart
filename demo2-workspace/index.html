@@ -931,7 +931,8 @@
                 <button type="button" onclick="sendAdminQuickReply('🙏 Namaste! Aapka order confirm ho gaya hai, jald deliver hoga.')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">✅ Order Confirmed</button>
                 <button type="button" onclick="sendAdminQuickReply('🎁 Aaj ka Special Offer: Rs 500+ ke order par Free Home Delivery + Extra Chhoot!')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🎁 Send Offer</button>
                 <button type="button" onclick="sendAdminQuickReply('🛵 Hamara delivery boy aapka saman lekar nikal chuka hai!')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🛵 Out for Delivery</button>
-                <button type="button" onclick="sendAdminQuickReply('🙏 Namaste! Aapke Customer Login Details:\nUsername: [YAHAN USERNAME LIKHEIN]\nTemporary Password: [YAHAN PASSWORD LIKHEIN]\nLogin ke baad password badal sakte hain.')" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🔐 Username / Password</button>
+                <button type="button" onclick="loadCustomerCredentialPreset()" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">🔐 Username / Password</button>
+                <button type="button" onclick="saveCustomerCredentialPreset()" class="pill-dark px-2.5 py-1 rounded-full text-[10px] shrink-0">💾 Save</button>
               </div>
               <div class="flex gap-2 items-center">
                 <input id="admin-chat-input" type="text" required placeholder="Customer ko message likhein..." class="input-emerald text-xs flex-1 min-w-0" />
@@ -3963,6 +3964,10 @@ end $;</pre>
         if (data?.error) throw new Error(data.error);
         if (!data?.user_id) throw new Error('Account bana, lekin customer ID response nahi mila. Admin se contact karein.');
         const credentialMessage = '🙏 Namaste '+name+' ji! Aapka Customer account ban gaya hai.\nUsername: '+username+'\nTemporary Password: '+password+'\nCustomer Store par login karein. Login ke baad password badal lena.';
+        const presetStore = getCredentialPresetStore();
+        presetStore[data.user_id] = { message: credentialMessage, updatedAt: new Date().toISOString() };
+        try { localStorage.setItem('demo2_admin_customer_credential_presets',JSON.stringify(presetStore)); }
+        catch (_) { console.warn('Credential preset could not be stored in this browser.'); }
         const {error:messageError} = await supabaseClient.from('demo2_customer_chat_messages').insert({
           customer_id:data.user_id,sender_id:authenticatedProfile.userId,sender_role:'ADMIN',body:credentialMessage
         });
@@ -4120,6 +4125,41 @@ end $;</pre>
       } catch (err) {
         showToast(err.message || 'Chat clear nahi hui.','error');
       }
+    }
+
+    function getCredentialPresetStore() {
+      try { return JSON.parse(localStorage.getItem('demo2_admin_customer_credential_presets') || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function saveCustomerCredentialPreset() {
+      const customerId = document.getElementById('admin-chat-thread-select')?.value;
+      const input = document.getElementById('admin-chat-input');
+      if (!customerId || !input) return showToast('Pehle customer select karein.','warning');
+      const message = String(input.value || '').trim();
+      if (!message) return showToast('Pehle Username / Password message bharein.','warning');
+      const store = getCredentialPresetStore();
+      store[customerId] = { message, updatedAt: new Date().toISOString() };
+      try {
+        localStorage.setItem('demo2_admin_customer_credential_presets',JSON.stringify(store));
+        showToast('Is customer ka ready message save ho gaya.','success');
+      } catch (_) { showToast('Browser mein preset save nahi ho paya.','error'); }
+    }
+
+    function loadCustomerCredentialPreset() {
+      const customerId = document.getElementById('admin-chat-thread-select')?.value;
+      const input = document.getElementById('admin-chat-input');
+      if (!customerId || !input) return showToast('Pehle customer select karein.','warning');
+      const saved = getCredentialPresetStore()[customerId];
+      if (saved?.message) {
+        input.value = saved.message;
+        input.focus();
+        return showToast('Saved message ready hai. Edit, Save ya Send karein.','success');
+      }
+      const customer = liveChatContacts.find(c => String(c.id) === String(customerId));
+      input.value = '🙏 Namaste '+(customer?.name || 'Customer')+' ji! Aapke Customer Login Details:\nUsername: [USERNAME]\nTemporary Password: [TEMPORARY PASSWORD]\nLogin ke baad password badal lena.';
+      input.focus();
+      showToast('Username aur temporary password bharein, phir 💾 Save dabayein.','info');
     }
 
     async function handleAdminSendMessage(e) {
