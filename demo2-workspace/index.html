@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#051c14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SmartRetail Pro" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./pwa/icon-192.svg" />
+  <link rel="apple-touch-icon" href="./pwa/icon-192.svg" />
   <title>SmartRetail Pro POS & Customer Storefront</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -372,6 +380,7 @@
               <button onclick="openAccountManager(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-amber-300"><span class="block text-xl mb-1">🔐</span>Create Customer / Staff Login</button>
               <button onclick="exportJsonBackup(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-[#f5b921]"><span class="block text-xl mb-1">💾</span>Download JSON Backup</button>
               <button onclick="logoutAccount(); closeTopDropdown()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-rose-300"><span class="block text-xl mb-1">🚪</span>Secure Logout</button>
+              <button id="install-app-menu-btn" onclick="installSmartRetailApp()" class="card-3d p-3 rounded-xl min-h-[84px] text-left text-xs font-bold text-amber-300"><span class="block text-xl mb-1">📲</span>Install App</button>
             </div>
 
 
@@ -5412,6 +5421,46 @@ end $;</pre>
       const ta = document.createElement('textarea');
       ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
       showToast('SQL Code Copied!', 'success');
+    }
+  </script>
+  <script>
+    // PWA install support. The app continues to work normally in the browser.
+    let smartRetailInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      smartRetailInstallPrompt = event;
+      const installButton = document.getElementById('install-app-menu-btn');
+      if (installButton) installButton.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      smartRetailInstallPrompt = null;
+      const installButton = document.getElementById('install-app-menu-btn');
+      if (installButton) installButton.classList.add('hidden');
+      if (typeof showToast === 'function') showToast('SmartRetail Pro app install ho gaya!', 'success');
+    });
+
+    async function installSmartRetailApp() {
+      if (!smartRetailInstallPrompt) {
+        const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const message = isAppleMobile
+          ? 'Safari ke Share button par tap karein, phir Add to Home Screen chunein.'
+          : 'Chrome menu (⋮) kholein aur Install app ya Add to Home screen chunein. Agar option na aaye to page ek baar reload karein.';
+        if (typeof showToast === 'function') showToast(message, 'info');
+        else alert(message);
+        return;
+      }
+      smartRetailInstallPrompt.prompt();
+      await smartRetailInstallPrompt.userChoice;
+      smartRetailInstallPrompt = null;
+    }
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js', { scope: './' })
+          .catch((error) => console.warn('App offline shell registration failed:', error));
+      });
     }
   </script>
 </body>
