@@ -474,7 +474,7 @@
               <div>
                 <p class="text-xs font-semibold text-emerald-100/90 leading-snug">Stock Value<br>(Kharid Rate)</p>
                 <p id="dash-stock-value" class="text-lg sm:text-2xl font-black text-[#f5b921] mt-1.5 font-mono-num">Rs 0</p>
-                <p class="text-[10px] text-emerald-300 mt-0.5">Inventory Worth</p>
+                <p class="text-[10px] text-emerald-300 mt-0.5">Inventory Worth (Avg. Cost)</p>
               </div>
               <div class="w-12 h-12 rounded-2xl bg-[#051e16] border border-emerald-700/50 flex items-center justify-center text-2xl shrink-0">💎</div>
             </div>
@@ -483,7 +483,7 @@
               <div>
                 <p class="text-xs font-semibold text-emerald-100/90 leading-snug">Total Kharid<br>(Purchases)</p>
                 <p id="dash-total-purchase" class="text-lg sm:text-2xl font-black text-[#f5b921] mt-1.5 font-mono-num">Rs 0</p>
-                <p id="dash-purchase-count" class="text-[10px] text-emerald-300 mt-0.5">0 Entries</p>
+                <p id="dash-purchase-count" class="text-[10px] text-emerald-300 mt-0.5">0 Entries · Net of Returns</p>
               </div>
               <div class="w-12 h-12 rounded-2xl bg-[#051e16] border border-emerald-700/50 flex items-center justify-center text-2xl shrink-0">📥</div>
             </div>
@@ -2403,7 +2403,7 @@ end $;</pre>
       const todaySales = appState.sales.filter(s => (!s.returned || (s.returnedItems && s.returnedItems.length)) && (s.date || '').startsWith(today));
       const todaySalesAmt = todaySales.reduce((s, x) => s + Math.max(0, Number(x.grandTotal || 0) - Number(x.returnedAmount || 0)), 0);
       const totalProfit = appState.sales.reduce((s, x) => s + calculateSaleNetProfit(x), 0);
-      const totalPurchaseAmt = appState.purchases.reduce((s, x) => s + Number(x.totalCost || 0), 0);
+      const totalPurchaseAmt = appState.purchases.reduce((s, x) => s + Math.max(0, Number(x.totalCost || 0) - Number(x.returnedCost || 0)), 0);
       const pendingOrders = appState.onlineOrders.filter(o => o.status !== 'Delivered').length;
       const unreadMsgs = appState.messages.filter(m => m.sender === 'customer' && !m.readByAdmin).length;
       const avgRating = appState.reviews.length
@@ -3264,7 +3264,15 @@ end $;</pre>
 
       let target = appState.products.find(p => p.id === existingId || p.code.toLowerCase() === code.toLowerCase());
       if (target) {
-        Object.assign(target, { name, category, cost, price, discount, gstRate, offerTag, stock: Number(target.stock || 0) + qty });
+        // Moving weighted-average purchase cost: keep the value of old stock
+        // instead of replacing its cost with the latest supplier rate.
+        const oldStock = Math.max(0, Number(target.stock || 0));
+        const oldUnitCost = Math.max(0, Number(target.cost || 0));
+        const nextStock = oldStock + qty;
+        const averageCost = nextStock > 0
+          ? ((oldStock * oldUnitCost) + (qty * cost)) / nextStock
+          : cost;
+        Object.assign(target, { name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock });
       } else {
         target = { id: 'p_' + Date.now(), code, name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0 };
         appState.products.unshift(target);
