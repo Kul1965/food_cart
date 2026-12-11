@@ -1966,8 +1966,8 @@ end $;</pre>
         if (editId) {
           const customer = appState.customers.find(c => c.id === editId);
           if (!customer) throw new Error('Customer record nahi mila.');
-          const cleanPhone = phone.replace(/\\D/g, '').slice(-10);
-          if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\\D/g,'').endsWith(cleanPhone))) throw new Error('Ye mobile number kisi aur customer ka hai.');
+          const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+          if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\D/g,'').endsWith(cleanPhone))) throw new Error('Ye mobile number kisi aur customer ka hai.');
           customer.name = name; customer.phone = cleanPhone || phone; customer.address = address;
           await saveAdminDirectoryPhoto(customer);
           saveState(true); cancelCustomerDirectoryEdit(); renderAll();
@@ -3572,7 +3572,7 @@ end $;</pre>
         const id=document.getElementById('staff-selected-id').value;
         const m=staffMemberMatches.find(x=>String(x.member_id||x.id)===String(id));
         if(!id||!m)throw new Error('Pehle Member search karke select karein.');
-        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\\D/g,'').slice(-8));
+        const username=String(m.username||'').trim()||('staff'+String(m.phone||Date.now()).replace(/\D/g,'').slice(-8));
         const password=document.getElementById('staff-selected-password').value;
         const role=document.getElementById('staff-selected-role').value;
         const rate=Math.max(0,Number(document.getElementById('staff-selected-rate').value||0));
@@ -4040,8 +4040,8 @@ end $;</pre>
     }
 
     function getDirectoryCustomerForContact(contact) {
-      const phone = String(contact?.phone || '').replace(/\\D/g,'').slice(-10);
-      return appState.customers.find(c => phone && String(c.phone || '').replace(/\\D/g,'').slice(-10) === phone)
+      const phone = String(contact?.phone || '').replace(/\D/g,'').slice(-10);
+      return appState.customers.find(c => phone && String(c.phone || '').replace(/\D/g,'').slice(-10) === phone)
         || appState.customers.find(c => String(c.name || '').trim().toLocaleLowerCase() === String(contact?.full_name || '').trim().toLocaleLowerCase());
     }
 
@@ -4066,8 +4066,8 @@ end $;</pre>
       const q = liveChatContactSearchTerm;
       const usedContactIds = new Set();
       const entries = appState.customers.map(customer => {
-        const phone = String(customer.phone || '').replace(/\\D/g,'').slice(-10);
-        const contact = liveChatContacts.find(c => phone && String(c.phone || '').replace(/\\D/g,'').slice(-10) === phone)
+        const phone = String(customer.phone || '').replace(/\D/g,'').slice(-10);
+        const contact = liveChatContacts.find(c => phone && String(c.phone || '').replace(/\D/g,'').slice(-10) === phone)
           || liveChatContacts.find(c => String(c.full_name || '').trim().toLocaleLowerCase() === String(customer.name || '').trim().toLocaleLowerCase());
         if (contact) usedContactIds.add(contact.id);
         return {customer,contact,name:customer.name || contact?.full_name || 'Customer',phone:customer.phone || contact?.phone || '',photo:adminDirectoryPhotoUrls[customer.id] || (contact ? liveChatContactPhotoUrls[contact.id] : null)};
