@@ -793,20 +793,18 @@
               </div>
             </div>
 
-            <div class="rounded-xl border border-emerald-700/70 bg-[#051e16] p-3 space-y-3">
-              <div>
-                <label class="text-xs font-bold text-amber-300 block">📸 Saman ki pehchan ke liye 1 photo</label>
-                <p class="text-[10px] text-emerald-200/80">Saamne se ek saaf photo lein. Photo 50–100 KB ke aas-paas compress hogi; product par kuch chipkana nahi hai.</p>
+            <div class="rounded-xl border border-emerald-700/70 bg-[#051e16] p-3 space-y-2">
+              <label class="text-xs font-bold text-amber-300 block">📦 Packet par laga original QR / Barcode scan karein</label>
+              <div class="flex gap-1.5">
+                <input id="pur-pack-code" type="text" placeholder="Scan hone par code yahan aayega" class="input-emerald font-mono-num text-xs min-w-0 flex-1" />
+                <button id="add-cam-btn" type="button" onclick="toggleAddCamera()" class="pill-gold px-3 rounded-xl text-xs whitespace-nowrap">📷 Scan</button>
               </div>
-              <div>
-                <label class="text-[11px] text-emerald-200">Product Photo
-                  <input id="pur-product-photo-1" type="file" accept="image/*" capture="environment" onchange="previewPurchaseProductPhoto(1)" class="block w-full mt-1 text-[10px]" />
-                  <img id="pur-product-photo-preview-1" class="hidden mt-2 w-full h-28 object-contain rounded-lg bg-black/30" alt="Product reference photo" />
-                </label>
-              </div>
-              <p id="pur-product-photo-status" class="text-[10px] text-emerald-300/80">Photos Purchase Save ke saath Supabase storage mein save hongi.</p>
+              <div id="add-qr-reader" class="hidden w-full overflow-hidden rounded-xl bg-black/60 mt-2"></div>
+              <p class="text-[10px] text-emerald-300/80">Scan hua code product ke saath save hoga. Billing mein isi packet ka barcode scan karne par item milega; koi sticker nahi chahiye.</p>
             </div>
+
             <input id="pur-code" type="hidden" />
+            <input id="pur-pack-code" type="hidden" />
             <div>
               <label class="text-xs font-bold text-emerald-200 block mb-1">Supplier / Mandi Naam</label>
               <input id="pur-supplier" type="text" value="Wholesale Mandi" class="input-emerald" />
@@ -2416,10 +2414,6 @@ end $;</pre>
           : 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
       });
 
-      if (tabId === 'purchase') {
-        const purchaseSelect = document.getElementById('pur-existing-select');
-        if (purchaseSelect && purchaseSelect.value) fillPurchaseFromExisting();
-      }
       if (tabId === 'staff') renderStaffPage();
       if (tabId === 'customers') renderCustomerDirectory();
       if (tabId === 'orders') renderAdminOrders();
@@ -3312,142 +3306,25 @@ end $;</pre>
     function populateProductDropdowns() {
       const purSel = document.getElementById('pur-existing-select');
       const qrSel = document.getElementById('qr-product-select');
-      const previousPurchaseId = purSel ? purSel.value : '';
-      const previousQrId = qrSel ? qrSel.value : '';
       const opts = appState.products.map(p => `<option value="${p.id}">${p.name} (${p.code}) - Stock: ${p.stock}</option>`).join('');
-      if (purSel) {
-        purSel.innerHTML = `<option value="">-- Naya Saman (New Product) --</option>` + opts;
-        if (previousPurchaseId && appState.products.some(p => p.id === previousPurchaseId)) purSel.value = previousPurchaseId;
-      }
-      if (qrSel) {
-        qrSel.innerHTML = opts;
-        if (previousQrId && appState.products.some(p => p.id === previousQrId)) qrSel.value = previousQrId;
-      }
+      purSel.innerHTML = `<option value="">-- Naya Saman (New Product) --</option>` + opts;
+      qrSel.innerHTML = opts;
     }
 
-    function previewPurchaseProductPhoto(slot) {
-      const input = document.getElementById('pur-product-photo-' + slot);
-      const preview = document.getElementById('pur-product-photo-preview-' + slot);
-      const file = input && input.files && input.files[0];
-      if (!file || !preview) return;
-      if (!file.type.startsWith('image/')) { input.value = ''; return showToast('Image file chunein.', 'warning'); }
-      preview.src = URL.createObjectURL(file);
-      preview.classList.remove('hidden');
-      const status = document.getElementById('pur-product-photo-status');
-      if (status) status.textContent = 'Product photo select ho gayi. Save par compress hokar upload hogi.';
-    }
-
-    async function compressProductReferencePhoto(file) {
-      const source = await createImageBitmap(file);
-      const maxSide = 640;
-      const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(source.width * scale));
-      canvas.height = Math.max(1, Math.round(source.height * scale));
-      const ctx = canvas.getContext('2d', { alpha: false });
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-      source.close?.();
-      let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.72));
-      for (const quality of [0.62, 0.52, 0.44, 0.36, 0.30]) {
-        if (blob && blob.size <= 100 * 1024) break;
-        blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-      }
-      if (!blob) throw new Error('Photo compress nahi hui.');
-      if (blob.size > 100 * 1024) throw new Error('Photo 100 KB se kam nahi hui. Thodi clear aur chhoti photo lein.');
-      return blob;
-    }
-
-    async function uploadPurchaseProductPhotos(files, productId) {
-      if (!authenticatedProfile?.userId || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
-        throw new Error('Admin session nahi mila. Dobara login karein.');
-      }
-      const client = await waitForAuthClient();
-      const uploaded = [];
-      for (let i = 0; i < files.length; i++) {
-        const item = files[i];
-        const blob = await compressProductReferencePhoto(item.file);
-        const slot = item.slot;
-        const path = authenticatedProfile.userId + '/products/' + productId + '-ref-' + slot + '.jpg';
-        const { error } = await client.storage.from('customer-avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' });
-        if (error) throw error;
-        uploaded.push(path);
-      }
-      const status = document.getElementById('pur-product-photo-status');
-      if (status) status.textContent = 'Product reference photo upload ho gayi.';
-      return uploaded;
-    }
-
-    async function showSavedPurchaseProductPhoto(product) {
-      const preview = document.getElementById('pur-product-photo-preview-1');
-      const status = document.getElementById('pur-product-photo-status');
-      const requestId = (window.__purchasePhotoPreviewRequest || 0) + 1;
-      window.__purchasePhotoPreviewRequest = requestId;
-      if (!preview) {
-        if (status) status.textContent = 'Photo preview element nahi mila. Purchase page reload karein.';
-        return;
-      }
-      preview.onload = null;
-      preview.onerror = null;
-      preview.removeAttribute('src');
-      preview.classList.remove('hidden');
-      preview.style.display = 'none';
-      const paths = Array.isArray(product?.photoPaths) ? product.photoPaths.filter(Boolean) : [];
-      if (!product) {
-        if (status) status.textContent = 'Product chunein; uski saved photo yahan dikhegi.';
-        return;
-      }
-      if (!paths.length) {
-        if (status) status.textContent = product.name + ': Supabase product record mein photoPaths nahi mila.';
-        return;
-      }
-      const path = paths[paths.length - 1];
-      if (status) status.textContent = product.name + ': photo record mila. Secure image URL ban rahi hai...';
-      try {
-        const client = await waitForAuthClient();
-        const { data, error } = await client.storage.from('customer-avatars').createSignedUrl(path, 3600);
-        if (requestId !== window.__purchasePhotoPreviewRequest) return;
-        if (error || !data?.signedUrl) throw error || new Error('Supabase ne signed URL nahi diya.');
-        preview.onload = () => {
-          if (requestId !== window.__purchasePhotoPreviewRequest) return;
-          preview.style.display = 'block';
-          preview.classList.remove('hidden');
-          if (status) status.textContent = product.name + ': photo load ho gayi (' + preview.naturalWidth + ' × ' + preview.naturalHeight + ').';
-        };
-        preview.onerror = () => {
-          if (requestId !== window.__purchasePhotoPreviewRequest) return;
-          preview.style.display = 'none';
-          if (status) status.textContent = 'Signed URL ban gaya, lekin image download fail hui. Storage response/network check karna hoga.';
-        };
-        preview.src = data.signedUrl;
-        preview.style.display = 'block';
-        if (status) status.textContent = product.name + ': secure URL mil gaya; image load ho rahi hai...';
-      } catch (err) {
-        if (requestId === window.__purchasePhotoPreviewRequest && status) {
-          status.textContent = product.name + ': photo URL error — ' + (err.message || 'Supabase Storage error');
-        }
-      }
-    }
-
-    async function fillPurchaseFromExisting() {
+    function fillPurchaseFromExisting() {
       const id = document.getElementById('pur-existing-select').value;
-      if (!id) {
-        document.getElementById('pur-name').value = '';
-        document.getElementById('pur-code').value = '';
-        await showSavedPurchaseProductPhoto(null);
-        return;
-      }
+      if (!id) { document.getElementById('pur-name').value = ''; document.getElementById('pur-code').value = ''; return; }
       const p = appState.products.find(x => x.id === id);
       if (!p) return;
       document.getElementById('pur-name').value = p.name;
       document.getElementById('pur-category').value = p.category || 'Grocery';
       document.getElementById('pur-code').value = p.code;
+      document.getElementById('pur-pack-code').value = Array.isArray(p.barcodeAliases) ? (p.barcodeAliases[0] || '') : '';
       document.getElementById('pur-cost').value = p.cost;
       document.getElementById('pur-price').value = p.price;
       document.getElementById('pur-discount').value = p.discount || 0;
       document.getElementById('pur-gst').value = p.gstRate || 0;
       document.getElementById('pur-offer-tag').value = p.offerTag || '';
-      await showSavedPurchaseProductPhoto(p);
       previewPurchaseMargin();
     }
 
@@ -3508,12 +3385,12 @@ end $;</pre>
 
     async function handlePurchaseSubmit(e) {
       e.preventDefault();
-      const photoFiles = [{ slot: 1, file: document.getElementById('pur-product-photo-1')?.files?.[0] }].filter(item => item.file);
       const existingId = document.getElementById('pur-existing-select').value;
       const selectedExisting = appState.products.find(p => p.id === existingId);
       const name = document.getElementById('pur-name').value.trim();
       const category = document.getElementById('pur-category').value.trim() || 'General';
       const code = document.getElementById('pur-code').value.trim() || (selectedExisting ? selectedExisting.code : ('SRM-' + Math.floor(1000 + Math.random() * 9000)));
+      const packetCode = document.getElementById('pur-pack-code').value.trim();
       const supplier = document.getElementById('pur-supplier').value.trim() || 'Wholesale';
       const cost = Number(document.getElementById('pur-cost').value || 0);
       const price = Number(document.getElementById('pur-price').value || 0);
@@ -3523,18 +3400,7 @@ end $;</pre>
       const offerTag = document.getElementById('pur-offer-tag').value.trim();
       const purDate = document.getElementById('pur-date').value || todayISO();
 
-      const targetId = selectedExisting ? selectedExisting.id : ('p_' + Date.now());
-      let savedPhotoPaths = selectedExisting && Array.isArray(selectedExisting.photoPaths) ? selectedExisting.photoPaths.slice(-1) : [];
-      if (photoFiles.length) {
-        try {
-          const uploadedPaths = await uploadPurchaseProductPhotos(photoFiles, targetId);
-          savedPhotoPaths = uploadedPaths.slice(-1);
-        } catch (photoError) {
-          showToast('Product photo save nahi hui: ' + (photoError.message || 'Supabase error'), 'error');
-          return;
-        }
-      }
-      let target = appState.products.find(p => p.id === existingId || String(p.code || '').toLowerCase() === code.toLowerCase());
+      let target = appState.products.find(p => p.id === existingId || p.code.toLowerCase() === code.toLowerCase());
       if (target) {
         // Moving weighted-average purchase cost: keep the value of old stock
         // instead of replacing its cost with the latest supplier rate.
@@ -3544,9 +3410,11 @@ end $;</pre>
         const averageCost = nextStock > 0
           ? ((oldStock * oldUnitCost) + (qty * cost)) / nextStock
           : cost;
-        Object.assign(target, { code, name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock, photoPaths: savedPhotoPaths });
+        const aliases = Array.isArray(target.barcodeAliases) ? target.barcodeAliases : [];
+        if (packetCode && packetCode.toLowerCase() !== String(code).toLowerCase() && !aliases.some(v => String(v).toLowerCase() === packetCode.toLowerCase())) aliases.push(packetCode);
+        Object.assign(target, { code, barcodeAliases: aliases, name, category, cost: averageCost, price, discount, gstRate, offerTag, stock: nextStock });
       } else {
-        target = { id: targetId, code, name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0, photoPaths: savedPhotoPaths };
+        target = { id: 'p_' + Date.now(), code, barcodeAliases: packetCode && packetCode.toLowerCase() !== code.toLowerCase() ? [packetCode] : [], name, category, cost, price, discount, gstRate, offerTag, stock: qty, sold: 0 };
         appState.products.unshift(target);
       }
 
@@ -3560,9 +3428,6 @@ end $;</pre>
 
       saveState(true);
       e.target.reset();
-      [1, 2].forEach(n => { const preview = document.getElementById('pur-product-photo-preview-' + n); if (preview) { preview.src = ''; preview.classList.add('hidden'); } });
-      const photoStatus = document.getElementById('pur-product-photo-status');
-      if (photoStatus) photoStatus.textContent = 'Photos Purchase Save ke saath Supabase storage mein save hongi.';
       document.getElementById('pur-date').value = todayISO();
       renderAll();
       showToast(`✅ ${qty} x ${name} Stock mein add ho gaya!`, 'success');
