@@ -1294,31 +1294,33 @@ end $;</pre>
   <!-- MODAL 1: CUSTOMER LOGIN / PROFILE                                     -->
   <!-- ===================================================================== -->
   <div id="customer-login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-3d max-w-md w-full p-5 border border-[#f5b921]/50 relative space-y-3">
+    <div class="card-3d max-w-md w-full p-5 border border-[#f5b921]/50 relative space-y-3 max-h-[90vh] overflow-y-auto">
       <button onclick="closeModal('customer-login-modal')" class="absolute top-3.5 right-3.5 text-emerald-300 font-bold text-lg">✕</button>
-      <div class="flex items-center gap-2.5">
-        <span class="text-2xl">👤</span>
-        <div>
-          <h3 class="font-extrabold text-base text-[#f5b921]">Customer Login & Profile</h3>
-          <p class="text-[11px] text-emerald-200">Login karte hi aapki detail Admin Directory mein automatic save hoti hai</p>
+      <div class="flex items-center gap-2.5"><span class="text-2xl">👤</span><div><h3 class="font-extrabold text-base text-[#f5b921]">Customer Secure Login</h3><p class="text-[11px] text-emerald-200">Username aur password se Supabase account login karein</p></div></div>
+      <form onsubmit="customerSignIn(event)" class="space-y-3">
+        <div><label class="text-xs text-emerald-200 block mb-1">Username *</label><input id="clogin-username" autocomplete="username" required minlength="3" class="input-emerald text-xs" placeholder="Apna username"/></div>
+        <div><label class="text-xs text-emerald-200 block mb-1">Password *</label><input id="clogin-password" type="password" autocomplete="current-password" required minlength="8" class="input-emerald text-xs" placeholder="Password"/></div>
+        <div class="border-t border-emerald-800 pt-3 space-y-2"><p class="text-[11px] text-emerald-300 font-bold">Naya customer? Account banayein</p>
+          <input id="clogin-name" type="text" placeholder="Poora naam (registration ke liye)" class="input-emerald text-xs"/>
+          <input id="clogin-phone" type="tel" placeholder="Mobile number (optional)" class="input-emerald text-xs font-mono-num"/>
+          <input id="clogin-address" type="text" placeholder="Default delivery address (optional)" class="input-emerald text-xs"/>
         </div>
-      </div>
-
-      <form onsubmit="saveCustomerProfile(event)" class="space-y-3">
-        <div>
-          <label class="text-xs text-emerald-200 block mb-1">Aapka Poora Naam *</label>
-          <input id="clogin-name" type="text" required placeholder="e.g. Rahul Verma" class="input-emerald text-xs" />
-        </div>
-        <div>
-          <label class="text-xs text-emerald-200 block mb-1">Mobile Number *</label>
-          <input id="clogin-phone" type="tel" required placeholder="e.g. 9876543210" class="input-emerald text-xs font-mono-num" />
-        </div>
-        <div>
-          <label class="text-xs text-emerald-200 block mb-1">Default Delivery Address</label>
-          <input id="clogin-address" type="text" placeholder="e.g. Shanti Nagar, Ward 4" class="input-emerald text-xs" />
-        </div>
-        <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">✅ Login & Save Profile</button>
+        <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">🔐 Login</button>
+        <button type="button" onclick="registerCustomerAccount()" class="w-full bg-emerald-700 py-3 rounded-xl text-xs font-black text-white">➕ Create Customer Account</button>
       </form>
+    </div>
+  </div>
+
+  <div id="admin-auth-modal" class="hidden fixed inset-0 z-[70] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="card-3d max-w-sm w-full p-5 border border-[#f5b921]/60 space-y-3">
+      <div class="text-center"><div class="text-3xl">🔐</div><h3 class="text-lg font-black text-[#f5b921]">Administrator Login</h3><p class="text-xs text-emerald-200">Admin POS access ke liye Supabase login zaroori hai</p></div>
+      <form onsubmit="adminSignIn(event)" class="space-y-3">
+        <input id="admin-login-username" required minlength="3" autocomplete="username" class="input-emerald text-xs" placeholder="Admin username"/>
+        <input id="admin-login-password" required minlength="8" type="password" autocomplete="current-password" class="input-emerald text-xs" placeholder="Password"/>
+        <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">🔐 Secure Admin Login</button>
+      </form>
+      <button onclick="switchAppMode('customer');closeModal('admin-auth-modal')" class="w-full bg-emerald-900 py-2.5 rounded-xl text-xs font-bold">🛍️ Customer Store kholein</button>
+      <p id="admin-auth-error" class="text-xs text-rose-300 text-center"></p>
     </div>
   </div>
 
@@ -1573,7 +1575,7 @@ end $;</pre>
     let currentMode = 'admin';
     let adminCart = [];
     let customerCart = [];
-    let customerSession = { name: '', phone: '', address: '' };
+    let customerSession = { name: '', phone: '', address: '', userId: null, role: null };\n    let authenticatedProfile = null;\n    let authReady = false;
     let custOfferOnly = false;
     let custSelectedCategory = 'ALL';
     let currentHisabFilter = 'ALL';
@@ -1607,7 +1609,7 @@ end $;</pre>
       }
 
       setupBroadcastSync();
-      initSupabaseIfSaved();
+      initSupabaseIfSaved();\n      setTimeout(() => { if (!authenticatedProfile && currentMode === 'admin') openAdminLoginModal(); }, 900);
       document.getElementById('pur-date').value = todayISO();
 
       if (params.get('mode') === 'customer') {
@@ -2973,25 +2975,153 @@ end $;</pre>
     }
 
     function openCustomerLoginModal() {
+      document.getElementById('clogin-username').value = '';
+      document.getElementById('clogin-password').value = '';
       document.getElementById('clogin-name').value = customerSession.name || '';
       document.getElementById('clogin-phone').value = customerSession.phone || '';
       document.getElementById('clogin-address').value = customerSession.address || '';
       document.getElementById('customer-login-modal').classList.remove('hidden');
     }
 
-    function saveCustomerProfile(e) {
-      e.preventDefault();
+    function openAdminLoginModal() {
+      const modal = document.getElementById('admin-auth-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    async function waitForAuthClient() {
+      for (let i = 0; i < 60; i++) {
+        if (supabaseClient && supabaseClient.auth) return supabaseClient;
+        await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      throw new Error('Supabase connect nahi hai. Admin Settings > Cloud mein Project URL aur Publishable Key save karein.');
+    }
+
+    function usernameEmail(username) {
+      const clean = String(username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (clean.length < 3) throw new Error('Username kam se kam 3 characters ka hona chahiye.');
+      return clean + '@demo2.local';
+    }
+
+    async function hydrateAuthenticatedProfile(user) {
+      const client = await waitForAuthClient();
+      const { data: profile, error } = await client.from('demo2_user_profiles')
+        .select('id,username,full_name,role,duty_role,phone,is_active')
+        .eq('id', user.id).maybeSingle();
+      if (error) throw error;
+      if (!profile || !profile.is_active) {
+        await client.auth.signOut();
+        throw new Error('Account inactive hai ya profile nahi mili. Admin se sampark karein.');
+      }
+      const trustedRole = String(user.app_metadata?.role || '').toUpperCase();
+      if (profile.role === 'ADMIN' && trustedRole !== 'ADMIN') throw new Error('Admin permission verify nahi hui.');
+      if (profile.role !== 'ADMIN' && trustedRole === 'ADMIN') throw new Error('Account role mismatch. Admin se check karwayein.');
+      const dutyRole = String(user.app_metadata?.duty_role || profile.duty_role || '').toUpperCase();
+      authenticatedProfile = { ...profile, authRole: trustedRole, dutyRole, userId: user.id };
       customerSession = {
-        name: document.getElementById('clogin-name').value.trim(),
-        phone: document.getElementById('clogin-phone').value.trim(),
-        address: document.getElementById('clogin-address').value.trim()
+        name: profile.full_name || profile.username,
+        phone: profile.phone || '',
+        address: customerSession.address || '',
+        userId: user.id,
+        role: profile.role === 'ADMIN' ? 'ADMIN' : (dutyRole || 'CUSTOMER')
       };
       localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
-      upsertCustomerRecord({ ...customerSession, addPoints: 25 });
-      saveState(true);
-      closeModal('customer-login-modal');
+      authReady = true;
       renderCustomerStorefront();
-      showToast(`🙏 Swagat hai ${customerSession.name}!`, 'success');
+      return authenticatedProfile;
+    }
+
+    async function adminSignIn(e) {
+      e.preventDefault();
+      const errorEl = document.getElementById('admin-auth-error');
+      errorEl.textContent = '';
+      try {
+        const client = await waitForAuthClient();
+        const username = document.getElementById('admin-login-username').value;
+        const password = document.getElementById('admin-login-password').value;
+        const { data, error } = await client.auth.signInWithPassword({ email: usernameEmail(username), password });
+        if (error) throw error;
+        const profile = await hydrateAuthenticatedProfile(data.user);
+        if (profile.role !== 'ADMIN' || profile.authRole !== 'ADMIN') {
+          await client.auth.signOut();
+          authenticatedProfile = null;
+          throw new Error('Yeh Admin account nahi hai. Admin username se login karein.');
+        }
+        closeModal('admin-auth-modal');
+        switchAppMode('admin');
+        showToast('Admin secure login successful!', 'success');
+      } catch (err) {
+        errorEl.textContent = err.message || 'Login failed';
+      }
+    }
+
+    async function customerSignIn(e) {
+      e.preventDefault();
+      try {
+        const client = await waitForAuthClient();
+        const username = document.getElementById('clogin-username').value;
+        const password = document.getElementById('clogin-password').value;
+        const { data, error } = await client.auth.signInWithPassword({ email: usernameEmail(username), password });
+        if (error) throw error;
+        const profile = await hydrateAuthenticatedProfile(data.user);
+        if (profile.role === 'ADMIN') {
+          await client.auth.signOut();
+          authenticatedProfile = null;
+          throw new Error('Admin account ko Admin Login se sign in karein.');
+        }
+        closeModal('customer-login-modal');
+        switchAppMode('customer');
+        showToast('Swagat hai ' + customerSession.name + '!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Login failed', 'error');
+      }
+    }
+
+    async function registerCustomerAccount() {
+      try {
+        const client = await waitForAuthClient();
+        const username = document.getElementById('clogin-username').value;
+        const password = document.getElementById('clogin-password').value;
+        const fullName = document.getElementById('clogin-name').value.trim();
+        const phone = document.getElementById('clogin-phone').value.trim();
+        if (!fullName) throw new Error('Registration ke liye poora naam bharein.');
+        if (String(password).length < 8) throw new Error('Password kam se kam 8 characters ka hona chahiye.');
+        const { data, error } = await client.functions.invoke('demo2-accounts', {
+          body: { action: 'register_customer', username, password, full_name: fullName, phone }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        const { data: login, error: loginError } = await client.auth.signInWithPassword({ email: usernameEmail(username), password });
+        if (loginError) throw loginError;
+        await hydrateAuthenticatedProfile(login.user);
+        customerSession.address = document.getElementById('clogin-address').value.trim();
+        localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
+        closeModal('customer-login-modal');
+        switchAppMode('customer');
+        showToast('Customer account ban gaya. Welcome!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Registration failed', 'error');
+      }
+    }
+
+    async function logoutAccount() {
+      try {
+        const client = await waitForAuthClient();
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        authenticatedProfile = null;
+        authReady = false;
+        customerSession = { name: '', phone: '', address: '', userId: null, role: null };
+        localStorage.removeItem(CUST_SESSION_KEY);
+        closeModal('admin-auth-modal');
+        closeModal('customer-login-modal');
+        switchAppMode('customer');
+        showToast('Logout successful.', 'success');
+      } catch (err) { showToast(err.message || 'Logout failed', 'error'); }
+    }
+
+    function saveCustomerProfile(e) {
+      e.preventDefault();
+      showToast('Ab profile Supabase account se manage hoti hai. Username/password se login karein.', 'warning');
     }
 
     function renderCustomerStorefront() {
