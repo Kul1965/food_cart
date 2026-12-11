@@ -155,18 +155,7 @@
       #print-area table { max-width:100% !important; }
       #print-area * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
     }
-  
-    .nav-card{display:flex;align-items:center;gap:9px;min-height:58px;padding:9px 10px;border:1px solid rgba(52,211,153,.22);border-radius:14px;background:linear-gradient(145deg,rgba(16,75,52,.78),rgba(5,35,25,.95));color:#f0fdf4;font-size:11px;font-weight:800;text-align:left;box-shadow:0 5px 14px rgba(0,0,0,.18);transition:transform .15s,border-color .15s}
-    .nav-card:active{transform:scale(.97);border-color:rgba(245,185,33,.75)}
-    .nav-card-icon{display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:rgba(245,185,33,.13);font-size:19px}
-    .nav-quick{padding:10px 8px;border:1px solid rgba(52,211,153,.2);border-radius:11px;background:rgba(16,75,52,.55);color:#d1fae5;font-size:10px;font-weight:800;text-align:center}
-    .nav-bottom-scroll{scrollbar-width:none;-webkit-overflow-scrolling:touch}
-    .nav-bottom-scroll::-webkit-scrollbar{display:none}
-    .nav-bottom-item{display:flex;flex:0 0 auto;min-width:58px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 8px;border-radius:12px;color:rgba(209,250,229,.72);font-weight:700}
-    .nav-bottom-item>span:first-child{font-size:18px;line-height:1.1}
-    .nav-bottom-item small{font-size:9px;white-space:nowrap;line-height:1.2}
-    #admin-mode-wrapper main,#customer-mode-wrapper main{padding-bottom:92px}
-</style>
+  </style>
 </head>
 <body>
 
@@ -296,37 +285,99 @@
     <!-- MODE A: ADMIN POS, CUSTOMERS, ORDERS, STOCK, HISAB & INBOX          -->
     <!-- =================================================================== -->
     <div id="admin-mode-wrapper">
-      <!-- Compact top navigation -->
-      <header class="sticky top-0 z-50 bg-[#041711]/95 backdrop-blur-xl border-b border-emerald-800/80 px-3 py-2.5 shadow-lg">
-        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 relative">
-          <div class="min-w-0"><p class="text-[9px] uppercase tracking-[.22em] text-emerald-300/80 font-bold">FOOD CART ADMIN</p><p class="text-sm font-black text-amber-300 leading-tight">Shop Navigation</p></div>
-          <div class="flex items-center gap-2"><a href="../index.html" title="Return to Food Cart" class="rounded-xl border border-amber-400/40 bg-amber-400/10 px-2.5 py-2 text-[11px] font-bold text-amber-200">↩ Main</a><button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" aria-expanded="false" class="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-4 py-2.5 text-xs font-black text-[#142016] shadow-lg flex items-center gap-2"><span class="text-base">☰</span> ALL MENU <span class="text-[10px]">▼</span></button></div>
-          <div id="top-dropdown-menu" class="hidden absolute right-0 top-14 w-[min(94vw,440px)] max-h-[72vh] overflow-y-auto rounded-2xl border border-amber-400/40 bg-[#071d15] p-3 z-[60] shadow-2xl">
-            <div class="flex items-center justify-between gap-2 mb-3 px-1"><div><p class="text-sm font-black text-amber-300">All Admin Pages</p><p class="text-[10px] text-emerald-200/70">Kisi bhi card ko tap karke page kholein</p></div><button onclick="closeTopDropdown()" class="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs text-white">✕</button></div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <button onclick="switchAdminTab('home');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">🏠</span><span>Dashboard</span></button>
-              <button onclick="switchAdminTab('billing');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">🛒</span><span>QR Billing</span></button>
-              <button onclick="switchAdminTab('customers');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">👥</span><span>Customers</span></button>
-              <button onclick="switchAdminTab('staff');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">👨‍🍳</span><span>Staff</span></button>
-              <button onclick="switchAdminTab('orders');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">🛵</span><span>Online Orders</span></button>
-              <button onclick="switchAdminTab('stock');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">📦</span><span>Stock</span></button>
-              <button onclick="switchAdminTab('purchase');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">📥</span><span>Purchase</span></button>
-              <button onclick="switchAdminTab('qrmaker');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">▦</span><span>QR Maker</span></button>
-              <button onclick="switchAdminTab('hisab');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">📊</span><span>Profit / Loss</span></button>
-              <button onclick="switchAdminTab('chat');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">💬</span><span>Messages</span></button>
-              <button onclick="switchAdminTab('ratings');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">⭐</span><span>Ratings</span></button>
-              <button onclick="switchAdminTab('offers');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">🎁</span><span>Offers</span></button>
-              <button onclick="switchAdminTab('mobilescan');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">📱</span><span>Mobile Scan</span></button>
-              <button onclick="switchAdminTab('cloud');closeTopDropdown()" class="nav-card"><span class="nav-card-icon">☁️</span><span>Supabase</span></button>
+      <!-- Horizontal Scrollable Pill Bar + ≡ Menu ▼ Dropdown -->
+      <div class="sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
+        <div class="max-w-5xl mx-auto relative">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <a href="../index.html" aria-label="Return to Food Cart main dashboard" title="Return to Food Cart"
+              class="pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-extrabold text-black shadow-md">
+              <span>↩</span> Return to Food Cart
+            </a>
+            <button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" class="pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-bold text-white">
+              <span>☰ Menu</span>
+              <span class="text-[10px] text-[#f5b921]">▼</span>
+            </button>
+
+            <button onclick="switchAdminTab('home')" data-atab="home" class="admin-pill pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>🏠</span> Home
+            </button>
+            <button onclick="switchAdminTab('billing')" data-atab="billing" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>🛒</span> QR Billing
+            </button>
+            <button onclick="switchAdminTab('customers')" data-atab="customers" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>👥</span> Customers <span id="pill-cust-count" class="bg-emerald-500/30 text-emerald-200 text-[10px] font-black px-1.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchAdminTab('staff')" data-atab="staff" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>👨‍🍳</span> Staff
+            </button>
+            <button onclick="switchAdminTab('orders')" data-atab="orders" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>🛵</span> Online Orders <span id="pill-pending-orders" class="bg-[#f5b921] text-black text-[10px] font-black px-1.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchAdminTab('stock')" data-atab="stock" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>📦</span> Stock
+            </button>
+            <button onclick="switchAdminTab('purchase')" data-atab="purchase" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>📥</span> Purchase
+            </button>
+            <button onclick="switchAdminTab('qrmaker')" data-atab="qrmaker" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>📷</span> QR Maker
+            </button>
+            <button onclick="switchAdminTab('hisab')" data-atab="hisab" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>📊</span> Profit/Loss
+            </button>
+            <button onclick="switchAdminTab('chat')" data-atab="chat" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>💬</span> Chat <span id="pill-unread-chat" class="bg-emerald-400 text-black text-[10px] font-black px-1.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchAdminTab('ratings')" data-atab="ratings" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>⭐</span> Ratings
+            </button>
+            <button onclick="switchAdminTab('offers')" data-atab="offers" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>🎁</span> Offers
+            </button>
+            <button onclick="switchAdminTab('mobilescan')" data-atab="mobilescan" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>📱</span> Mobile Scan
+            </button>
+            <button onclick="switchAdminTab('cloud')" data-atab="cloud" class="admin-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>☁️</span> Supabase
+            </button>
+          </div>
+
+          <!-- Dropdown Menu -->
+          <div id="top-dropdown-menu" class="hidden absolute left-0 top-12 w-72 card-3d p-2 z-50 border border-[#f5b921]/50 shadow-2xl">
+            <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#f5b921] border-b border-emerald-800">
+              Quick Shop & Customer Controls
             </div>
-            <div class="border-t border-emerald-800 mt-3 pt-3 grid grid-cols-2 gap-2">
-              <button onclick="switchAppMode('customer');closeTopDropdown()" class="nav-quick">🛍️ Customer Store</button><button onclick="copyCustomerStoreLink();closeTopDropdown()" class="nav-quick">🔗 Copy Store Link</button>
-              <button onclick="openAccountManager();closeTopDropdown()" class="nav-quick">🔐 Login Manager</button><button onclick="openSettingsModal();closeTopDropdown()" class="nav-quick">⚙️ Settings</button>
-              <button onclick="exportJsonBackup();closeTopDropdown()" class="nav-quick">💾 JSON Backup</button><button onclick="logoutAccount();closeTopDropdown()" class="nav-quick text-rose-300">🚪 Logout</button>
-            </div>
+            <button onclick="switchAppMode('customer'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-xs font-extrabold text-amber-300 flex items-center justify-between my-1">
+              <span>🛍️ Open Customer Store Page</span><span>→</span>
+            </button>
+            <button onclick="copyCustomerStoreLink(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold text-emerald-200 flex items-center justify-between">
+              <span>🔗 Copy Customer Link</span><span>📋</span>
+            </button>
+            <button onclick="triggerAdminPhotoPicker(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold text-white flex items-center justify-between">
+              <span>📷 Upload Admin Photo</span><span>+</span>
+            </button>
+            <button onclick="openSettingsModal(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold text-white flex items-center justify-between">
+              <span>🧾 GST, UPI QR & Signature</span><span>⚙️</span>
+            </button>
+            <div class="border-t border-emerald-800 my-1"></div>
+            <button onclick="openAccountManager(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-bold text-amber-300 flex items-center justify-between">
+              <span>🔐 Create Customer / Staff Login</span><span>+</span>
+            </button>
+            <button onclick="switchAdminTab('customers'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold flex items-center justify-between">
+              <span>👥 Customer Directory</span><span>→</span>
+            </button>
+            <button onclick="switchAdminTab('hisab'); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-semibold flex items-center justify-between">
+              <span>📊 Profit / Ghata Register</span><span>→</span>
+            </button>
+            <button onclick="exportJsonBackup(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-800/60 text-xs font-bold text-[#f5b921] flex items-center justify-between">
+              <span>💾 Download JSON Backup</span><span>↓</span>
+            </button>
+            <button onclick="logoutAccount(); closeTopDropdown()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-900/50 text-xs font-bold text-rose-300 flex items-center justify-between">
+              <span>🚪 Secure Logout</span><span>↗</span>
+            </button>
           </div>
         </div>
-      </header>
+      </div>
 
       <!-- ADMIN MAIN CONTENT -->
       <main class="max-w-5xl mx-auto px-3.5 pt-4 space-y-4">
@@ -1042,42 +1093,49 @@ end $;</pre>
         </section>
       </main>
 
-      <!-- ADMIN BOTTOM: all page links in horizontal scroll -->
-      <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/96 backdrop-blur-xl border-t border-emerald-800/90 px-2 py-2 shadow-2xl"><div class="max-w-5xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar nav-bottom-scroll">
-        <button onclick="switchAdminTab('home')" data-abtab="home" class="abot-tab nav-bottom-item"><span>🏠</span><small>Home</small></button>
-        <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab nav-bottom-item"><span>🛒</span><small>Billing</small></button>
-        <button onclick="switchAdminTab('customers')" data-abtab="customers" class="abot-tab nav-bottom-item"><span>👥</span><small>Members</small></button>
-        <button onclick="switchAdminTab('staff')" data-abtab="staff" class="abot-tab nav-bottom-item"><span>👨‍🍳</span><small>Staff</small></button>
-        <button onclick="switchAdminTab('orders')" data-abtab="orders" class="abot-tab nav-bottom-item"><span>🛵</span><small>Orders</small></button>
-        <button onclick="switchAdminTab('stock')" data-abtab="stock" class="abot-tab nav-bottom-item"><span>📦</span><small>Stock</small></button>
-        <button onclick="switchAdminTab('purchase')" data-abtab="purchase" class="abot-tab nav-bottom-item"><span>📥</span><small>Purchase</small></button>
-        <button onclick="switchAdminTab('qrmaker')" data-abtab="qrmaker" class="abot-tab nav-bottom-item"><span>▦</span><small>QR Maker</small></button>
-        <button onclick="switchAdminTab('hisab')" data-abtab="hisab" class="abot-tab nav-bottom-item"><span>📊</span><small>Hisab</small></button>
-        <button onclick="switchAdminTab('chat')" data-abtab="chat" class="abot-tab nav-bottom-item"><span>💬</span><small>Chat</small></button>
-        <button onclick="switchAdminTab('ratings')" data-abtab="ratings" class="abot-tab nav-bottom-item"><span>⭐</span><small>Ratings</small></button>
-        <button onclick="switchAdminTab('offers')" data-abtab="offers" class="abot-tab nav-bottom-item"><span>🎁</span><small>Offers</small></button>
-        <button onclick="switchAdminTab('mobilescan')" data-abtab="mobilescan" class="abot-tab nav-bottom-item"><span>📱</span><small>Scan</small></button>
-        <button onclick="switchAdminTab('cloud')" data-abtab="cloud" class="abot-tab nav-bottom-item"><span>☁️</span><small>Cloud</small></button>
-      </div></nav>
+      <!-- ADMIN BOTTOM 5-TAB BAR -->
+      <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/95 backdrop-blur-md border-t border-emerald-900/90 px-2 py-1.5 shadow-2xl">
+        <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
+          <button onclick="switchAdminTab('home')" data-abtab="home" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold"><span class="text-lg leading-none">🏠</span><span class="text-[10px] mt-1">Home</span></button>
+          <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🛒</span><span class="text-[10px] mt-1">Billing</span></button>
+          <button onclick="switchAdminTab('staff')" data-abtab="staff" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👨‍🍳</span><span class="text-[10px] mt-1">Staff</span></button>
+          <button onclick="switchAdminTab('customers')" data-abtab="customers" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👥</span><span class="text-[10px] mt-1">Members</span></button>
+          <button onclick="switchAdminTab('chat')" data-abtab="chat" class="abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">💬</span><span class="text-[10px] mt-1">Chat</span></button>
+        </div>
+      </nav>
     </div>
 
     <!-- =================================================================== -->
     <!-- MODE B: DEDICATED CUSTOMER SMART STOREFRONT PORTAL                 -->
     <!-- =================================================================== -->
     <div id="customer-mode-wrapper" class="hidden">
-      <header class="sticky top-0 z-50 bg-[#041711]/95 backdrop-blur-xl border-b border-emerald-800/80 px-3 py-2.5 shadow-lg">
-        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 relative">
-          <div><p class="text-[9px] uppercase tracking-[.2em] text-emerald-300/80 font-bold">FOOD CART</p><p class="text-sm font-black text-amber-300">Customer Store</p></div>
-          <div class="flex items-center gap-2"><button onclick="customerSession.userId ? logoutAccount() : openCustomerLoginModal()" class="rounded-xl border border-emerald-600/60 bg-emerald-900/50 px-3 py-2 text-[11px] font-bold text-emerald-100"><span>👤</span> <span id="cust-header-profile-btn">Login</span></button><button id="cust-menu-dropdown-btn" onclick="toggleCustomerMenu(event)" class="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-3.5 py-2.5 text-xs font-black text-[#142016] shadow-lg">☰ MENU ▼</button></div>
-          <div id="cust-menu-dropdown" class="hidden absolute right-0 top-14 w-[min(94vw,380px)] rounded-2xl border border-amber-400/40 bg-[#071d15] p-3 z-[60] shadow-2xl"><p class="text-sm font-black text-amber-300 mb-2">Customer Navigation</p><div class="grid grid-cols-2 gap-2">
-            <button onclick="switchCustTab('store');closeCustomerMenu()" class="nav-card"><span class="nav-card-icon">🛍️</span><span>Store & Offers</span></button>
-            <button onclick="switchCustTab('cart');closeCustomerMenu()" class="nav-card"><span class="nav-card-icon">🛒</span><span>My Cart</span></button>
-            <button onclick="switchCustTab('myorders');closeCustomerMenu()" class="nav-card"><span class="nav-card-icon">📦</span><span>Track Orders</span></button>
-            <button onclick="switchCustTab('chat');closeCustomerMenu()" class="nav-card"><span class="nav-card-icon">💬</span><span>Chat Admin</span></button>
-            <button onclick="switchCustTab('reviews');closeCustomerMenu()" class="nav-card"><span class="nav-card-icon">⭐</span><span>Rate Shop</span></button>
-          </div></div>
+      <div class="sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-2">
+            <button onclick="switchCustTab('store')" data-ctab="store" class="cust-pill pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>🛍️</span> Store & Offers
+            </button>
+            <button onclick="switchCustTab('cart')" data-ctab="cart" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>🛒</span> My Cart (<span id="cust-top-cart-count">0</span>)
+            </button>
+            <button onclick="switchCustTab('myorders')" data-ctab="myorders" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>📦</span> Track Orders
+            </button>
+            <button onclick="switchCustTab('chat')" data-ctab="chat" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>💬</span> Chat Admin
+            </button>
+            <button onclick="switchCustTab('reviews')" data-ctab="reviews" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
+              <span>⭐</span> Rate Shop
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="customerSession.userId ? logoutAccount() : openCustomerLoginModal()" class="pill-dark px-3 py-2 rounded-full text-xs font-bold text-amber-300 flex items-center gap-1">
+              <span>👤</span> <span id="cust-header-profile-btn">Login</span>
+            </button>
+          </div>
         </div>
-      </header>
+      </div>
 
       <main class="max-w-5xl mx-auto px-3.5 pt-4 space-y-4">
         <!-- CUSTOMER TAB 1: STOREFRONT & OFFERS -->
@@ -1265,14 +1323,31 @@ end $;</pre>
         </section>
       </main>
 
-      <!-- CUSTOMER BOTTOM: all customer links in horizontal scroll -->
-      <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/96 backdrop-blur-xl border-t border-emerald-800/90 px-2 py-2 shadow-2xl"><div class="max-w-5xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar nav-bottom-scroll">
-        <button onclick="switchCustTab('store')" data-cbtab="store" class="cbot-tab nav-bottom-item"><span>🛍️</span><small>Store</small></button>
-        <button onclick="switchCustTab('cart')" data-cbtab="cart" class="cbot-tab nav-bottom-item"><span>🛒</span><small>Cart (<span id="cust-bot-cart-count">0</span>)</small></button>
-        <button onclick="switchCustTab('myorders')" data-cbtab="myorders" class="cbot-tab nav-bottom-item"><span>📦</span><small>Orders</small></button>
-        <button onclick="switchCustTab('chat')" data-cbtab="chat" class="cbot-tab nav-bottom-item"><span>💬</span><small>Chat</small></button>
-        <button onclick="switchCustTab('reviews')" data-cbtab="reviews" class="cbot-tab nav-bottom-item"><span>⭐</span><small>Rating</small></button>
-      </div></nav>
+      <!-- CUSTOMER BOTTOM 5-TAB BAR -->
+      <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/95 backdrop-blur-md border-t border-emerald-900/90 px-2 py-1.5 shadow-2xl">
+        <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
+          <button onclick="switchCustTab('store')" data-cbtab="store" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold">
+            <span class="text-lg leading-none">🛍️</span>
+            <span class="text-[10px] mt-1">Store</span>
+          </button>
+          <button onclick="switchCustTab('cart')" data-cbtab="cart" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
+            <span class="text-lg leading-none">🛒</span>
+            <span class="text-[10px] mt-1">Cart (<span id="cust-bot-cart-count">0</span>)</span>
+          </button>
+          <button onclick="switchCustTab('myorders')" data-cbtab="myorders" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
+            <span class="text-lg leading-none">📦</span>
+            <span class="text-[10px] mt-1">Orders</span>
+          </button>
+          <button onclick="switchCustTab('chat')" data-cbtab="chat" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
+            <span class="text-lg leading-none">💬</span>
+            <span class="text-[10px] mt-1">Chat</span>
+          </button>
+          <button onclick="switchCustTab('reviews')" data-cbtab="reviews" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
+            <span class="text-lg leading-none">⭐</span>
+            <span class="text-[10px] mt-1">Rating</span>
+          </button>
+        </div>
+      </nav>
     </div>
   </div>
 
@@ -2345,23 +2420,12 @@ end $;</pre>
 
     function toggleTopDropdown(e) {
       e.stopPropagation();
-      const menu = document.getElementById('top-dropdown-menu');
-      const opening = menu.classList.contains('hidden');
-      menu.classList.toggle('hidden');
-      document.getElementById('menu-dropdown-btn')?.setAttribute('aria-expanded', String(opening));
+      document.getElementById('top-dropdown-menu').classList.toggle('hidden');
     }
     function closeTopDropdown() {
-      document.getElementById('top-dropdown-menu')?.classList.add('hidden');
-      document.getElementById('menu-dropdown-btn')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('top-dropdown-menu').classList.add('hidden');
     }
-    function toggleCustomerMenu(e) {
-      e.stopPropagation();
-      document.getElementById('cust-menu-dropdown')?.classList.toggle('hidden');
-    }
-    function closeCustomerMenu() {
-      document.getElementById('cust-menu-dropdown')?.classList.add('hidden');
-    }
-    document.addEventListener('click', () => { closeTopDropdown(); closeCustomerMenu(); });
+    document.addEventListener('click', closeTopDropdown);
 
     function renderAll() {
       renderHeaderProfile();
