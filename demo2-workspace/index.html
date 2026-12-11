@@ -1635,7 +1635,8 @@ end $;</pre>
 
       setupBroadcastSync();
       initSupabaseIfSaved();
-      if (new URLSearchParams(window.location.search).get('mode') !== 'customer') openAdminLoginModal();\n
+      if (new URLSearchParams(window.location.search).get('mode') !== 'customer') openAdminLoginModal();
+
       document.getElementById('pur-date').value = todayISO();
 
       if (params.get('mode') === 'customer') {
