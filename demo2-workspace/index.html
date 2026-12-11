@@ -907,15 +907,18 @@
 
         <!-- ADMIN TAB 9: MESSENGER INBOX -->
         <section id="atab-chat" class="hidden space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-lg font-extrabold text-[#f5b921]">💬 Customer Chat Messenger</h2>
-              <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p><span id="admin-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span>
+          <div class="space-y-2">
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
+              <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p>
+              <span id="admin-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span>
             </div>
-            <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs w-44 py-1.5">
-              <option value="ALL">All Customers</option>
-            </select>
-            <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear Chat</button>
+            <div class="flex items-center gap-2 w-full min-w-0">
+              <select id="admin-chat-thread-select" onchange="selectLiveAdminChat()" class="input-emerald text-xs flex-1 min-w-0 py-2">
+                <option value="ALL">All Customers</option>
+              </select>
+              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear Chat</button>
+            </div>
           </div>
 
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
@@ -1233,12 +1236,13 @@ end $;</pre>
 
         <!-- CUSTOMER TAB 4: WHATSAPP-STYLE MESSENGER -->
         <section id="ctab-chat" class="hidden space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-lg font-extrabold text-[#f5b921]">💬 Direct Admin Messenger</h2>
-              <p class="text-xs text-emerald-200/80">Dukaan ke malik se seedha baat karein</p>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
+              <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear Chat</button>
             </div>
-            <div class="flex flex-col items-end gap-1"><span id="cust-chat-live-status" class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Connecting</span><button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">🧹 Clear Chat</button></div>
+            <p class="text-xs text-emerald-200/80">Supabase Live • Private one-to-one chat</p>
+            <span id="cust-chat-live-status" class="inline-flex px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">● Connecting</span>
           </div>
 
           <div class="card-3d p-3.5 flex flex-col h-[62vh]">
