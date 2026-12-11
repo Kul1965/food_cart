@@ -2448,8 +2448,8 @@ end $;</pre>
 
       document.querySelectorAll('.abot-tab').forEach(btn => {
         btn.className = btn.dataset.abtab === tabId
-          ? 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold'
-          : 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
+          ? 'abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[#f5b921] font-extrabold'
+          : 'abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold';
       });
 
       if (tabId === 'staff') renderStaffPage();
