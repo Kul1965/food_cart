@@ -3366,6 +3366,11 @@ end $;</pre>
       const note = document.getElementById('co-note').value.trim();
       if (!name || !phone) return showToast('Kripya apna Naam aur Mobile Number bharein!', 'warning');
       if (deliveryType === 'Home Delivery' && !address) return showToast('Delivery address bharein!', 'warning');
+      customerSession.name = name;
+      customerSession.phone = phone;
+      customerSession.address = address;
+      customerSession.userId = authenticatedProfile.userId;
+      customerSession.role = authenticatedProfile.dutyRole || 'CUSTOMER';
 
       const mrpTotal = customerCart.reduce((sum, item) => sum + item.mrp * item.qty, 0);
       const grandTotal = customerCart.reduce((sum, item) => sum + item.salePrice * item.qty, 0);
@@ -3409,8 +3414,8 @@ end $;</pre>
 
     function renderCustomerOrders() {
       const box = document.getElementById('cust-orders-list');
-      const phone = (customerSession.phone || '').trim();
-      const orders = phone ? appState.onlineOrders.filter(o => o.customerPhone === phone) : appState.onlineOrders;
+      const userId = customerSession.userId;
+      const orders = userId ? appState.onlineOrders.filter(o => o.customerUserId === userId) : [];
       if (!orders.length) {
         box.innerHTML = `<div class="card-3d p-6 text-center text-xs text-emerald-200">Abhi tak koi order nahi hai.</div>`;
         return;
@@ -3445,8 +3450,8 @@ end $;</pre>
 
     function renderCustomerChatBox() {
       const box = document.getElementById('cust-chat-messages');
-      const phone = (customerSession.phone || '').trim();
-      const msgs = phone ? appState.messages.filter(m => m.customerPhone === phone) : appState.messages;
+      const userId = customerSession.userId;
+      const msgs = userId ? appState.messages.filter(m => m.customerUserId === userId) : [];
       box.innerHTML = !msgs.length
         ? `<div class="text-center text-xs text-emerald-300/70 my-auto">Admin ko message bhejne ke liye niche likhein 🙏</div>`
         : msgs.map(m => {
