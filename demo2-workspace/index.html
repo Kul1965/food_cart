@@ -139,7 +139,7 @@
       object-fit: cover !important;
     }
 
-    @page { size: A4 portrait; margin: 8mm; }
+    @page { size: A4 portrait; margin: 7mm; }
     @media print {
       html, body { width: auto !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
       body * { visibility: hidden !important; }
@@ -150,24 +150,21 @@
         margin: 0 !important; padding: 0 !important; background: #fff !important; color: #173c32 !important;
         z-index: 999999 !important; overflow: visible !important; transform: none !important; zoom: 1 !important;
       }
-      #print-area > div {
-        width: 100% !important; max-width: none !important; min-height: 0 !important; height: auto !important;
-        display: block !important; box-sizing: border-box !important;
-      }
-      #print-area header { padding: 12mm 10mm !important; border-bottom-width: 2mm !important; }
-      #print-area header div:first-child { font-size: 10pt !important; }
-      #print-area header div:last-child { font-size: 23pt !important; margin-top: 3mm !important; }
-      #print-area main { display: block !important; padding: 10mm 9mm !important; box-sizing: border-box !important; }
-      #print-area main h1 { font-size: 21pt !important; margin: 0 0 6mm !important; }
-      #print-area main h2 { font-size: 18pt !important; }
-      #print-area main > p:first-of-type { font-size: 10pt !important; margin-bottom: 7mm !important; }
-      #print-area main section { padding: 6mm !important; margin-bottom: 5mm !important; gap: 4mm !important; }
-      #print-area main section div { font-size: 10pt !important; }
-      #print-area main section div div:last-child { font-size: 20pt !important; margin-top: 2mm !important; }
-      #print-area main > h2 { margin: 4mm 0 !important; }
-      #print-area table { width: 100% !important; font-size: 9pt !important; margin-top: 2mm !important; }
-      #print-area th, #print-area td { padding: 3mm 2.5mm !important; }
-      #print-area main > p:last-child { margin-top: 8mm !important; padding: 7mm 4mm !important; font-size: 9pt !important; }
+      #print-area > div { width: 100% !important; max-width: none !important; min-height: 0 !important; height: auto !important; display: block !important; box-sizing: border-box !important; }
+      #print-area header { padding: 16mm 13mm !important; border-bottom-width: 2.5mm !important; }
+      #print-area header div:first-child { font-size: 12pt !important; letter-spacing: 2.5px !important; }
+      #print-area header div:last-child { font-size: 29pt !important; margin-top: 4mm !important; }
+      #print-area main { display: block !important; padding: 14mm 12mm !important; box-sizing: border-box !important; }
+      #print-area main h1 { font-size: 27pt !important; line-height: 1.2 !important; margin: 0 0 8mm !important; }
+      #print-area main h2 { font-size: 23pt !important; line-height: 1.2 !important; }
+      #print-area main > p:first-of-type { font-size: 12pt !important; margin: 0 0 9mm !important; }
+      #print-area main section { padding: 8mm !important; margin-bottom: 7mm !important; gap: 5mm !important; border-radius: 4mm !important; }
+      #print-area main section div { font-size: 12pt !important; }
+      #print-area main section div div:last-child { font-size: 26pt !important; margin-top: 3mm !important; }
+      #print-area main > h2 { margin: 7mm 0 5mm !important; }
+      #print-area table { width: 100% !important; font-size: 11pt !important; margin-top: 3mm !important; }
+      #print-area th, #print-area td { padding: 4.5mm 3mm !important; line-height: 1.35 !important; }
+      #print-area main > p:last-child { margin-top: 11mm !important; padding: 10mm 5mm !important; font-size: 11pt !important; line-height: 1.5 !important; }
       #print-area header, #print-area section, #print-area table, #print-area main > p:last-child { break-inside: avoid !important; page-break-inside: avoid !important; }
     }
   </style>
