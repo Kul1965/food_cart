@@ -2348,8 +2348,8 @@ end $;</pre>
 
       document.querySelectorAll('.abot-tab').forEach(btn => {
         btn.className = btn.dataset.abtab === tabId
-          ? 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold'
-          : 'abot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
+          ? 'abot-tab bottom-nav-item active'
+          : 'abot-tab bottom-nav-item';
       });
 
       if (tabId === 'staff') renderStaffPage();
@@ -3501,8 +3501,8 @@ end $;</pre>
       });
       document.querySelectorAll('.cbot-tab').forEach(btn => {
         btn.className = btn.dataset.cbtab === tabId
-          ? 'cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold'
-          : 'cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
+          ? 'cbot-tab bottom-nav-item active'
+          : 'cbot-tab bottom-nav-item';
       });
       if (tabId === 'cart') renderCustomerCart();
       if (tabId === 'myorders') renderCustomerOrders();
