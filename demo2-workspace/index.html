@@ -2935,18 +2935,86 @@ end $;</pre>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button onclick="openAdminChatForCustomer('${o.customerPhone}', '${o.customerName}')" class="pill-dark px-3 py-1.5 rounded-xl text-xs">💬 Chat Customer</button>
-              ${nextStatus
-                ? `<button onclick="advanceOrderStatus('${o.id}', '${nextStatus}')" class="pill-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Mark "${nextStatus}" ➔</button>`
-                : `<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>`}
+              <div class="flex flex-wrap gap-2 items-center">
+                ${nextStatus && o.status !== 'Returned'
+                  ? `<button onclick="advanceOrderStatus('${o.id}', '${nextStatus}')" class="pill-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Mark "${nextStatus}" ➔</button>`
+                  : (o.status === 'Returned' ? `<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>` : `<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>`)}
+                ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${o.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-rose-400/60 text-rose-200 bg-rose-950/40">↩ Return / Cancel</button>` : ''}
+              </div>
             </div>
           </div>
         `;
       }).join('');
     }
 
+    function returnOrCancelOrder(orderId) {
+      const order = appState.onlineOrders.find(o => o.id === orderId);
+      if (!order || order.status === 'Returned') return;
+      const wasDelivered = !!order.accounted || order.status === 'Delivered';
+      const reason = prompt('Return / Cancel ka reason likhein (optional):', wasDelivered ? 'Customer return' : 'Order cancelled');
+      if (reason === null) return;
+      if (!confirm(`Order ${order.id} ko ${wasDelivered ? 'RETURN' : 'CANCEL'} karna hai?${wasDelivered ? '\\nDelivered items ka stock wapas add hoga aur customer hisab adjust hoga.' : '\\nStock mein badlav nahi hoga kyunki order deliver nahi hua.'}`)) return;
+
+      if (wasDelivered) {
+        (order.items || []).forEach(item => {
+          const product = appState.products.find(p => p.id === item.productId);
+          if (product) {
+            product.stock = Number(product.stock || 0) + Number(item.qty || 0);
+            product.sold = Math.max(0, Number(product.sold || 0) - Number(item.qty || 0));
+          }
+        });
+        const sale = appState.sales.find(x => x.id === order.id);
+        if (sale) { sale.returned = true; sale.returnedAt = new Date().toISOString(); }
+        const phone = String(order.customerPhone || '').replace(/\\D/g, '').slice(-10);
+        const customer = appState.customers.find(c => phone && String(c.phone || '').replace(/\\D/g, '').slice(-10) === phone);
+        if (customer) {
+          customer.totalSpend = Math.max(0, Number(customer.totalSpend || 0) - Number(order.grandTotal || 0));
+          customer.totalOrders = Math.max(0, Number(customer.totalOrders || 0) - 1);
+          customer.points = Math.max(0, Number(customer.points || 0) - Number(order.pointsEarned || Math.max(5, Math.floor(Number(order.grandTotal || 0) / 50))));
+        }
+      }
+
+      order.status = 'Returned';
+      order.returnReason = String(reason || '').trim();
+      order.returnedAt = new Date().toISOString();
+      appState.messages.push({
+        id: 'm_' + Date.now(), sender: 'admin', customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        text: `↩ Order ${order.id} ${wasDelivered ? 'return accept ho gaya' : 'cancel ho gaya'}. ${order.returnReason}`,
+        time: new Date().toISOString(), readByAdmin: true
+      });
+      saveState(true);
+      renderAll();
+      showToast(wasDelivered ? `Order ${order.id} returned; stock aur customer hisab adjust ho gaya.` : `Order ${order.id} cancel ho gaya; stock unchanged.`, 'success');
+    }
+
+    function returnPurchase(purchaseId) {
+      const purchase = appState.purchases.find(p => p.id === purchaseId);
+      if (!purchase) return;
+      const alreadyReturned = Number(purchase.returnedQty || 0);
+      const remaining = Math.max(0, Number(purchase.qty || 0) - alreadyReturned);
+      if (!remaining) { showToast('Is purchase ki poori quantity return ho chuki hai.', 'warning'); return; }
+      const product = appState.products.find(p => p.id === purchase.productId);
+      if (!product) { showToast('Linked stock item nahi mila; purchase record safe rakha hai.', 'error'); return; }
+      const rawQty = prompt(`Supplier: ${purchase.supplier || '—'}\\n${purchase.productName}\\nReturn quantity (1-${remaining}):`, String(remaining));
+      if (rawQty === null) return;
+      const qty = Number(rawQty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > remaining) { showToast(`Quantity 1 se ${remaining} ke beech honi chahiye.`, 'warning'); return; }
+      if (Number(product.stock || 0) < qty) { showToast(`Stock mein sirf ${Number(product.stock || 0)} bacha hai. Pehle sold/used stock ka hisab dekhein.`, 'error'); return; }
+      if (!confirm(`${qty} x ${purchase.productName} supplier ko return karein?\\nStock kam hoga aur purchase hisab adjust hoga.`)) return;
+      const returnValue = qty * Number(purchase.costPerUnit || 0);
+      purchase.returnedQty = alreadyReturned + qty;
+      purchase.returnedCost = Number(purchase.returnedCost || 0) + returnValue;
+      purchase.returnedAt = new Date().toISOString();
+      product.stock = Math.max(0, Number(product.stock || 0) - qty);
+      saveState(true);
+      renderAll();
+      showToast(`${qty} item supplier ko return mark hua. Hisab Rs ${returnValue.toFixed(2)} se adjust hua.`, 'success');
+    }
+
     function advanceOrderStatus(orderId, nextStatus) {
       const order = appState.onlineOrders.find(o => o.id === orderId);
-      if (!order) return;
+      if (!order || order.status === 'Returned') return;
       order.status = nextStatus;
 
       if (nextStatus === 'Delivered' && !order.accounted) {
@@ -3216,7 +3284,7 @@ end $;</pre>
     }
 
     function renderHisabSection() {
-      const fSales = appState.sales.filter(s => filterByHisabDate(s.date));
+      const fSales = appState.sales.filter(s => !s.returned && filterByHisabDate(s.date));
       const fPur = appState.purchases.filter(p => filterByHisabDate(p.date));
 
       const salesRev = fSales.reduce((s, x) => s + Number(x.grandTotal || 0), 0);
@@ -3224,8 +3292,8 @@ end $;</pre>
       const gstCollected = fSales.reduce((s, x) => s + Number(x.gstAmount || 0), 0);
       const discGiven = fSales.reduce((s, x) => s + Number(x.discountTotal || 0), 0);
       const netProfit = fSales.reduce((s, x) => s + Number(x.profit || 0), 0);
-      const purCost = fPur.reduce((s, x) => s + Number(x.totalCost || 0), 0);
-      const purQty = fPur.reduce((s, x) => s + Number(x.qty || 0), 0);
+      const purCost = fPur.reduce((s, x) => s + Math.max(0, Number(x.totalCost || 0) - Number(x.returnedCost || 0)), 0);
+      const purQty = fPur.reduce((s, x) => s + Math.max(0, Number(x.qty || 0) - Number(x.returnedQty || 0)), 0);
 
       document.getElementById('hisab-sales-rev').textContent = `Rs ${Math.round(salesRev).toLocaleString()}`;
       document.getElementById('hisab-sales-units').textContent = `${salesUnits} Items Sold (${fSales.length} Bills)`;
@@ -3280,9 +3348,10 @@ end $;</pre>
                   <span class="text-[10px] font-mono-num text-amber-300">${dt}</span>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-emerald-200">
-                  <span>Supplier: ${p.supplier} • Qty: <strong>${p.qty}</strong> @ Rs ${p.costPerUnit}</span>
-                  <span class="font-mono-num font-extrabold text-sky-300">Rs ${p.totalCost}</span>
+                  <span>Supplier: ${p.supplier} • Qty: <strong>${Math.max(0, Number(p.qty || 0) - Number(p.returnedQty || 0))}</strong> / ${p.qty} @ Rs ${p.costPerUnit}</span>
+                  <span class="font-mono-num font-extrabold text-sky-300">Rs ${Math.max(0, Number(p.totalCost || 0) - Number(p.returnedCost || 0)).toFixed(2)}</span>
                 </div>
+                ${Number(p.qty || 0) > Number(p.returnedQty || 0) ? `<button type="button" onclick="returnPurchase('${p.id}')" class="pill-gold px-3 py-1.5 rounded-xl text-[11px] font-extrabold">↩ Supplier Return</button>` : `<span class="text-[10px] font-bold text-emerald-300">✓ Fully Returned</span>`}
               </div>
             `;
           }).join('');
