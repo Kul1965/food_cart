@@ -3524,9 +3524,11 @@ end $;</pre>
         const client = await waitForAuthClient();
         const payload = {
           action: 'promote_member',
+          member_id: document.getElementById('account-member-id').value.trim(),
           username: document.getElementById('account-username').value.trim(),
           full_name: document.getElementById('account-full-name').value.trim(),
           phone: document.getElementById('account-phone').value.trim(),
+          address: document.getElementById('account-address').value.trim(),
           role: document.getElementById('account-role').value,
           hourly_rate: Number(document.getElementById('account-hourly-rate').value || 0),
           password: document.getElementById('account-password').value || undefined
