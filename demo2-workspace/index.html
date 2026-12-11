@@ -1313,7 +1313,7 @@ end $;</pre>
       <div class="flex items-center gap-2.5"><img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/><span id="customer-photo-placeholder" class="text-2xl">👤</span><div><h3 class="font-extrabold text-base text-[#f5b921]">Customer Secure Login / Profile</h3><p class="text-[11px] text-emerald-200">Apni photo camera ya gallery se chunein</p></div></div>
       <div class="rounded-xl border border-emerald-700 p-3 space-y-2">
         <div class="flex items-center gap-2"><button type="button" onclick="document.getElementById('customer-photo-file-input').click()" class="pill-dark px-3 py-2 rounded-lg text-xs font-bold">📷 Camera / Gallery</button><span id="customer-photo-size" class="text-[10px] text-emerald-300">Target: 50–60 KB</span></div>
-        <p class="text-[10px] text-emerald-200">Photo automatically compress hogi. Sirf aap aur Admin dekh sakenge.</p>
+        <p class="text-[10px] text-emerald-200">Photo automatically compress hogi. Dusre customers aapki photo nahi dekh sakte.</p>
         <button type="button" onclick="uploadCustomerPhoto()" class="w-full bg-emerald-700 py-2 rounded-lg text-xs font-bold">🔒 Save My Photo</button>
       </div>
       <form onsubmit="customerSignIn(event)" class="space-y-3">
@@ -3035,6 +3035,16 @@ end $;</pre>
       if (tabId === 'myorders') renderCustomerOrders();
       if (tabId === 'chat') renderCustomerChatBox();
       if (tabId === 'reviews') renderCustomerReviews();
+    }
+
+    function openCustomerProfile() {
+      if (customerSession.userId && authenticatedProfile?.role === 'CUSTOMER') {
+        document.getElementById('clogin-name').value = customerSession.name || '';
+        document.getElementById('clogin-phone').value = customerSession.phone || '';
+        document.getElementById('clogin-address').value = customerSession.address || '';
+        document.getElementById('customer-login-modal').classList.remove('hidden');
+        loadCustomerPhoto();
+      } else openCustomerLoginModal();
     }
 
     function openCustomerLoginModal() {
