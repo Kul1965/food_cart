@@ -3048,6 +3048,7 @@ end $;</pre>
       }
       const trustedRole = String(user.app_metadata?.role || '').toUpperCase();
       if (profile.role === 'ADMIN' && trustedRole !== 'ADMIN') throw new Error('Admin permission verify nahi hui.');
+      if (profile.role === 'CUSTOMER' && trustedRole !== 'CUSTOMER') throw new Error('Customer/staff role verify nahi hui. Admin se check karwayein.');
       if (profile.role !== 'ADMIN' && trustedRole === 'ADMIN') throw new Error('Account role mismatch. Admin se check karwayein.');
       const dutyRole = String(user.app_metadata?.duty_role || profile.duty_role || '').toUpperCase();
       authenticatedProfile = { ...profile, authRole: trustedRole, dutyRole, userId: user.id };
