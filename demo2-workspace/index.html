@@ -3545,10 +3545,7 @@ end $;</pre>
         const client = await waitForAuthClient();
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'list_members'}});
         if(error) throw error; if(data?.error) throw new Error(data.error);
-        const members=[
-          ...(data.members||[]).map(m=>({...m,member_id:m.id,source:m.source||'profile'})),
-          ...(data.retail_customers||[]).filter(c=>!c.login_user_id).map(c=>({...c,member_id:c.id,full_name:c.name,role:'RETAIL_CUSTOMER',username:'',source:'retail'}))
-        ];
+        const members=(data.members||[]).map(m=>({...m,member_id:m.id,source:m.source||'profile'}));
         const activeIds=new Set(staffDirectory.map(x=>String(x.id)));
         staffMemberMatches=members.filter(m=>
           !activeIds.has(String(m.member_id||m.id)) &&
