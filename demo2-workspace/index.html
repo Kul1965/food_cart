@@ -3284,6 +3284,7 @@ end $;</pre>
                 </div>
                 <h3 class="font-extrabold text-sm text-white mt-1">${esc(o.customerName)} (${esc(o.customerPhone)})</h3>
                 <p class="text-[11px] text-emerald-300">${esc(o.deliveryType)}: ${esc(o.address || 'Store Pickup')} • ${dt}</p>
+                ${o.status === 'Delivered' ? (o.customerConfirmedAt ? '<p class="text-[11px] font-bold text-emerald-300 mt-1">✅ Customer Confirmed • '+esc(new Date(o.customerConfirmedAt).toLocaleString('en-IN'))+'</p>' : '<p class="text-[11px] font-bold text-amber-300 mt-1">⌛ Customer confirmation pending</p>') : ''}
               </div>
               <span class="font-mono-num font-black text-base text-[#f5b921] shrink-0">Rs ${esc(o.grandTotal)}</span>
             </div>
@@ -4855,6 +4856,33 @@ end $;</pre>
       }
     }
 
+    async function confirmCustomerDelivery(encodedOrderId) {
+      const orderId = decodeURIComponent(String(encodedOrderId || ''));
+      if (!orderId || !authenticatedProfile || !customerSession.userId) {
+        showToast('Customer login required.', 'warning'); return;
+      }
+      if (!confirm('Kya aapko order ka poora saman mil gaya hai?')) return;
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.functions.invoke('demo2-accounts', {
+          body: { action: 'customer_confirm_delivery', order_id: orderId }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        const { data: cloudState, error: readError } = await client.from('shop_state')
+          .select('payload').eq('id', 'main_shop').maybeSingle();
+        if (readError) throw readError;
+        if (!cloudState?.payload) throw new Error('Cloud confirmation save verify nahi hua.');
+        appState = { ...appState, ...cloudState.payload, profile: { ...appState.profile, ...(cloudState.payload.profile || {}) } };
+        localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        renderCustomerOrders();
+        showToast(data.message || 'Delivery confirmation admin ko bhej di gayi.', 'success');
+      } catch (err) {
+        console.error('Customer delivery confirmation failed:', err);
+        showToast(err.message || 'Confirmation save nahi hui. Dobara try karein.', 'error');
+      }
+    }
+
     function renderCustomerOrders() {
       const box = document.getElementById('cust-orders-list');
       const userId = customerSession.userId;
@@ -4874,6 +4902,7 @@ end $;</pre>
             </div>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
             ${o.billId ? `<div class="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-950/20 p-2"><span class="text-[10px] text-amber-200">🧾 Bill: ${o.billId} • ${o.paymentStatus || 'Payment Pending'}</span><button onclick="viewOnlineOrderBill('${o.id}')" class="pill-gold px-3 py-1 rounded-lg text-[10px]">View Bill / PDF</button></div>` : '<p class="text-[10px] text-emerald-300">Bill confirmation ke baad yahan milegi.</p>'}
+            ${o.status === 'Delivered' ? (o.customerConfirmedAt ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/50 p-3 text-xs text-emerald-200">✅ Aapne delivery confirm kar di • ${new Date(o.customerConfirmedAt).toLocaleString('en-IN')}</div>` : `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 space-y-2"><p class="text-xs font-bold text-amber-200">📦 Kya aapko poora saman mil gaya?</p><button onclick="confirmCustomerDelivery('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2.5 rounded-xl text-xs font-extrabold">✅ Haan, Saman Mil Gaya</button></div>`) : ''}
             ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 AAPKA DELIVERY PARTNER</p><p class="text-sm font-extrabold text-amber-300 mt-1">${String(o.assignedPorterName).replace(/[&<>"]/g,'')}</p><p class="text-xs text-emerald-100 mt-1">Aapka saman ${String(o.assignedPorterName).replace(/[&<>"]/g,'')} lekar aa rahe hain.</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 Call Porter: ${String(o.assignedPorterPhone).replace(/[&<>"]/g,'')}</a>` : ''}</div>` : ''}
             <div class="bg-[#051e16] p-3 rounded-xl border border-emerald-800">
               <div class="flex items-center justify-between text-[10px] font-bold mb-2">
