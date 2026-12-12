@@ -3066,7 +3066,7 @@ end $;</pre>
           <div class="text-left min-w-0">
             <div class="text-[10px] font-black text-emerald-900">SCAN TO PAY (UPI)</div>
             <div class="text-[9px] text-gray-600 break-all">${appState.profile.upiId || 'UPI QR'}</div>
-            <div id="receipt-upi-qr" class="mt-1"></div>
+            <div id="receipt-upi-qr" class="mt-1 flex justify-center items-center bg-white p-1 rounded-lg"></div>
           </div>
           <div class="text-center min-w-0">
             <div class="text-[10px] font-black text-emerald-900">DIGITAL BILL QR</div>
@@ -3086,7 +3086,7 @@ end $;</pre>
       document.getElementById('receipt-modal').classList.remove('hidden');
       const qrEl = document.getElementById('receipt-upi-qr');
       qrEl.innerHTML = '';
-      new QRCode(qrEl, { text: upiStr, width: 76, height: 76 });
+      new QRCode(qrEl, { text: upiStr, width: 144, height: 144, correctLevel: QRCode.CorrectLevel.M });
       const digitalQrEl = document.getElementById('receipt-digital-qr');
       if (digitalQrEl) {
         digitalQrEl.innerHTML = '';
