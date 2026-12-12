@@ -185,6 +185,30 @@
       .admin-page-double-view button { min-width:0; max-width:100%; }
     }
 
+    /* Dashboard: keep all cards full-width in Single View; only the stats cards switch to two columns. */
+    #dashboard-stats-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+    #dashboard-stats-grid > .card-3d { min-width:0; }
+    #dashboard-stats-grid > .card-3d > div:first-child { min-width:0; flex:1 1 auto; }
+    #dashboard-stats-grid > .card-3d > div:last-child { flex:0 0 44px; width:44px; height:44px; }
+    #atab-home.admin-page-double-view #dashboard-stats-grid {
+      grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+    }
+    #atab-home.admin-page-double-view #dashboard-stats-grid > .card-3d {
+      padding:10px !important; gap:7px !important;
+    }
+    #atab-home.admin-page-double-view #dashboard-stats-grid > .card-3d > div:last-child {
+      flex-basis:36px; width:36px; height:36px; font-size:20px;
+    }
+    #atab-home.admin-page-double-view #dashboard-stats-grid p { overflow-wrap:normal; word-break:normal; }
+    @media (max-width:640px) {
+      #atab-home.admin-page-double-view #dashboard-stats-grid { column-gap:7px; row-gap:8px; }
+      #atab-home.admin-page-double-view #dashboard-stats-grid > .card-3d { padding:9px !important; }
+      #atab-home.admin-page-double-view #dashboard-stats-grid > .card-3d > div:last-child {
+        flex-basis:32px; width:32px; height:32px; font-size:18px;
+      }
+      #atab-home.admin-page-double-view #dashboard-stats-grid .text-lg { font-size:13px !important; }
+    }
+
     /* Billing defaults to true single-column view; two columns only when its page toggle is ON. */
     #billing-double-layout.billing-double-layout {
       display: grid;
@@ -532,7 +556,7 @@
           </div>
 
           <!-- 2x4 3D Dashboard Cards -->
-          <div class="grid grid-cols-2 gap-3">
+          <div id="dashboard-stats-grid" class="grid gap-3">
             <div onclick="switchAdminTab('hisab')" class="card-3d card-3d-tap p-3.5 flex items-center justify-between gap-2 cursor-pointer">
               <div>
                 <p class="text-xs font-semibold text-emerald-100/90 leading-snug">Today's Bikri<br>(Sales)</p>
@@ -2592,10 +2616,23 @@ end $;</pre>
     function setupAdminPageDoubleViews() {
       document.querySelectorAll('section[id^="atab-"]').forEach(section => {
         if (section.dataset.doubleViewReady === '1') return;
-        // Keep the dashboard's original single-view structure untouched.
+        // Dashboard toggle changes only the stats-card grid; all other dashboard cards stay full width.
         if (section.id === 'atab-home') {
-          section.classList.remove('admin-page-double-view');
-          section.querySelectorAll('.admin-page-title-row').forEach(row => row.classList.remove('admin-page-title-row'));
+          const heading = section.querySelector('h2');
+          const titleRow = heading && (heading.closest('.flex.items-center.justify-between') || heading.parentElement);
+          if (!titleRow) return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'page-double-toggle pill-dark';
+          button.textContent = '▣ Double View';
+          button.setAttribute('aria-label', 'Toggle dashboard stats double view');
+          button.addEventListener('click', () => {
+            const enabled = section.classList.toggle('admin-page-double-view');
+            button.textContent = enabled ? '▣ Double ✓' : '▣ Double View';
+            button.classList.toggle('pill-gold', enabled);
+            button.classList.toggle('pill-dark', !enabled);
+          });
+          titleRow.appendChild(button);
           section.dataset.doubleViewReady = '1';
           return;
         }
