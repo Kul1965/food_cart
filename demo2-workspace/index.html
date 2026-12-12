@@ -1949,15 +1949,16 @@ end $;</pre>
       }
 
       setupBroadcastSync();
+      // Wait for Supabase session restoration before showing the admin login modal.
+      // Keep the protected admin workspace hidden until the saved role is verified.
+      const adminWrap = document.getElementById('admin-mode-wrapper');
+      if (params.get('mode') !== 'customer' && adminWrap) adminWrap.classList.add('hidden');
       initSupabaseIfSaved();
-      if (new URLSearchParams(window.location.search).get('mode') !== 'customer') openAdminLoginModal();
 
       document.getElementById('pur-date').value = todayISO();
 
       if (params.get('mode') === 'customer') {
         switchAppMode('customer');
-      } else {
-        switchAppMode('admin');
       }
       renderAll();
     });
@@ -2601,7 +2602,20 @@ end $;</pre>
       section.dataset.doubleViewReady = '1';
     }
 
+    const ADMIN_LAST_TAB_KEY = 'smart_retail_last_admin_tab_v1';
+    function getSavedAdminTab() {
+      const allowed = ['home','billing','staff','customers','orders','stock','purchase','qrmaker','hisab','chat','ratings','offers','mobilescan','cloud'];
+      try {
+        const saved = localStorage.getItem(ADMIN_LAST_TAB_KEY);
+        return allowed.includes(saved) ? saved : 'home';
+      } catch (_) { return 'home'; }
+    }
+    function restoreLastAdminTab() {
+      switchAdminTab(getSavedAdminTab());
+    }
+
     function switchAdminTab(tabId) {
+      try { localStorage.setItem(ADMIN_LAST_TAB_KEY, tabId); } catch (_) {}
       setupAdminPageDoubleViews();
       const tabs = ['home', 'billing', 'staff', 'customers', 'orders', 'stock', 'purchase', 'qrmaker', 'hisab', 'chat', 'ratings', 'offers', 'mobilescan', 'cloud'];
       tabs.forEach(t => {
@@ -3934,6 +3948,7 @@ end $;</pre>
         }
         closeModal('admin-auth-modal');
         switchAppMode('admin');
+        restoreLastAdminTab();
         showToast('Admin secure login successful!', 'success');
       } catch (err) {
         errorEl.textContent = err.message || 'Login failed';
@@ -5460,7 +5475,10 @@ end $;</pre>
                   const profile = await hydrateAuthenticatedProfile(session.user);
                   if (profile.role === 'ADMIN' && profile.authRole === 'ADMIN') {
                     closeModal('admin-auth-modal');
-                    if (new URLSearchParams(location.search).get('mode') !== 'customer') switchAppMode('admin');
+                    if (new URLSearchParams(location.search).get('mode') !== 'customer') {
+                      switchAppMode('admin');
+                      restoreLastAdminTab();
+                    }
                   } else if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
                     switchAppMode('staff');
                   } else if (new URLSearchParams(location.search).get('mode') === 'customer') {
@@ -5479,7 +5497,10 @@ end $;</pre>
             const restoredProfile = await hydrateAuthenticatedProfile(authData.session.user);
             if (restoredProfile.role === 'ADMIN' && restoredProfile.authRole === 'ADMIN') {
               closeModal('admin-auth-modal');
-              if (new URLSearchParams(location.search).get('mode') !== 'customer') switchAppMode('admin');
+              if (new URLSearchParams(location.search).get('mode') !== 'customer') {
+                      switchAppMode('admin');
+                      restoreLastAdminTab();
+                    }
             } else if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(restoredProfile.dutyRole||'').toUpperCase())) {
               switchAppMode('staff');
             }
