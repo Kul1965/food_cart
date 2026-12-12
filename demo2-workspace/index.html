@@ -2376,6 +2376,39 @@ end $;</pre>
       } catch(err) { showToast(err.message || 'Delete nahi hua.', 'error'); }
     }
 
+    async function refreshAdminCustomerDirectory() {
+      if (authenticatedProfile?.role !== 'ADMIN' || authenticatedProfile?.authRole !== 'ADMIN') return renderCustomerDirectory();
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'list_members' } });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        const linkedRows = (data.retail_customers || []).filter(c => c.login_user_id && !c.is_walkin);
+        linkedRows.forEach(c => {
+          const digits = String(c.phone || '').replace(/\\D/g, '').slice(-10);
+          const existing = appState.customers.find(x =>
+            String(x.id) === String(c.id) ||
+            (digits && String(x.phone || '').replace(/\\D/g, '').slice(-10) === digits)
+          );
+          if (existing) {
+            if (!existing.address && c.address) existing.address = c.address;
+            if (!existing.phone && c.phone) existing.phone = c.phone;
+            existing.loginUserId = c.login_user_id;
+          } else {
+            appState.customers.push({
+              id: String(c.id), name: String(c.name || 'Customer'), phone: String(c.phone || ''),
+              address: String(c.address || ''), points: 0, totalOrders: 0, totalSpend: 0,
+              lastActive: c.last_active || new Date().toISOString(), loginUserId: c.login_user_id
+            });
+          }
+        });
+      } catch (err) {
+        console.warn('Admin customer directory cloud refresh:', err.message);
+        showToast('ग्राहक सूची Cloud बाट ल्याउन सकिएन: ' + (err.message || ''), 'warning');
+      }
+      renderCustomerDirectory();
+    }
+
     function renderCustomerDirectory() {
       const box = document.getElementById('admin-customers-list');
       const q = (document.getElementById('cust-dir-search')?.value || '').toLowerCase().trim();
@@ -2702,7 +2735,7 @@ end $;</pre>
       });
 
       if (tabId === 'staff') renderStaffPage();
-      if (tabId === 'customers') renderCustomerDirectory();
+      if (tabId === 'customers') refreshAdminCustomerDirectory();
       if (tabId === 'orders') { renderAdminOrders(); Promise.resolve(refreshStaffPage(false)).then(() => renderAdminOrders()); }
       if (tabId === 'qrmaker') renderSelectedProductQr();
       if (tabId === 'mobilescan') renderBridgeQr();
