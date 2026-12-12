@@ -428,19 +428,18 @@
                 <span class="text-lg">⊞</span>
                 <h2 class="text-lg sm:text-xl font-extrabold text-[#f5b921]">Dashboard</h2>
               </div>
-              <button onclick="copyCustomerStoreLink()" class="pill-dark px-3 py-1.5 rounded-full text-[11px] font-bold text-emerald-300">
-                🔗 Share Customer Link
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="printFullSummaryReport()" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center gap-1">
+                  📄 PDF
+                </button>
+                <button onclick="exportJsonBackup()" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center gap-1">
+                  💾 Backup
+                </button>
+              </div>
             </div>
             <p class="text-xs text-emerald-200/80">Overview of Retail Operations, GST Billing, Profit & Live Stock</p>
 
             <div class="flex flex-wrap gap-2 mt-3">
-              <button onclick="printFullSummaryReport()" class="pill-dark px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
-                <span>📄</span> PDF Report
-              </button>
-              <button onclick="exportJsonBackup()" class="pill-dark px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
-                <span>💾</span> Backup
-              </button>
               <button onclick="switchAdminTab('billing')" class="pill-gold px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
                 <span>📷</span> Scan & Bill Now
               </button>
