@@ -2594,6 +2594,12 @@ end $;</pre>
         const titleRow = heading.closest('.flex.items-center.justify-between') || heading.parentElement;
         if (!titleRow) return;
         titleRow.classList.add('admin-page-title-row');
+        // Dashboard already has its own carefully arranged two-column stats grid.
+        // Do not apply the generic section grid here, as it squeezes full-width cards.
+        if (section.id === 'atab-home') {
+          section.dataset.doubleViewReady = '1';
+          return;
+        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'page-double-toggle pill-dark';
