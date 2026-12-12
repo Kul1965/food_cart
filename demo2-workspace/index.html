@@ -432,18 +432,22 @@
             </div>
             <p class="text-xs text-emerald-200/80">Overview of Retail Operations, GST Billing, Profit & Live Stock</p>
 
-            <div class="flex flex-wrap items-center gap-2 mt-3">
-              <button onclick="switchAdminTab('billing')" class="pill-gold px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
-                <span>📷</span> Scan & Bill Now
-              </button>
-              <button id="mode-switch-btn" onclick="toggleAppMode()" class="pill-gold px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+            <div class="flex flex-nowrap items-center gap-2 mt-3">
+              <button id="mode-switch-btn" onclick="toggleAppMode()" class="pill-gold flex-1 min-w-0 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <span id="mode-switch-icon">🛍️</span>
                 <span id="mode-switch-label">Customer Store</span>
               </button>
-              <button id="header-settings-btn" onclick="openSettingsModal()" class="pill-dark px-3 py-2 rounded-xl text-amber-300 text-xs font-extrabold flex items-center gap-1.5" title="Settings, UPI QR & Stamp">
+              <button id="header-settings-btn" onclick="openSettingsModal()" class="pill-dark shrink-0 px-3 py-2 rounded-xl text-amber-300 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap" title="Settings, UPI QR & Stamp">
                 ⚙️ Settings
               </button>
             </div>
+            <button onclick="switchAdminTab('billing')" class="card-3d card-3d-tap w-full mt-3 p-3.5 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer">
+              <span class="min-w-0">
+                <span class="block text-sm font-extrabold text-emerald-200">ग्राहकलाई सामान दिनुहोस्</span>
+                <span class="block text-base font-extrabold text-[#f5b921]">📷 Scan & Bill Now</span>
+              </span>
+              <span class="shrink-0 text-2xl text-[#f5b921]">➜</span>
+            </button>
           </div>
 
           <!-- Wide Settings & Backup Card -->
