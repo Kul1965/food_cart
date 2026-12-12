@@ -134,7 +134,7 @@
       left: 0;
       right: 0;
       width: 100%;
-      z-index: 60;
+      z-index: 40;
     }
     .app-fixed-navigation {
       position: fixed !important;
@@ -142,8 +142,10 @@
       left: 0;
       right: 0;
       width: 100%;
-      z-index: 55 !important;
+      z-index: 35 !important;
     }
+    /* Settings dialog sits above the fixed header and navigation. */
+    #settings-modal { z-index: 100 !important; }
     body { padding-top: var(--app-fixed-stack-height, 220px); }
 
     /* Chat Bubbles */
