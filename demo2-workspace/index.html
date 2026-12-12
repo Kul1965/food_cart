@@ -127,17 +127,24 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Keep the branded header and navigation anchored while page content scrolls. */
+    /* Fixed header + navigation stack; page content starts below both bars. */
     #main-app-header {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 40;
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 60;
     }
     .app-fixed-navigation {
-      position: sticky;
-      top: var(--main-header-height, 160px);
-      z-index: 35;
+      position: fixed !important;
+      top: var(--main-header-height, 160px) !important;
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 55 !important;
     }
+    body { padding-top: var(--app-fixed-stack-height, 220px); }
 
     /* Chat Bubbles */
     .bubble-me {
@@ -1154,7 +1161,7 @@ end $;</pre>
     <!-- MODE B: DEDICATED CUSTOMER SMART STOREFRONT PORTAL                 -->
     <!-- =================================================================== -->
     <div id="customer-mode-wrapper" class="hidden">
-      <div class="sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
+      <div id="admin-fixed-navigation" class="app-fixed-navigation bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
         <div class="max-w-5xl mx-auto flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
           <div class="flex items-center gap-2">
             <button onclick="switchCustTab('store')" data-ctab="store" class="cust-pill pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
@@ -5499,19 +5506,33 @@ end $;</pre>
     }
   </script>
   <script>
-    // Keep navigation directly below the branded header on every screen size.
+    // Keep header and the active navigation fixed as one stack on mobile and desktop.
     (() => {
       const header = document.getElementById('main-app-header');
+      const adminNav = document.getElementById('admin-fixed-navigation');
+      const customerNav = document.getElementById('customer-fixed-navigation');
       if (!header) return;
-      const syncHeaderHeight = () => {
-        document.documentElement.style.setProperty('--main-header-height', header.offsetHeight + 'px');
+      const syncFixedStack = () => {
+        const activeNav = customerNav && !document.getElementById('customer-mode-wrapper')?.classList.contains('hidden')
+          ? customerNav : adminNav;
+        const headerHeight = header.offsetHeight || 0;
+        const navHeight = activeNav && getComputedStyle(activeNav).display !== 'none' ? activeNav.offsetHeight : 0;
+        document.documentElement.style.setProperty('--main-header-height', headerHeight + 'px');
+        document.documentElement.style.setProperty('--app-fixed-stack-height', (headerHeight + navHeight) + 'px');
       };
-      syncHeaderHeight();
+      syncFixedStack();
       if ('ResizeObserver' in window) {
-        new ResizeObserver(syncHeaderHeight).observe(header);
-      } else {
-        window.addEventListener('resize', syncHeaderHeight, { passive: true });
+        const observer = new ResizeObserver(syncFixedStack);
+        observer.observe(header);
+        if (adminNav) observer.observe(adminNav);
+        if (customerNav) observer.observe(customerNav);
       }
+      window.addEventListener('resize', syncFixedStack, { passive: true });
+      const modeObserver = new MutationObserver(syncFixedStack);
+      ['admin-mode-wrapper', 'customer-mode-wrapper'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) modeObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+      });
     })();
 
     // PWA install support. The app continues to work normally in the browser.
