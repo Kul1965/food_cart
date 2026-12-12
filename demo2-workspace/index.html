@@ -2589,17 +2589,18 @@ end $;</pre>
     function setupAdminPageDoubleViews() {
       document.querySelectorAll('section[id^="atab-"]').forEach(section => {
         if (section.dataset.doubleViewReady === '1') return;
+        // Keep the dashboard's original single-view structure untouched.
+        if (section.id === 'atab-home') {
+          section.classList.remove('admin-page-double-view');
+          section.querySelectorAll('.admin-page-title-row').forEach(row => row.classList.remove('admin-page-title-row'));
+          section.dataset.doubleViewReady = '1';
+          return;
+        }
         const heading = section.querySelector('h2');
         if (!heading) return;
         const titleRow = heading.closest('.flex.items-center.justify-between') || heading.parentElement;
         if (!titleRow) return;
         titleRow.classList.add('admin-page-title-row');
-        // Dashboard already has its own carefully arranged two-column stats grid.
-        // Do not apply the generic section grid here, as it squeezes full-width cards.
-        if (section.id === 'atab-home') {
-          section.dataset.doubleViewReady = '1';
-          return;
-        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'page-double-toggle pill-dark';
