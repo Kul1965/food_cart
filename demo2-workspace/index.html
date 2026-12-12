@@ -852,6 +852,7 @@
             </select>
           </div>
           <div id="admin-orders-list" class="space-y-3"></div>
+          <div class="pt-3 border-t border-emerald-800 space-y-3"><div><h3 class="text-base font-extrabold text-[#f5b921]">🧾 Online Bills Register</h3><p class="text-[11px] text-emerald-200">Confirmed online orders ke sabhi bill yahan aur Hisab → Sales Register mein milenge.</p></div><div id="online-bills-list" class="space-y-2"></div></div>
         </section>
 
         <!-- ADMIN TAB 5: LIVE STOCK -->
@@ -2694,7 +2695,7 @@ end $;</pre>
       renderPosQuickGrid();
       renderCart();
       renderCustomerDirectory();
-      renderAdminOrders();
+      renderAdminOrders();\n      renderOnlineBills();
       renderStockList();
       populateProductDropdowns();
       renderHisabSection();
@@ -3108,7 +3109,7 @@ end $;</pre>
         tagline: appState.profile.tagline || '',
         billNo: bill.id, date: bill.date,
         customer: bill.customerName || 'Walk-in Customer',
-        payment: bill.payMode || 'CASH', status: 'PAID',
+        payment: bill.payMode || 'CASH', status: bill.paymentStatus || 'PAYMENT PENDING',
         items: (bill.items || []).map(i => ({ name: i.name, qty: Number(i.qty || 0), rate: Number(i.salePrice || 0), discountPct: 0 })),
         totals: {
           subtotal: Number(bill.mrpTotal || bill.grandTotal || 0),
@@ -3331,7 +3332,7 @@ end $;</pre>
       order.assignedPorterName = porter.full_name || porter.username || 'Porter';
       order.assignedPorterPhone = porter.phone || '';
       order.porterAssignedAt = new Date().toISOString();
-      order.status = 'Out for Delivery';
+      if (!ensureOnlineOrderBill(order)) return;\n      order.status = 'Out for Delivery';
       appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
       appState.messages.push({
         id: 'm_porter_' + Date.now(), sender: 'admin', customerName: order.customerName,
@@ -3432,7 +3433,7 @@ end $;</pre>
       orderId = decodeURIComponent(String(orderId || ''));
       const order = appState.onlineOrders.find(o => o.id === orderId);
       if (!order || order.status === 'Returned') return;
-      const wasDelivered = !!order.accounted || order.status === 'Delivered';
+      const wasDelivered = !!order.accounted || order.status === 'Delivered';\n      const stockWasDeducted = !!order.stockDeducted;
       const reason = prompt('Return / Cancel ka reason likhein (optional):', wasDelivered ? 'Customer return' : 'Order cancelled');
       if (reason === null) return;
       if (!confirm(`Order ${order.id} ko ${wasDelivered ? 'RETURN' : 'CANCEL'} karna hai?${wasDelivered ? '\nDelivered items ka stock wapas add hoga aur customer hisab adjust hoga.' : '\nStock mein badlav nahi hoga kyunki order deliver nahi hua.'}`)) return;
@@ -3456,7 +3457,7 @@ end $;</pre>
         }
       }
 
-      order.status = 'Returned';
+      const existingOnlineSale = appState.sales.find(x => x.id === order.id);\n      if (existingOnlineSale) { existingOnlineSale.returned = true; existingOnlineSale.returnedAt = new Date().toISOString(); }\n      order.stockDeducted = false;\n      order.status = 'Returned';
       order.returnReason = String(reason || '').trim();
       order.returnedAt = new Date().toISOString();
       appState.messages.push({
@@ -3494,61 +3495,94 @@ end $;</pre>
       showToast(`${qty} item supplier ko return mark hua. Hisab Rs ${returnValue.toFixed(2)} se adjust hua.`, 'success');
     }
 
+    function ensureOnlineOrderBill(order) {
+      if (!order) return false;
+      appState.sales = Array.isArray(appState.sales) ? appState.sales : [];
+      let bill = appState.sales.find(s => s.id === order.id);
+      if (!bill) {
+        const items = Array.isArray(order.items) ? order.items : [];
+        for (const item of items) {
+          const product = appState.products.find(p => p.id === item.productId);
+          if (!product || Number(product.stock || 0) < Number(item.qty || 0)) {
+            showToast('Stock kam hai: ' + (item.name || 'Item') + '. Order confirm nahi hua.', 'error');
+            return false;
+          }
+        }
+        let totalCost = 0;
+        items.forEach(item => {
+          const product = appState.products.find(p => p.id === item.productId);
+          if (product) {
+            product.stock = Number(product.stock || 0) - Number(item.qty || 0);
+            product.sold = Number(product.sold || 0) + Number(item.qty || 0);
+          }
+          totalCost += Number(item.cost || 0) * Number(item.qty || 0);
+        });
+        order.stockDeducted = true;
+        order.billId = 'INV-' + String(order.id).replace(/^ORD-/, '');
+        order.billGeneratedAt = new Date().toISOString();
+        order.paymentStatus = /COD|CASH|PAY ON DELIVERY/i.test(String(order.payMethod || '')) ? 'Pay on Delivery' : 'Payment Pending';
+        bill = {
+          id: order.id, billNo: order.billId, source: 'ONLINE',
+          customerName: order.customerName || 'Online Customer',
+          customerPhone: order.customerPhone || '',
+          customerAddress: order.address || '',
+          payMode: order.payMethod || 'ONLINE',
+          paymentStatus: order.paymentStatus,
+          items: JSON.parse(JSON.stringify(items)),
+          mrpTotal: Number(order.mrpTotal || order.grandTotal || 0),
+          discountTotal: Number(order.savingsTotal || 0),
+          taxableAmount: Number(order.grandTotal || 0), gstRate: 0, gstAmount: 0,
+          grandTotal: Number(order.grandTotal || 0), totalCost,
+          profit: Math.round((Number(order.grandTotal || 0) - totalCost) * 100) / 100,
+          date: order.date || new Date().toISOString()
+        };
+        appState.sales.unshift(bill);
+        upsertCustomerRecord({
+          name: order.customerName, phone: order.customerPhone, address: order.address,
+          addSpend: order.grandTotal, addOrders: 1,
+          addPoints: Math.max(5, Math.floor(Number(order.grandTotal) / 50))
+        });
+      }
+      order.billId = order.billId || bill.billNo || ('INV-' + String(order.id).replace(/^ORD-/, ''));
+      return true;
+    }
+
+    function viewOnlineOrderBill(orderId) {
+      const order = (appState.onlineOrders || []).find(o => String(o.id) === String(orderId));
+      const bill = order && appState.sales.find(s => s.id === order.id);
+      if (!bill) return showToast('Bill abhi generate nahi hua. Admin confirmation ka intezar karein.', 'warning');
+      lastReceipt = bill;
+      openReceiptModal(bill);
+    }
+
+    function renderOnlineBills() {
+      const box = document.getElementById('online-bills-list');
+      if (!box) return;
+      const bills = (appState.onlineOrders || []).filter(o => appState.sales.some(s => s.id === o.id));
+      if (!bills.length) {
+        box.innerHTML = '<div class="card-3d p-4 text-center text-xs text-emerald-200">Abhi koi confirmed online bill nahi hai.</div>';
+        return;
+      }
+      box.innerHTML = bills.slice().reverse().map(o => {
+        const bill = appState.sales.find(s => s.id === o.id);
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        return '<div class="card-3d p-3 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-amber-300">'+esc(o.billId || bill.billNo || bill.id)+'</div><div class="text-[11px] text-white">'+esc(o.customerName)+' • '+esc(o.customerPhone)+'</div><div class="text-[10px] text-emerald-300">'+esc(o.status)+' • '+esc(bill.paymentStatus || 'Payment Pending')+'</div></div><div class="text-right shrink-0"><div class="text-sm font-black text-amber-300">Rs '+Number(bill.grandTotal || 0).toFixed(2)+'</div><button onclick="viewOnlineOrderBill(decodeURIComponent(\''+encodeURIComponent(o.id)+'\'))" class="pill-gold mt-1 px-3 py-1 rounded-lg text-[10px]">View Bill / QR / PDF</button></div></div>';
+      }).join('');
+    }
+
     function advanceOrderStatus(orderId, nextStatus) {
       orderId = decodeURIComponent(String(orderId || ''));
       const order = appState.onlineOrders.find(o => o.id === orderId);
       if (!order || order.status === 'Returned') return;
+      if (['Confirmed','Packed','Out for Delivery','Delivered'].includes(nextStatus) && !ensureOnlineOrderBill(order)) return;
       order.status = nextStatus;
-
-      if (nextStatus === 'Delivered' && !order.accounted) {
-        order.accounted = true;
-        let totalCost = 0;
-        order.items.forEach(item => {
-          const prod = appState.products.find(p => p.id === item.productId);
-          if (prod) {
-            prod.stock = Math.max(0, Number(prod.stock) - item.qty);
-            prod.sold = Number(prod.sold || 0) + item.qty;
-          }
-          totalCost += Number(item.cost || 0) * item.qty;
-        });
-
-        upsertCustomerRecord({
-          name: order.customerName,
-          phone: order.customerPhone,
-          address: order.address,
-          addSpend: order.grandTotal,
-          addOrders: 1,
-          addPoints: Math.max(5, Math.floor(Number(order.grandTotal) / 50))
-        });
-
-        appState.sales.unshift({
-          id: order.id,
-          customerName: order.customerName,
-          customerPhone: order.customerPhone,
-          payMode: order.payMethod,
-          items: JSON.parse(JSON.stringify(order.items)),
-          mrpTotal: order.mrpTotal,
-          discountTotal: order.savingsTotal,
-          taxableAmount: order.grandTotal,
-          gstRate: 0,
-          gstAmount: 0,
-          grandTotal: order.grandTotal,
-          totalCost,
-          profit: Math.round((Number(order.grandTotal) - totalCost) * 100) / 100,
-          date: new Date().toISOString()
-        });
-      }
-
+      if (nextStatus === 'Delivered') order.accounted = true;
       appState.messages.push({
-        id: 'm_' + Date.now(),
-        sender: 'admin',
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
+        id: 'm_' + Date.now(), sender: 'admin',
+        customerName: order.customerName, customerPhone: order.customerPhone,
         text: `📦 Order ${order.id} Update: Aapka order ab "${nextStatus}" ho gaya hai!`,
-        time: new Date().toISOString(),
-        readByAdmin: true
+        time: new Date().toISOString(), readByAdmin: true
       });
-
       saveState(true);
       renderAll();
       showToast(`Order ${order.id} → ${nextStatus}!`, 'success');
@@ -4833,6 +4867,7 @@ end $;</pre>
               <span class="font-mono-num font-black text-sm text-[#f5b921]">Rs ${o.grandTotal}</span>
             </div>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
+            ${o.billId ? `<div class="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-950/20 p-2"><span class="text-[10px] text-amber-200">🧾 Bill: ${o.billId} • ${o.paymentStatus || 'Payment Pending'}</span><button onclick="viewOnlineOrderBill('${o.id}')" class="pill-gold px-3 py-1 rounded-lg text-[10px]">View Bill / PDF</button></div>` : '<p class="text-[10px] text-emerald-300">Bill confirmation ke baad yahan milegi.</p>'}
             ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 AAPKA DELIVERY PARTNER</p><p class="text-sm font-extrabold text-amber-300 mt-1">${String(o.assignedPorterName).replace(/[&<>"]/g,'')}</p><p class="text-xs text-emerald-100 mt-1">Aapka saman ${String(o.assignedPorterName).replace(/[&<>"]/g,'')} lekar aa rahe hain.</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 Call Porter: ${String(o.assignedPorterPhone).replace(/[&<>"]/g,'')}</a>` : ''}</div>` : ''}
             <div class="bg-[#051e16] p-3 rounded-xl border border-emerald-800">
               <div class="flex items-center justify-between text-[10px] font-bold mb-2">
