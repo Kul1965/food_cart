@@ -1540,26 +1540,55 @@ end $;</pre>
   <!-- ===================================================================== -->
   <!-- MODAL 1: CUSTOMER LOGIN / PROFILE                                     -->
   <!-- ===================================================================== -->
-  <div id="customer-login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-3d max-w-md w-full p-5 border border-[#f5b921]/50 relative space-y-3 max-h-[90vh] overflow-y-auto">
-      <button onclick="closeModal('customer-login-modal')" class="absolute top-3.5 right-3.5 text-emerald-300 font-bold text-lg">✕</button>
-      <div class="flex items-center gap-2.5"><img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/><span id="customer-photo-placeholder" class="text-2xl">👤</span><div><h3 class="font-extrabold text-base text-[#f5b921]">Customer / Staff Secure Login</h3><p class="text-[11px] text-emerald-200">Apni photo camera ya gallery se chunein</p></div></div>
-      <div class="rounded-xl border border-emerald-700 p-3 space-y-2">
-        <div class="flex items-center gap-2"><button type="button" onclick="document.getElementById('customer-photo-file-input').click()" class="pill-dark px-3 py-2 rounded-lg text-xs font-bold">📷 Camera / Gallery</button><span id="customer-photo-size" class="text-[10px] text-emerald-300">Target: 50–60 KB</span></div>
-        <p class="text-[10px] text-emerald-200">Photo automatically compress hogi. Dusre customers aapki photo nahi dekh sakte.</p>
-        <button type="button" onclick="uploadCustomerPhoto()" class="w-full bg-emerald-700 py-2 rounded-lg text-xs font-bold">🔒 Save My Photo</button>
+  <div id="customer-login-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="card-3d max-w-md w-full p-4 sm:p-5 border border-[#f5b921]/50 relative space-y-3 max-h-[92vh] overflow-y-auto">
+      <button onclick="closeModal('customer-login-modal')" class="absolute top-3 right-3 text-emerald-300 font-bold text-xl">✕</button>
+      <div class="text-center pt-1 pb-2">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-3xl">🛍️</div>
+        <h3 class="font-black text-lg text-[#f5b921] mt-2">ग्राहक खाता</h3>
+        <p class="text-[11px] text-emerald-200">स्वागत छ • सुरक्षित लगइन र नयाँ दर्ता</p>
       </div>
-      <form onsubmit="customerSignIn(event)" class="space-y-3">
-        <div><label class="text-xs text-emerald-200 block mb-1">Username *</label><input id="clogin-username" autocomplete="username" required minlength="3" class="input-emerald text-xs" placeholder="Apna username"/></div>
-        <div><label class="text-xs text-emerald-200 block mb-1">Password *</label><input id="clogin-password" type="password" autocomplete="current-password" required minlength="8" class="input-emerald text-xs" placeholder="Password"/></div>
-        <div class="border-t border-emerald-800 pt-3 space-y-2"><p class="text-[11px] text-emerald-300 font-bold">Naya customer? Account banayein</p>
-          <input id="clogin-name" type="text" placeholder="Poora naam (registration ke liye)" class="input-emerald text-xs"/>
-          <input id="clogin-phone" type="tel" placeholder="Mobile number (optional)" class="input-emerald text-xs font-mono-num"/>
-          <input id="clogin-address" type="text" placeholder="Default delivery address (optional)" class="input-emerald text-xs"/>
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/35 border border-emerald-800">
+        <button id="customer-tab-login" type="button" onclick="switchCustomerAuthTab('login')" class="py-2.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow">👤 पहिले दर्ता भएको</button>
+        <button id="customer-tab-register" type="button" onclick="switchCustomerAuthTab('register')" class="py-2.5 rounded-lg text-xs font-extrabold text-emerald-200">✨ नयाँ ग्राहक</button>
+      </div>
+      <div class="rounded-xl border border-emerald-700/80 p-3 space-y-2">
+        <div class="flex items-center gap-3">
+          <img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/>
+          <span id="customer-photo-placeholder" class="w-12 h-12 rounded-full bg-emerald-900 flex items-center justify-center text-2xl">👤</span>
+          <div class="min-w-0 flex-1"><p class="text-xs font-bold text-amber-300">प्रोफाइल फोटो</p><p id="customer-photo-size" class="text-[10px] text-emerald-300">फोटो छानेर सुरक्षित गर्नुहोस्</p></div>
+          <button type="button" onclick="document.getElementById('customer-photo-file-input').click()" class="pill-dark px-3 py-2 rounded-lg text-xs font-bold">📷 फोटो छान्नुहोस्</button>
         </div>
-        <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">🔐 Login</button>
-        <button type="button" onclick="registerCustomerAccount()" class="w-full bg-emerald-700 py-3 rounded-xl text-xs font-black text-white">➕ Create Customer Account</button>
-      </form>
+        <p class="text-[10px] text-emerald-200">फोटो स्वतः सानो बनाइन्छ र तपाईंको खातामा मात्र सुरक्षित हुन्छ।</p>
+        <button type="button" onclick="uploadCustomerPhoto()" class="w-full bg-emerald-700 py-2.5 rounded-lg text-xs font-bold">🔒 फोटो सुरक्षित गर्नुहोस्</button>
+      </div>
+      <section id="customer-existing-panel" class="space-y-3">
+        <div class="rounded-xl bg-emerald-950/70 border border-emerald-700 p-3">
+          <p class="text-sm font-extrabold text-emerald-100">फेरि स्वागत छ! 👋</p>
+          <p class="text-[11px] text-emerald-300 mt-1">पहिले बनाएको Username र Password प्रयोग गरेर लगइन गर्नुहोस्।</p>
+        </div>
+        <form onsubmit="customerSignIn(event)" class="space-y-3">
+          <div><label class="text-xs text-emerald-200 block mb-1">Username</label><input id="clogin-username" autocomplete="username" required minlength="3" class="input-emerald text-sm" placeholder="आफ्नो Username लेख्नुहोस्"/></div>
+          <div><label class="text-xs text-emerald-200 block mb-1">Password</label><input id="clogin-password" type="password" autocomplete="current-password" required minlength="8" class="input-emerald text-sm" placeholder="आफ्नो Password लेख्नुहोस्"/></div>
+          <button type="submit" class="w-full pill-gold py-3 rounded-xl text-sm font-black">🔐 लगइन गर्नुहोस्</button>
+        </form>
+        <p class="text-center text-[10px] text-emerald-300">नयाँ ग्राहक हुनुहुन्छ? माथिको “नयाँ ग्राहक” छान्नुहोस्।</p>
+      </section>
+      <section id="customer-register-panel" class="hidden space-y-3">
+        <div class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3">
+          <p class="text-sm font-extrabold text-amber-300">नयाँ ग्राहक दर्ता ✨</p>
+          <p class="text-[11px] text-emerald-200 mt-1">एकपटक खाता बनाएपछि अर्को पटक यही Username र Password बाट लगइन गर्नुहोस्।</p>
+        </div>
+        <form onsubmit="event.preventDefault(); registerCustomerAccount();" class="space-y-2.5">
+          <div><label class="text-xs text-emerald-200 block mb-1">पूरा नाम *</label><input id="reg-customer-name" type="text" required maxlength="100" class="input-emerald text-sm" placeholder="जस्तै: KP Acharya"/></div>
+          <div><label class="text-xs text-emerald-200 block mb-1">मोबाइल नम्बर</label><input id="reg-customer-phone" type="tel" class="input-emerald text-sm font-mono-num" placeholder="मोबाइल नम्बर (ऐच्छिक)"/></div>
+          <div><label class="text-xs text-emerald-200 block mb-1">डेलिभरी ठेगाना</label><input id="reg-customer-address" type="text" class="input-emerald text-sm" placeholder="घर नम्बर, टोल / ठेगाना (ऐच्छिक)"/></div>
+          <div><label class="text-xs text-emerald-200 block mb-1">नयाँ Username *</label><input id="reg-customer-username" autocomplete="username" required minlength="3" class="input-emerald text-sm" placeholder="३ अक्षर वा बढी"/></div>
+          <div><label class="text-xs text-emerald-200 block mb-1">नयाँ Password *</label><input id="reg-customer-password" type="password" autocomplete="new-password" required minlength="8" class="input-emerald text-sm" placeholder="कम्तीमा ८ अक्षर"/></div>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-xl text-sm font-black text-white shadow-lg">✨ खाता बनाउनुहोस्</button>
+        </form>
+        <p class="text-[10px] text-emerald-300 text-center">दर्ता भएपछि तपाईंको ग्राहक रेकर्ड Admin को सूचीमा पनि थपिनेछ।</p>
+      </section>
     </div>
   </div>
 
@@ -4029,12 +4058,25 @@ end $;</pre>
       if (tabId === 'reviews') renderCustomerReviews();
     }
 
+    function switchCustomerAuthTab(tab) {
+      const login = tab === 'login';
+      document.getElementById('customer-existing-panel').classList.toggle('hidden', !login);
+      document.getElementById('customer-register-panel').classList.toggle('hidden', login);
+      document.getElementById('customer-tab-login').className = login
+        ? 'py-2.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow'
+        : 'py-2.5 rounded-lg text-xs font-extrabold text-emerald-200';
+      document.getElementById('customer-tab-register').className = !login
+        ? 'py-2.5 rounded-lg text-xs font-extrabold bg-amber-500 text-black shadow'
+        : 'py-2.5 rounded-lg text-xs font-extrabold text-emerald-200';
+    }
+
     function openCustomerProfile() {
       if (customerSession.userId && authenticatedProfile?.role === 'CUSTOMER') {
-        document.getElementById('clogin-name').value = customerSession.name || '';
-        document.getElementById('clogin-phone').value = customerSession.phone || '';
-        document.getElementById('clogin-address').value = customerSession.address || '';
+        document.getElementById('reg-customer-name').value = customerSession.name || '';
+        document.getElementById('reg-customer-phone').value = customerSession.phone || '';
+        document.getElementById('reg-customer-address').value = customerSession.address || '';
         document.getElementById('customer-login-modal').classList.remove('hidden');
+        switchCustomerAuthTab('login');
         loadCustomerPhoto();
       } else openCustomerLoginModal();
     }
@@ -4042,10 +4084,13 @@ end $;</pre>
     function openCustomerLoginModal() {
       document.getElementById('clogin-username').value = '';
       document.getElementById('clogin-password').value = '';
-      document.getElementById('clogin-name').value = customerSession.name || '';
-      document.getElementById('clogin-phone').value = customerSession.phone || '';
-      document.getElementById('clogin-address').value = customerSession.address || '';
+      document.getElementById('reg-customer-name').value = '';
+      document.getElementById('reg-customer-phone').value = '';
+      document.getElementById('reg-customer-address').value = '';
+      document.getElementById('reg-customer-username').value = '';
+      document.getElementById('reg-customer-password').value = '';
       document.getElementById('customer-login-modal').classList.remove('hidden');
+      switchCustomerAuthTab('login');
     }
 
     function openAdminLoginModal() {
@@ -4278,21 +4323,21 @@ end $;</pre>
     async function registerCustomerAccount() {
       try {
         const client = await waitForAuthClient();
-        const username = document.getElementById('clogin-username').value;
-        const password = document.getElementById('clogin-password').value;
-        const fullName = document.getElementById('clogin-name').value.trim();
-        const phone = document.getElementById('clogin-phone').value.trim();
+        const username = document.getElementById('reg-customer-username').value;
+        const password = document.getElementById('reg-customer-password').value;
+        const fullName = document.getElementById('reg-customer-name').value.trim();
+        const phone = document.getElementById('reg-customer-phone').value.trim();
         if (!fullName) throw new Error('Registration ke liye poora naam bharein.');
         if (String(password).length < 8) throw new Error('Password kam se kam 8 characters ka hona chahiye.');
         const { data, error } = await client.functions.invoke('demo2-accounts', {
-          body: { action: 'register_customer', username, password, full_name: fullName, phone, address: document.getElementById('clogin-address').value.trim() }
+          body: { action: 'register_customer', username, password, full_name: fullName, phone, address: document.getElementById('reg-customer-address').value.trim() }
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
         const { data: login, error: loginError } = await client.auth.signInWithPassword({ email: usernameEmail(username), password });
         if (loginError) throw loginError;
         await hydrateAuthenticatedProfile(login.user);
-        customerSession.address = document.getElementById('clogin-address').value.trim();
+        customerSession.address = document.getElementById('reg-customer-address').value.trim();
         if (window.pendingCustomerPhotoFile || pendingCustomerPhotoFile) await uploadCustomerPhoto(true);
         localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
         closeModal('customer-login-modal');
