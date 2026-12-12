@@ -1516,14 +1516,15 @@ end $;</pre>
         <div class="staff-rate-strip"><span class="text-sm text-emerald-100">💰 Hourly rate</span><strong id="staff-self-rate" class="text-lg font-black text-yellow-300">₹0.00</strong></div>
         <div class="staff-duty-note"><span class="text-xl">🔐</span><div><p class="text-sm font-bold text-white">Duty control Admin ke paas hai</p><p class="text-[11px] text-emerald-200/75 mt-1">Yahan aap apna current status, duty timing aur salary details dekh sakte hain.</p></div></div>
       </section>
-      <section id="porter-assigned-panel" class="staff-panel rounded-3xl p-4 space-y-3 hidden">
+      <section id="porter-assigned-panel" class="staff-panel rounded-3xl p-3 space-y-2 hidden">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">पोर्टर कार्यक्षेत्र</p><h3 class="text-lg font-black text-amber-300">🛵 डेलिभरी केन्द्र</h3></div><span class="text-[10px] text-emerald-300">प्रत्यक्ष अपडेट</span></div>
-        <div class="grid grid-cols-2 gap-2">
-          <div class="staff-stat-tile"><p class="text-[10px] text-cyan-300 font-bold">📦 बाँकी</p><p id="porter-open-count" class="mt-1 text-xl font-black text-white">0</p></div>
-          <div class="staff-stat-tile"><p class="text-[10px] text-emerald-300 font-bold">🕒 आजका सेसन</p><p id="porter-done-count" class="mt-1 text-xl font-black text-white">0</p></div>
-          <div class="staff-stat-tile"><p class="text-[10px] text-amber-300 font-bold">💰 कुल हिसाब</p><p id="porter-earned-total" class="mt-1 text-sm font-black text-amber-200">₹0.00</p></div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-cyan-300 font-bold">📦 बाँकी अर्डर</p><p id="porter-open-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-emerald-300 font-bold">🕒 आजका सेसन</p><p id="porter-done-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-amber-300 font-bold">💰 कुल हिसाब</p><p id="porter-earned-total" class="mt-0.5 text-sm font-black text-amber-200">₹0.00</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-teal-300 font-bold">✅ आज डेलिभरी</p><p id="porter-delivered-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-3 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-2 items-start">
           <div class="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">📍 मेरा डेलिभरी अर्डर</h4><div id="porter-assigned-orders" class="space-y-2"><p class="text-xs text-emerald-300">अर्डर लोड हुँदैछ…</p></div></div>
           <aside class="lg:col-span-2 rounded-2xl border border-amber-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">💳 ड्युटी तथा भुक्तानी रेकर्ड</h4><p class="text-[10px] text-emerald-200">ड्युटी सेसनमा सुरक्षित भएको हिसाब</p><div id="porter-transaction-record" class="space-y-2"><p class="text-xs text-emerald-300">रेकर्ड लोड हुँदैछ…</p></div></aside>
         </div>
@@ -4636,6 +4637,8 @@ end $;</pre>
         const earned=myStaffSessions.reduce((sum,x)=>sum+Number(x.pay_amount||0),0);
         const openCount=assigned.filter(o=>!['DELIVERED','RETURNED'].includes(String(o.status||'').toUpperCase())).length;
         const doneCount=todaySessions.length;
+        const deliveredCount=assigned.filter(o=>o.deliveredAt && new Date(o.deliveredAt).toLocaleDateString('en-CA')===todayKey).length;
+        const deliveredTile=document.getElementById('porter-delivered-count');if(deliveredTile)deliveredTile.textContent=String(deliveredCount);
         const openTile=document.getElementById('porter-open-count');if(openTile)openTile.textContent=String(openCount);
         const doneTile=document.getElementById('porter-done-count');if(doneTile)doneTile.textContent=String(doneCount);
         const earnedTile=document.getElementById('porter-earned-total');if(earnedTile)earnedTile.textContent='₹'+earned.toFixed(2);
