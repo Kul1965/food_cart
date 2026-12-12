@@ -148,6 +148,43 @@
     #settings-modal { z-index: 100 !important; }
     body { padding-top: var(--app-fixed-stack-height, 220px); }
 
+    /* Consistent compact page headings and per-page double view. */
+    .admin-page-title-row {
+      display:flex !important; align-items:center !important; justify-content:space-between !important;
+      gap:6px !important; min-width:0; grid-column:1 / -1;
+    }
+    .admin-page-title-row h2 {
+      min-width:0; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;
+      font-size:clamp(11px, 2.4vw, 18px) !important; line-height:1.25 !important;
+    }
+    .page-double-toggle {
+      flex:0 0 auto; white-space:nowrap; font-size:10px !important;
+      padding:6px 8px !important; border-radius:10px !important;
+    }
+    .admin-page-double-view {
+      display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+      align-items:start; column-gap:10px !important; row-gap:10px !important;
+    }
+    .admin-page-double-view > .admin-page-title-row { grid-column:1 / -1; }
+    .admin-page-double-view > *:not(.admin-page-title-row) {
+      min-width:0 !important; max-width:100%; margin-top:0 !important; margin-bottom:0 !important;
+    }
+    .admin-page-double-view .card-3d { min-width:0; }
+    @media (max-width:640px) {
+      .admin-page-title-row { gap:4px !important; }
+      .admin-page-title-row h2 { font-size:11px !important; letter-spacing:-.2px; }
+      .page-double-toggle { font-size:9px !important; padding:5px 6px !important; }
+      .admin-page-double-view { column-gap:6px !important; row-gap:7px !important; }
+      .admin-page-double-view > * { overflow-wrap:anywhere; }
+      .admin-page-double-view .card-3d { padding:8px !important; border-radius:13px !important; }
+      .admin-page-double-view .text-lg { font-size:12px !important; line-height:1.25 !important; }
+      .admin-page-double-view .text-base { font-size:11px !important; }
+      .admin-page-double-view .text-sm { font-size:10px !important; }
+      .admin-page-double-view .text-xs { font-size:9px !important; }
+      .admin-page-double-view .input-emerald { min-width:0; padding:6px !important; font-size:10px !important; }
+      .admin-page-double-view button { min-width:0; max-width:100%; }
+    }
+
     /* Billing Double View: keep catalog and bill side-by-side, including on phones. */
     .billing-double-layout {
       display: grid;
@@ -2552,7 +2589,32 @@ end $;</pre>
       showToast('🔗 Customer Store Link Copied!', 'success');
     }
 
+    function setupAdminPageDoubleViews() {
+      document.querySelectorAll('section[id^="atab-"]').forEach(section => {
+        if (section.dataset.doubleViewReady === '1') return;
+        const heading = section.querySelector('h2');
+        if (!heading) return;
+        const titleRow = heading.closest('.flex.items-center.justify-between') || heading.parentElement;
+        if (!titleRow) return;
+        titleRow.classList.add('admin-page-title-row');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-double-toggle pill-dark';
+        button.textContent = '▣ Double View';
+        button.setAttribute('aria-label', 'Toggle double view for this page');
+        button.addEventListener('click', () => {
+          const enabled = section.classList.toggle('admin-page-double-view');
+          button.textContent = enabled ? '▣ Double ✓' : '▣ Double View';
+          button.classList.toggle('pill-gold', enabled);
+          button.classList.toggle('pill-dark', !enabled);
+        });
+        titleRow.appendChild(button);
+        section.dataset.doubleViewReady = '1';
+      });
+    }
+
     function switchAdminTab(tabId) {
+      setupAdminPageDoubleViews();
       const tabs = ['home', 'billing', 'staff', 'customers', 'orders', 'stock', 'purchase', 'qrmaker', 'hisab', 'chat', 'ratings', 'offers', 'mobilescan', 'cloud'];
       tabs.forEach(t => {
         const el = document.getElementById('atab-' + t);
