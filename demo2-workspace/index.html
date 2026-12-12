@@ -4151,6 +4151,13 @@ end $;</pre>
 
     let staffMemberMatches = [];
     let staffDirectory = [];
+    const STAFF_CACHE_KEY = 'smart_retail_staff_cache_v1';
+    let staffRefreshPromise = null;
+    let staffLastFetchAt = 0;
+    try {
+      const cachedStaff = JSON.parse(sessionStorage.getItem(STAFF_CACHE_KEY) || 'null');
+      if (Array.isArray(cachedStaff)) staffDirectory = cachedStaff;
+    } catch (_) { staffDirectory = []; }
 
     async function searchStaffMembers() {
       const q = document.getElementById('staff-search').value.trim().toLowerCase();
@@ -4202,7 +4209,7 @@ end $;</pre>
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'promote_member',member_id:id,username,full_name:m.full_name||m.name||'',phone:m.phone||'',address:m.address||'',role,hourly_rate:rate,password:password||undefined}});
         if(error)throw error; if(data?.error)throw new Error(data.error);
         if(!data?.user_id)throw new Error('Staff profile ID Supabase se nahi mila. Member ko dobara search karein.');
-        await refreshStaffPage();
+        await refreshStaffPage(true);
         document.getElementById('staff-selected-member').classList.add('hidden');
         document.getElementById('staff-search').value=''; document.getElementById('staff-search-results').classList.add('hidden');
         showToast(data?.message||'Member Staff mein add ho gaya. Supabase role linked.','success');
@@ -4214,22 +4221,34 @@ end $;</pre>
       return (days?days+'d ':'')+hours+'h '+m+'m';
     }
 
-    async function refreshStaffPage(){
+    async function refreshStaffPage(force=false){
       const box=document.getElementById('staff-members-list'); if(!box)return;
-      box.innerHTML='<div class="card-3d p-4 text-center text-xs text-emerald-200">Supabase se Staff records load ho rahe hain…</div>';
-      try{
-        const client=await waitForAuthClient();
-        const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'list_staff'}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);
-        staffDirectory=Array.isArray(data.staff)?data.staff:[];
-        renderStaffCards();
-      }catch(err){
-        box.innerHTML='<div class="card-3d p-4 text-center text-xs text-rose-200">Staff cloud load nahi hua: '+String(err.message||err).replace(/[&<>]/g,'')+'</div>';
-        console.error('Staff cloud load:',err);
-      }
+      // Show cached staff immediately; never blank the cards while cloud data refreshes.
+      const hasCachedStaff = Array.isArray(staffDirectory) && staffDirectory.length > 0;
+      if(hasCachedStaff) renderStaffCards();
+      else box.innerHTML='<div class="card-3d p-4 text-center text-xs text-emerald-200">Staff records load ho rahe hain…</div>';
+
+      if(staffRefreshPromise) return staffRefreshPromise;
+      // Avoid repeat network calls when the page is revisited within 20 seconds.
+      if(!force && staffLastFetchAt && Date.now()-staffLastFetchAt<20000) return;
+      staffRefreshPromise=(async()=>{
+        try{
+          const client=await waitForAuthClient();
+          const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'list_staff'}});
+          if(error)throw error;if(data?.error)throw new Error(data.error);
+          staffDirectory=Array.isArray(data.staff)?data.staff:[];
+          staffLastFetchAt=Date.now();
+          try{ sessionStorage.setItem(STAFF_CACHE_KEY,JSON.stringify(staffDirectory)); }catch(_){}
+          renderStaffCards();
+        }catch(err){
+          if(!hasCachedStaff) box.innerHTML='<div class="card-3d p-4 text-center text-xs text-rose-200">Staff cloud load nahi hua: '+String(err.message||err).replace(/[&<>]/g,'')+'</div>';
+          console.error('Staff cloud load:',err);
+        }finally{ staffRefreshPromise=null; }
+      })();
+      return staffRefreshPromise;
     }
 
-    function renderStaffPage(){ refreshStaffPage(); }
+    function renderStaffPage(){ refreshStaffPage(false); }
 
     function renderStaffCards(){
       const box=document.getElementById('staff-members-list'); if(!box)return;
@@ -4255,7 +4274,7 @@ end $;</pre>
         const client=await waitForAuthClient();
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'update_staff_rate',member_id:m.id,hourly_rate:rate}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        await refreshStaffPage();showToast('Hourly rate Supabase mein save ho gaya.','success');
+        await refreshStaffPage(true);showToast('Hourly rate Supabase mein save ho gaya.','success');
       }catch(err){showToast(err.message||'Rate Supabase mein save nahi hua.','error');}
     }
 
@@ -4266,7 +4285,7 @@ end $;</pre>
         const client=await waitForAuthClient();
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'admin_toggle_duty',member_id:m.id,mode:open?'stop':'start'}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        await refreshStaffPage();showToast(data?.message||'Duty status Supabase mein update ho gaya.','success');
+        await refreshStaffPage(true);showToast(data?.message||'Duty status Supabase mein update ho gaya.','success');
       }catch(err){showToast(err.message||'Duty update nahi hui.','error');}
     }
 
@@ -4277,7 +4296,7 @@ end $;</pre>
         const client=await waitForAuthClient();
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'remove_from_duty',member_id:m.id}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        await refreshStaffPage();showToast(data?.message||'Staff duty remove ho gayi; Member account safe hai.','success');
+        await refreshStaffPage(true);showToast(data?.message||'Staff duty remove ho gayi; Member account safe hai.','success');
       }catch(err){showToast(err.message||'Staff role change nahi hua.','error');}
     }
 
