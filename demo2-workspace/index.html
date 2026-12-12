@@ -148,6 +148,33 @@
     #settings-modal { z-index: 100 !important; }
     body { padding-top: var(--app-fixed-stack-height, 220px); }
 
+    /* Billing Double View: keep catalog and bill side-by-side, including on phones. */
+    .billing-double-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      min-width: 0;
+    }
+    .billing-double-layout > .card-3d { min-width: 0; }
+    .billing-double-layout.billing-single-view { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 640px) {
+      #atab-billing { gap: 10px !important; }
+      #atab-billing .billing-double-layout { gap: 7px; }
+      #atab-billing .billing-double-layout > .card-3d { padding: 8px !important; border-radius: 13px; }
+      #atab-billing .billing-double-layout h3 { font-size: 11px !important; line-height: 1.25 !important; }
+      #atab-billing .billing-double-layout .input-emerald { min-width: 0; padding: 7px 6px; font-size: 10px; border-radius: 8px; }
+      #atab-billing .billing-double-layout button { min-width: 0; }
+      #atab-billing .billing-double-layout #pos-quick-grid { grid-template-columns: minmax(0,1fr) !important; gap: 6px; }
+      #atab-billing .billing-double-layout #cart-items-list { max-height: 340px; overflow-x: hidden; }
+      #atab-billing .billing-double-layout .text-xs { font-size: 9px; }
+      #atab-billing .billing-double-layout .text-sm { font-size: 11px; }
+      #atab-billing .billing-double-layout .text-base { font-size: 12px; }
+      #atab-billing .billing-double-layout .p-3 { padding: 7px; }
+      #atab-billing .billing-double-layout .px-3 { padding-left: 6px; padding-right: 6px; }
+      #atab-billing .billing-double-layout .py-3 { padding-top: 7px; padding-bottom: 7px; }
+    }
+
     /* Chat Bubbles */
     .bubble-me {
       background: linear-gradient(135deg, #059669 0%, #10b981 100%);
@@ -584,11 +611,15 @@
               <h2 class="text-lg font-extrabold text-[#f5b921]">🛒 Smart QR Scan & GST Billing</h2>
               <p class="text-xs text-emerald-200/80">QR scan karein, purana customer auto-fill hoga, GST & UPI QR bill banega</p>
             </div>
-            <button onclick="switchAdminTab('mobilescan')" class="pill-dark px-3 py-1.5 rounded-full text-xs font-bold text-amber-300">
-              📱 Connect Phone
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="billing-double-view-btn" type="button" onclick="toggleBillingDoubleView()" class="pill-gold px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold whitespace-nowrap">▣ Double View ✓</button>
+              <button onclick="switchAdminTab('mobilescan')" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-bold text-amber-300 whitespace-nowrap">
+                📱 Connect Phone
+              </button>
+            </div>
           </div>
 
+          <div id="billing-double-layout" class="billing-double-layout">
           <!-- Camera & Product Search Card -->
           <div class="card-3d p-3.5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -717,6 +748,7 @@
             <button onclick="completeCheckoutBill()" class="w-full pill-gold py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2">
               <span>✅</span> Generate GST Bill, QR & Update Stock
             </button>
+          </div>
           </div>
         </section>
 
@@ -5501,6 +5533,16 @@ end $;</pre>
         if (!silent) showToast('Cloud save error: ' + (e && e.message ? e.message : String(e)), 'error');
         return false;
       }
+    }
+
+    function toggleBillingDoubleView() {
+      const layout = document.getElementById('billing-double-layout');
+      const button = document.getElementById('billing-double-view-btn');
+      if (!layout || !button) return;
+      const single = layout.classList.toggle('billing-single-view');
+      button.textContent = single ? '▣ Double View' : '▣ Double View ✓';
+      button.classList.toggle('pill-gold', !single);
+      button.classList.toggle('pill-dark', single);
     }
 
     function copySupabaseSql() {
