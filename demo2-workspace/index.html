@@ -4579,11 +4579,32 @@ end $;</pre>
           const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           const address=String(o.address||'');
           const map=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
-          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+'</article>';
+          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+'<button onclick="porterMarkOrderDelivered(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📦 Customer ko Saman De Diya</button>'+'</article>';
         }).join(''):'<p class="text-xs text-emerald-300">Abhi koi order assign nahi hua. Admin assign karte hi yahan dikhega. Refresh dabayein.</p>';
       }catch(err){
         if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
         showToast(err.message||'Staff dashboard load nahi hua.','error');
+      }
+    }
+
+    async function porterMarkOrderDelivered(encodedOrderId) {
+      const orderId = decodeURIComponent(String(encodedOrderId || ''));
+      if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') {
+        showToast('Porter login required.', 'warning'); return;
+      }
+      if (!confirm('Kya aapne customer ko poora saman de diya hai?')) return;
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.functions.invoke('demo2-accounts', {
+          body: { action: 'porter_mark_delivered', order_id: orderId }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        showToast(data.message || 'Delivery mark ho gayi. Customer confirmation ka wait hai.', 'success');
+        await loadMyStaffDashboard();
+      } catch (err) {
+        console.error('Porter delivery update failed:', err);
+        showToast(err.message || 'Delivery update save nahi hua.', 'error');
       }
     }
 
