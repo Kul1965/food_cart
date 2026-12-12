@@ -314,12 +314,12 @@
     <div id="admin-mode-wrapper">
       <!-- Horizontal Scrollable Pill Bar + ≡ Menu ▼ Dropdown -->
       <div id="admin-fixed-navigation" class="app-fixed-navigation sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
-        <div class="max-w-5xl mx-auto relative">
-          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-            <button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" class="pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-bold text-white">
-              <span>☰ Menu</span>
-              <span class="text-[10px] text-[#f5b921]">▼</span>
-            </button>
+        <div class="max-w-5xl mx-auto relative flex items-center gap-2">
+          <button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" class="pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-bold text-white relative z-10">
+            <span>☰ Menu</span>
+            <span class="text-[10px] text-[#f5b921]">▼</span>
+          </button>
+          <div class="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             <a href="../index.html" aria-label="Return to Food Cart main dashboard" title="Return to Food Cart"
               class="pill-gold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-extrabold text-black shadow-md">
               <span>↩</span> Return to Food Cart
