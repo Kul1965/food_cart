@@ -152,7 +152,24 @@
     #atab-billing .billing-title-block { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; }
     #atab-billing .billing-page-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(14px, 3.2vw, 20px) !important; line-height:1.25 !important; }
     #atab-billing .billing-title-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; }
-        /* Staff cards: deep emerald surface with bright, readable accent colours. */
+        /* Staff portal: polished dark-mode profile, attendance and history cards. */
+    .staff-portal { background:radial-gradient(ellipse at 50% -10%,rgba(16,185,129,.16),transparent 42%),#020b08 !important; }
+    .staff-brand-mark { display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:14px;background:linear-gradient(145deg,#facc15,#b7791f);color:#08251b;font-size:22px;font-weight:900;box-shadow:0 5px 18px #0008;flex:0 0 auto; }
+    .staff-welcome-card { background:linear-gradient(130deg,#0b4937,#06291f 68%,#071b16);border:1px solid rgba(250,204,21,.48);box-shadow:0 12px 30px #0007,inset 0 1px #ffffff12; }
+    .staff-avatar-wrap { position:relative;flex:0 0 auto;padding:4px;border-radius:50%;background:linear-gradient(145deg,#fde047,#10b981,#0f766e);box-shadow:0 0 0 4px #ffffff0a,0 8px 20px #0008; }
+    .staff-avatar { display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 30% 20%,#1c8061,#05271e 72%);border:2px solid #062a20;font-size:38px;color:#fff; }
+    .staff-avatar-online { position:absolute;right:2px;bottom:5px;width:14px;height:14px;border-radius:50%;background:#34d399;border:3px solid #073b2d; }
+    .staff-role-chip { padding:5px 11px;border:1px solid #facc15aa;border-radius:999px;background:#facc151a;color:#fde68a;font-size:10px;font-weight:900;letter-spacing:.08em; }
+    .staff-welcome-foot { display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:17px;padding-top:11px;border-top:1px solid #ffffff20;color:#a7f3d0;font-size:9px;font-weight:800;letter-spacing:.1em; }
+    .staff-panel { background:linear-gradient(145deg,#092f25,#061c16);border:1px solid #10b98166;box-shadow:0 9px 24px #0006,inset 0 1px #ffffff0a; }
+    .staff-duty-pill { padding:7px 11px;border-radius:999px;border:1px solid #34d39988;background:#064e3b;color:#a7f3d0;font-size:11px;font-weight:900;white-space:nowrap; }
+    .staff-stat-tile { min-width:0;padding:12px;border-radius:17px;background:#031710;border:1px solid #10b98155; }
+    .staff-rate-strip { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:15px;background:#032219;border:1px solid #d6a92855; }
+    .staff-duty-note { display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:16px;background:#041c15;border:1px dashed #34d39966; }
+    .staff-refresh-btn { padding:7px 11px;border-radius:11px;background:#064e3b;border:1px solid #34d39977;color:#a7f3d0;font-size:11px;font-weight:800; }
+    #staff-self-history > div { border:1px solid #0f766e !important;background:#031710 !important;border-radius:15px !important; }
+    @media(max-width:380px) { .staff-avatar { width:64px;height:64px;font-size:32px; } .staff-welcome-foot { font-size:8px; } }
+    /* Staff cards: deep emerald surface with bright, readable accent colours. */
     #atab-staff #staff-members-list .staff-member-card {
       background:linear-gradient(145deg,#0b3d30,#06291f) !important;
       border-color:rgba(52,211,153,.62) !important;
@@ -1466,37 +1483,40 @@ end $;</pre>
   </div>
 
   <!-- STAFF MODE: role-specific secure workspace -->
-  <div id="staff-mode-wrapper" class="hidden min-h-screen bg-[#050b08] text-white pb-8">
-    <header class="sticky top-0 z-30 bg-[#071a12]/95 backdrop-blur border-b border-emerald-800 px-4 py-3">
+  <div id="staff-mode-wrapper" class="hidden min-h-screen bg-[#020b08] text-white pb-8 staff-portal">
+    <header class="sticky top-0 z-30 bg-[#031b14]/95 backdrop-blur border-b border-emerald-500/40 px-4 py-3">
       <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
-        <div><p class="text-[10px] uppercase tracking-widest text-emerald-300">DEMO2 WORKSPACE</p><h1 class="text-lg font-black text-amber-300">Staff Dashboard</h1></div>
-        <button onclick="logoutAccount()" class="rounded-xl border border-rose-500/70 bg-rose-950/60 px-3 py-2 text-xs font-bold text-rose-200">Logout</button>
+        <div class="flex items-center gap-2.5 min-w-0"><span class="staff-brand-mark">✦</span><div class="min-w-0"><p class="text-[10px] uppercase tracking-[.2em] text-emerald-300">SMART RETAIL MART</p><h1 class="text-lg font-black text-amber-300">Staff Dashboard</h1></div></div>
+        <button onclick="logoutAccount()" class="rounded-xl border border-rose-400/70 bg-rose-950/70 px-3 py-2 text-xs font-bold text-rose-200">↪ Logout</button>
       </div>
     </header>
-    <main class="max-w-xl mx-auto p-4 space-y-4">
-      <section class="rounded-3xl border border-amber-300/50 bg-[#10140f] p-4 space-y-2">
-        <p class="text-xs text-emerald-300">Welcome</p>
-        <div class="flex items-center justify-between gap-2"><h2 id="staff-self-name" class="text-xl font-extrabold">Staff Member</h2><span id="staff-self-role" class="rounded-full border border-amber-300/50 px-3 py-1 text-xs font-bold text-amber-200">STAFF</span></div>
-        <p id="staff-self-phone" class="text-xs text-gray-300"></p>
+    <main class="max-w-xl mx-auto p-3 sm:p-4 space-y-4">
+      <section class="staff-welcome-card rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center gap-4">
+          <div class="staff-avatar-wrap"><div id="staff-self-avatar" class="staff-avatar">👤</div><span class="staff-avatar-online"></span></div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] uppercase tracking-[.18em] text-emerald-200">WELCOME BACK</p>
+            <h2 id="staff-self-name" class="text-xl sm:text-2xl font-black text-white break-words">Staff Member</h2>
+            <p id="staff-self-phone" class="text-xs text-emerald-100/80 mt-1">📱 Phone not added</p>
+            <span id="staff-self-role" class="staff-role-chip inline-flex mt-2">STAFF</span>
+          </div>
+        </div>
+        <div class="staff-welcome-foot"><span>SMART RETAIL TEAM</span><span>✦ TRUST • SERVICE • TEAMWORK</span></div>
       </section>
-      <section class="rounded-3xl border border-emerald-700 bg-[#0d1711] p-4 space-y-3">
-        <div class="flex items-center justify-between"><h3 class="font-extrabold text-amber-200">My Duty</h3><span id="staff-self-status" class="text-sm font-bold text-gray-300">Checking…</span></div>
+      <section class="staff-panel rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">TODAY'S ATTENDANCE</p><h3 class="text-lg font-black text-amber-300">🕒 My Duty</h3></div><span id="staff-self-status" class="staff-duty-pill">Checking…</span></div>
         <div class="grid grid-cols-2 gap-2">
-          <div class="rounded-2xl border border-emerald-800 p-3"><p class="text-[10px] text-emerald-300">DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs font-bold">—</p></div>
-          <div class="rounded-2xl border border-emerald-800 p-3"><p class="text-[10px] text-emerald-300">WORKED</p><p id="staff-self-worked" class="mt-2 text-sm font-extrabold">0h 0m</p></div>
+          <div class="staff-stat-tile"><p class="text-[10px] text-cyan-300 font-bold">🟢 DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs sm:text-sm font-bold text-white">—</p></div>
+          <div class="staff-stat-tile"><p class="text-[10px] text-teal-300 font-bold">⏱ WORKED</p><p id="staff-self-worked" class="mt-2 text-lg font-black text-teal-300">0h 0m</p></div>
         </div>
-        <div class="flex items-center justify-between"><span class="text-xs text-gray-300">Hourly rate</span><strong id="staff-self-rate" class="text-amber-200">₹0.00</strong></div>
-        <div class="rounded-2xl border border-emerald-800 bg-black/20 p-3">
-          <p class="text-[10px] uppercase tracking-wider text-emerald-300">Duty control</p>
-          <p class="mt-1 text-xs font-semibold text-white">Duty ON/OFF sirf Admin karega.</p>
-          <p class="mt-1 text-[10px] text-gray-400">Yahan aap apna current status aur duty timing dekh sakte hain.</p>
-        </div>
+        <div class="staff-rate-strip"><span class="text-sm text-emerald-100">💰 Hourly rate</span><strong id="staff-self-rate" class="text-lg font-black text-yellow-300">₹0.00</strong></div>
+        <div class="staff-duty-note"><span class="text-xl">🔐</span><div><p class="text-sm font-bold text-white">Duty control Admin ke paas hai</p><p class="text-[11px] text-emerald-200/75 mt-1">Yahan aap apna current status, duty timing aur salary details dekh sakte hain.</p></div></div>
       </section>
-      <section class="rounded-3xl border border-emerald-800 bg-[#0d1711] p-4 space-y-3">
-        <div class="flex items-center justify-between"><h3 class="font-extrabold text-amber-200">My Duty History</h3><button onclick="loadMyStaffDashboard()" class="text-xs text-emerald-300 underline">Refresh</button></div>
+      <section class="staff-panel rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">YOUR RECORD</p><h3 class="text-lg font-black text-amber-300">📋 My Duty History</h3></div><button onclick="loadMyStaffDashboard()" class="staff-refresh-btn">↻ Refresh</button></div>
         <div id="staff-self-history" class="space-y-2"><p class="text-xs text-emerald-300">Loading…</p></div>
       </section>
-      <p class="text-center text-[10px] text-gray-500">Secure Staff access • demo2-workspace</p>
+      <p class="text-center text-[10px] text-emerald-700">✦ Secure Staff Access • Smart Retail Mart</p>
     </main>
   </div>
 
@@ -4382,9 +4402,15 @@ end $;</pre>
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'staff_me'}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         myStaffProfile=data.profile;myStaffSessions=Array.isArray(data.sessions)?data.sessions:[];
-        document.getElementById('staff-self-name').textContent=myStaffProfile.full_name||myStaffProfile.username;
-        document.getElementById('staff-self-role').textContent=myStaffProfile.duty_role;
-        document.getElementById('staff-self-phone').textContent=myStaffProfile.phone||'';
+        const staffName=myStaffProfile.full_name||myStaffProfile.username||'Staff Member';
+        const staffRole=String(myStaffProfile.duty_role||'STAFF').toUpperCase();
+        document.getElementById('staff-self-name').textContent=staffName;
+        document.getElementById('staff-self-role').textContent=staffRole.replace(/_/g,' ');
+        document.getElementById('staff-self-phone').textContent=myStaffProfile.phone?'📱 '+myStaffProfile.phone:'📱 Phone not added';
+        const staffInitials=staffName.trim().split(/\\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+        const roleIcon=staffRole==='PORTER'?'🛵':staffRole==='STOREKEEPER'?'📦':staffRole==='SHOPKEEPER'?'🏪':'👤';
+        const staffAvatar=document.getElementById('staff-self-avatar');
+        if(staffAvatar) staffAvatar.textContent=roleIcon+' '+(staffInitials||'');
         document.getElementById('staff-self-rate').textContent='₹'+Number(myStaffProfile.hourly_rate||0).toFixed(2)+'/hour';
         const open=myStaffSessions.find(x=>!x.ended_at);
         const latest=open||myStaffSessions[0];
