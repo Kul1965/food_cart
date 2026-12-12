@@ -4579,7 +4579,7 @@ end $;</pre>
           const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           const address=String(o.address||'');
           const map=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
-          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+'<button onclick="porterMarkOrderDelivered(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📦 Customer ko Saman De Diya</button>'+'</article>';
+          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+(o.deliveredAt?'<p class="text-xs text-emerald-300 font-bold">✅ OTP verified • Delivered</p>':o.porterArrivedAt?'<div class="space-y-2"><p class="text-xs text-amber-200">Customer Messenger se 6-digit OTP lein.</p><input id="porter-otp-'+esc(o.id)+'" inputmode="numeric" maxlength="6" placeholder="6 digit OTP" class="w-full rounded-xl bg-black/40 border border-amber-500/50 p-2 text-center tracking-[0.4em] text-white"/><button onclick="porterVerifyDeliveryOtp(\\''+encodeURIComponent(String(o.id))+'\\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Verify OTP & Complete Delivery</button></div>':'<button onclick="porterMarkArrived(\\''+encodeURIComponent(String(o.id))+'\\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📍 Customer ke paas pahunch gaya</button>')+'</article>';
         }).join(''):'<p class="text-xs text-emerald-300">Abhi koi order assign nahi hua. Admin assign karte hi yahan dikhega. Refresh dabayein.</p>';
       }catch(err){
         if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
@@ -4587,25 +4587,19 @@ end $;</pre>
       }
     }
 
-    async function porterMarkOrderDelivered(encodedOrderId) {
+    async function porterMarkArrived(encodedOrderId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
-      if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') {
-        showToast('Porter login required.', 'warning'); return;
-      }
-      if (!confirm('Kya aapne customer ko poora saman de diya hai?')) return;
-      try {
-        const client = await waitForAuthClient();
-        const { data, error } = await client.functions.invoke('demo2-accounts', {
-          body: { action: 'porter_mark_delivered', order_id: orderId }
-        });
-        if (error) throw error;
-        if (data?.error) throw new Error(data.error);
-        showToast(data.message || 'Delivery mark ho gayi. Customer confirmation ka wait hai.', 'success');
-        await loadMyStaffDashboard();
-      } catch (err) {
-        console.error('Porter delivery update failed:', err);
-        showToast(err.message || 'Delivery update save nahi hua.', 'error');
-      }
+      if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
+      try { const client = await waitForAuthClient(); const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'porter_arrived',order_id:orderId}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'Customer arrival update saved.','success');await loadMyStaffDashboard();
+      } catch(err){console.error(err);showToast(err.message||'Arrival update failed.','error');}
+    }
+    async function porterVerifyDeliveryOtp(encodedOrderId) {
+      const orderId=decodeURIComponent(String(encodedOrderId||'')), input=document.getElementById('porter-otp-'+orderId), otp=String(input?.value||'').replace(/\D/g,'');
+      if(!orderId||otp.length!==6||!authenticatedProfile||authenticatedProfile.dutyRole!=='PORTER')return showToast('6-digit OTP enter karein.','warning');
+      try {const client=await waitForAuthClient();const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'porter_verify_delivery_otp',order_id:orderId,otp}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'OTP verified.','success');await loadMyStaffDashboard();
+      }catch(err){console.error(err);showToast(err.message||'OTP verify nahi hua.','error');}
     }
 
     async function adminCreateOrAssignAccount(e) {
@@ -4877,6 +4871,14 @@ end $;</pre>
       }
     }
 
+    async function customerGenerateDeliveryOtp(encodedOrderId) {
+      const orderId=decodeURIComponent(String(encodedOrderId||''));
+      if(!orderId||!authenticatedProfile||!customerSession.userId)return showToast('Customer login required.','warning');
+      try{const client=await waitForAuthClient();const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'customer_generate_delivery_otp',order_id:orderId}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);await loadLiveChatMessages();switchCustTab('chat');showToast(data.message||'OTP Messenger mein bhej diya.','success');
+      }catch(err){console.error(err);showToast(err.message||'OTP generate nahi hua.','error');}
+    }
+
     async function confirmCustomerDelivery(encodedOrderId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
       if (!orderId || !authenticatedProfile || !customerSession.userId) {
@@ -4923,7 +4925,8 @@ end $;</pre>
             </div>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
             ${o.billId ? `<div class="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-950/20 p-2"><span class="text-[10px] text-amber-200">🧾 Bill: ${o.billId} • ${o.paymentStatus || 'Payment Pending'}</span><button onclick="viewOnlineOrderBill('${o.id}')" class="pill-gold px-3 py-1 rounded-lg text-[10px]">View Bill / PDF</button></div>` : '<p class="text-[10px] text-emerald-300">Bill confirmation ke baad yahan milegi.</p>'}
-            ${o.status === 'Delivered' ? (o.customerConfirmedAt ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/50 p-3 text-xs text-emerald-200">✅ Aapne delivery confirm kar di • ${new Date(o.customerConfirmedAt).toLocaleString('en-IN')}</div>` : `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 space-y-2"><p class="text-xs font-bold text-amber-200">📦 Kya aapko poora saman mil gaya?</p><button onclick="confirmCustomerDelivery('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2.5 rounded-xl text-xs font-extrabold">✅ Haan, Saman Mil Gaya</button></div>`) : ''}
+            ${o.porterArrivedAt && o.status !== 'Delivered' ? `<div class="rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3 space-y-2"><p class="text-xs text-cyan-100">🛵 Porter pahunch gaye hain. OTP Messenger mein bhejein.</p><button onclick="customerGenerateDeliveryOtp('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Messenger mein OTP bhejein</button></div>` : ''}
+            ${o.status === 'Delivered' ? (o.customerConfirmedAt ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/50 p-3 text-xs text-emerald-200">✅ Aapne delivery confirm kar di • ${new Date(o.customerConfirmedAt).toLocaleString('en-IN')}</div>` : `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 space-y-2"><p class="text-xs font-bold text-amber-200">📦 OTP verify ho gaya. Kya poora saman mil gaya?</p><button onclick="confirmCustomerDelivery('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2.5 rounded-xl text-xs font-extrabold">✅ Haan, Saman Mil Gaya</button></div>`) : ''}
             ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 AAPKA DELIVERY PARTNER</p><p class="text-sm font-extrabold text-amber-300 mt-1">${String(o.assignedPorterName).replace(/[&<>"]/g,'')}</p><p class="text-xs text-emerald-100 mt-1">Aapka saman ${String(o.assignedPorterName).replace(/[&<>"]/g,'')} lekar aa rahe hain.</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 Call Porter: ${String(o.assignedPorterPhone).replace(/[&<>"]/g,'')}</a>` : ''}</div>` : ''}
             <div class="bg-[#051e16] p-3 rounded-xl border border-emerald-800">
               <div class="flex items-center justify-between text-[10px] font-bold mb-2">
@@ -5195,7 +5198,7 @@ end $;</pre>
         : getFilteredLiveChatMessages().map(m => {
           const mine = m.sender_role === 'CUSTOMER';
           const tm = new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-          const senderName = mine ? (authenticatedProfile.fullName || authenticatedProfile.full_name || 'You') : (appState.profile.adminName || 'Shop Admin');
+          const senderName = m.sender_role === 'SYSTEM' ? 'Food Cart • Delivery OTP' : (mine ? (authenticatedProfile.fullName || authenticatedProfile.full_name || 'You') : (appState.profile.adminName || 'Shop Admin'));
           const senderPhoto = mine ? '' : (appState.profile.adminPhoto || '');
           const senderAvatar = senderPhoto ? '<img src="'+senderPhoto+'" alt="" class="w-7 h-7 rounded-full object-cover border border-amber-400 shrink-0"/>' : '<span class="w-7 h-7 rounded-full bg-emerald-900 border border-amber-400 flex items-center justify-center text-[11px] shrink-0">👤</span>';
           return '<div class="flex '+(mine?'justify-end':'justify-start')+'"><div class="max-w-[88%] px-3 py-2.5 text-xs '+(mine?'bubble-me':'bubble-them')+'"><div class="flex items-center gap-2 mb-1">'+senderAvatar+'<span class="text-[10px] font-extrabold text-[#f5b921]">'+escapeChatText(senderName)+'</span></div><p class="leading-relaxed whitespace-pre-wrap break-words">'+escapeChatText(m.body)+'</p><div class="text-[9px] text-right opacity-80 mt-1">'+tm+(mine?(m.read_at?' ✓✓':' ✓'):'')+'</div></div></div>';
