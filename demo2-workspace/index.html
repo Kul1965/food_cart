@@ -1279,6 +1279,7 @@ end $;</pre>
               <p class="text-xs text-emerald-300">Swagat Hai! 🙏</p>
               <h2 id="cust-welcome-name" class="text-base font-extrabold text-white">Valued Customer</h2>
               <p id="cust-welcome-sub" class="text-[11px] text-emerald-200/80">Ghar baithe order karein ya dukaan se pickup karein</p>
+               <a id="cust-welcome-map" class="hidden inline-flex mt-1 text-[10px] font-bold text-cyan-300 underline" target="_blank" rel="noopener">📍 Open Location Map</a>
               </div>
             </div>
             <div class="text-right">
@@ -4048,18 +4049,46 @@ end $;</pre>
       try {
         if (!authenticatedProfile?.userId || authenticatedProfile.role !== 'CUSTOMER') return;
         const client = await waitForAuthClient();
-        const { data: row, error } = await client.from('demo2_customer_avatars').select('object_path').eq('user_id',authenticatedProfile.userId).maybeSingle();
-        if (error) throw error;
         const img = document.getElementById('cust-profile-avatar');
         const preview = document.getElementById('customer-photo-preview');
-        if (!row?.object_path) { img.classList.add('hidden'); document.getElementById('cust-profile-placeholder').classList.remove('hidden'); return; }
-        const { data, error: urlError } = await client.storage.from('customer-avatars').createSignedUrl(row.object_path,3600);
-        if (urlError) throw urlError;
-        img.src = data.signedUrl; img.classList.remove('hidden');
-        document.getElementById('cust-profile-placeholder').classList.add('hidden');
-        preview.src = data.signedUrl; preview.classList.remove('hidden');
-        document.getElementById('customer-photo-placeholder').classList.add('hidden');
-      } catch (err) { console.warn('Customer avatar load:',err.message); }
+        const placeholder = document.getElementById('cust-profile-placeholder');
+        let photoUrl = '';
+        const { data: retail, error: retailError } = await client.from('retail_customers')
+          .select('name,phone,address,photo').eq('login_user_id', authenticatedProfile.userId).maybeSingle();
+        if (retailError) throw retailError;
+        if (retail) {
+          customerSession.address = String(retail.address || customerSession.address || '');
+          const storedPhoto = String(retail.photo || '');
+          if (storedPhoto.startsWith('data:image/') || storedPhoto.startsWith('https://')) photoUrl = storedPhoto;
+          else if (storedPhoto) {
+            const { data: signed } = await client.storage.from('customer-avatars').createSignedUrl(storedPhoto, 3600);
+            if (signed?.signedUrl) photoUrl = signed.signedUrl;
+          }
+          localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
+        }
+        if (!photoUrl) {
+          const { data: avatarRow, error: avatarError } = await client.from('demo2_customer_avatars')
+            .select('object_path').eq('user_id', authenticatedProfile.userId).maybeSingle();
+          if (avatarError) throw avatarError;
+          if (avatarRow?.object_path) {
+            const { data: signed, error: signedError } = await client.storage.from('customer-avatars').createSignedUrl(avatarRow.object_path, 3600);
+            if (signedError) throw signedError;
+            photoUrl = signed?.signedUrl || '';
+          }
+        }
+        if (photoUrl) {
+          img.src = photoUrl; img.classList.remove('hidden'); placeholder.classList.add('hidden');
+          preview.src = photoUrl; preview.classList.remove('hidden');
+          document.getElementById('customer-photo-placeholder').classList.add('hidden');
+        } else { img.classList.add('hidden'); placeholder.classList.remove('hidden'); }
+        const sub = document.getElementById('cust-welcome-sub');
+        if (sub) sub.textContent = '📱 ' + (customerSession.phone || '') + (customerSession.address ? ' • 📍 ' + customerSession.address : ' • Address not added');
+        const map = document.getElementById('cust-welcome-map');
+        if (map) {
+          if (customerSession.address) { map.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(customerSession.address); map.classList.remove('hidden'); }
+          else map.classList.add('hidden');
+        }
+      } catch (err) { console.warn('Customer avatar/details load:', err.message); }
     }
 
     async function customerSignIn(e) {
