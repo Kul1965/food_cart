@@ -1515,6 +1515,10 @@ end $;</pre>
         <div class="staff-rate-strip"><span class="text-sm text-emerald-100">💰 Hourly rate</span><strong id="staff-self-rate" class="text-lg font-black text-yellow-300">₹0.00</strong></div>
         <div class="staff-duty-note"><span class="text-xl">🔐</span><div><p class="text-sm font-bold text-white">Duty control Admin ke paas hai</p><p class="text-[11px] text-emerald-200/75 mt-1">Yahan aap apna current status, duty timing aur salary details dekh sakte hain.</p></div></div>
       </section>
+      <section id="porter-assigned-panel" class="staff-panel rounded-3xl p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">DELIVERY TASKS</p><h3 class="text-lg font-black text-amber-300">🛵 Mere Assigned Orders</h3></div><span class="text-[10px] text-emerald-300">Admin se live assignment</span></div>
+        <div id="porter-assigned-orders" class="space-y-2"><p class="text-xs text-emerald-300">Assigned order load ho rahe hain…</p></div>
+      </section>
       <section class="staff-panel rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">YOUR RECORD</p><h3 class="text-lg font-black text-amber-300">📋 My Duty History</h3></div><button onclick="loadMyStaffDashboard()" class="staff-refresh-btn">↻ Refresh</button></div>
         <div id="staff-self-history" class="space-y-2"><p class="text-xs text-emerald-300">Loading…</p></div>
@@ -2660,7 +2664,7 @@ end $;</pre>
 
       if (tabId === 'staff') renderStaffPage();
       if (tabId === 'customers') renderCustomerDirectory();
-      if (tabId === 'orders') renderAdminOrders();
+      if (tabId === 'orders') { renderAdminOrders(); Promise.resolve(refreshStaffPage(false)).then(() => renderAdminOrders()); }
       if (tabId === 'qrmaker') renderSelectedProductQr();
       if (tabId === 'mobilescan') renderBridgeQr();
       if (tabId === 'hisab') renderHisabSection();
@@ -3248,45 +3252,96 @@ end $;</pre>
 
     function renderAdminOrders() {
       const container = document.getElementById('admin-orders-list');
-      const filter = document.getElementById('admin-order-filter').value || 'ALL';
-      const orders = appState.onlineOrders.filter(o => filter === 'ALL' || o.status === filter);
+      if (!container) return;
+      const filterEl = document.getElementById('admin-order-filter');
+      const filter = filterEl?.value || 'ALL';
+      const orders = (appState.onlineOrders || []).filter(o => filter === 'ALL' || o.status === filter);
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const activePorters = (staffDirectory || []).filter(m =>
+        String(m.duty_role || '').toUpperCase() === 'PORTER' &&
+        (m.sessions || []).some(x => !x.ended_at)
+      );
       if (!orders.length) {
         container.innerHTML = `<div class="card-3d p-6 text-center text-xs text-emerald-200">Koi online order nahi mila.</div>`;
         return;
       }
-
       container.innerHTML = orders.map(o => {
         const idx = ORDER_STATUS_FLOW.indexOf(o.status);
         const nextStatus = idx >= 0 && idx < ORDER_STATUS_FLOW.length - 1 ? ORDER_STATUS_FLOW[idx + 1] : null;
         const dt = new Date(o.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const orderKey = encodeURIComponent(String(o.id));
+        const assigned = o.assignedPorterId ? activePorters.find(p => String(p.id) === String(o.assignedPorterId)) : null;
+        const porterOptions = activePorters.map(p => `<option value="${esc(p.id)}" ${String(o.assignedPorterId)===String(p.id)?'selected':''}>${esc(p.full_name||p.username)} • ${esc(p.phone||'No phone')}</option>`).join('');
         return `
           <div class="card-3d p-4 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-mono-num text-xs font-extrabold text-[#f5b921]">${o.id}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${o.status === 'Delivered' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-400/20 text-amber-300'}">${o.status}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono-num text-xs font-extrabold text-[#f5b921]">${esc(o.id)}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${o.status === 'Delivered' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-400/20 text-amber-300'}">${esc(o.status)}</span>
                 </div>
-                <h3 class="font-extrabold text-sm text-white mt-1">${o.customerName} (${o.customerPhone})</h3>
-                <p class="text-[11px] text-emerald-300">${o.deliveryType}: ${o.address || 'Store Pickup'} • ${dt}</p>
+                <h3 class="font-extrabold text-sm text-white mt-1">${esc(o.customerName)} (${esc(o.customerPhone)})</h3>
+                <p class="text-[11px] text-emerald-300">${esc(o.deliveryType)}: ${esc(o.address || 'Store Pickup')} • ${dt}</p>
               </div>
-              <span class="font-mono-num font-black text-base text-[#f5b921]">Rs ${o.grandTotal}</span>
+              <span class="font-mono-num font-black text-base text-[#f5b921] shrink-0">Rs ${esc(o.grandTotal)}</span>
             </div>
             <div class="bg-[#051e16] p-2.5 rounded-xl text-xs text-emerald-100 border border-emerald-800/80">
-              ${o.items.map(i => `${i.name} (x${i.qty})`).join(', ')}
+              ${(o.items||[]).map(i => `${esc(i.name)} (x${esc(i.qty)})`).join(', ')}
             </div>
+            ${o.deliveryType === 'Home Delivery' && o.status !== 'Delivered' && o.status !== 'Returned' ? `
+              <div class="rounded-xl border border-emerald-500/50 bg-emerald-950/50 p-3 space-y-2">
+                <div class="text-xs font-extrabold text-amber-300">🛵 Porter assign karein</div>
+                ${o.assignedPorterName ? `<p class="text-xs text-emerald-200">Abhi zimmedari: <b class="text-white">${esc(o.assignedPorterName)}</b> ${o.assignedPorterPhone?'• '+esc(o.assignedPorterPhone):''}</p>` : '<p class="text-[11px] text-emerald-200">Order aate hi duty ON Porter chunein. Customer ko naam dikh jayega.</p>'}
+                <div class="flex flex-wrap gap-2">
+                  <select id="porter-pick-${orderKey}" class="input-emerald min-w-0 flex-1 text-xs py-2">
+                    <option value="">Duty ON Porter chunein</option>${porterOptions}
+                  </select>
+                  <button onclick="assignPorterToOrder('${orderKey}',document.getElementById('porter-pick-${orderKey}').value)" class="pill-gold px-3 py-2 rounded-xl text-xs font-extrabold">Assign & Notify</button>
+                </div>
+                ${activePorters.length ? '' : '<p class="text-[10px] text-rose-300">Abhi koi Porter Duty ON nahi hai. Staff page se Raju ji ki Duty ON karein.</p>'}
+              </div>` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button onclick="openAdminChatForCustomer('${o.customerPhone}', '${o.customerName}')" class="pill-dark px-3 py-1.5 rounded-xl text-xs">💬 Chat Customer</button>
+              <button onclick="openAdminChatForCustomer('${encodeURIComponent(String(o.customerPhone||''))}', '${encodeURIComponent(String(o.customerName||''))}')" class="pill-dark px-3 py-1.5 rounded-xl text-xs">💬 Chat Customer</button>
               <div class="flex flex-wrap gap-2 items-center">
                 ${nextStatus && o.status !== 'Returned'
-                  ? `<button onclick="advanceOrderStatus('${o.id}', '${nextStatus}')" class="pill-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Mark "${nextStatus}" ➔</button>`
+                  ? `<button onclick="advanceOrderStatus('${orderKey}', '${nextStatus}')" class="pill-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Mark "${nextStatus}" ➔</button>`
                   : (o.status === 'Returned' ? `<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>` : `<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>`)}
-                ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${o.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-rose-400/60 text-rose-200 bg-rose-950/40">↩ Return / Cancel</button>` : ''}
+                ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-rose-400/60 text-rose-200 bg-rose-950/40">↩ Return / Cancel</button>` : ''}
               </div>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function assignPorterToOrder(encodedOrderId, porterId) {
+      const orderId = decodeURIComponent(String(encodedOrderId || ''));
+      const order = (appState.onlineOrders || []).find(o => String(o.id) === orderId);
+      const porter = (staffDirectory || []).find(m => String(m.id) === String(porterId));
+      if (!order || !porter || String(porter.duty_role||'').toUpperCase() !== 'PORTER' ||
+          !(porter.sessions||[]).some(x => !x.ended_at)) {
+        showToast('Duty ON Porter chunein. Order ya Porter nahi mila.', 'warning');
+        return;
+      }
+      if (order.status === 'Delivered' || order.status === 'Returned') {
+        showToast('Completed order par Porter assign nahi kar sakte.', 'warning');
+        return;
+      }
+      order.assignedPorterId = porter.id;
+      order.assignedPorterName = porter.full_name || porter.username || 'Porter';
+      order.assignedPorterPhone = porter.phone || '';
+      order.porterAssignedAt = new Date().toISOString();
+      order.status = 'Out for Delivery';
+      appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
+      appState.messages.push({
+        id: 'm_porter_' + Date.now(), sender: 'admin', customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        text: `🛵 Order ${order.id}: ${order.assignedPorterName} aapka saman lekar aa rahe hain. Porter phone: ${order.assignedPorterPhone || 'Shop se sampark karein'}.`,
+        time: new Date().toISOString(), readByAdmin: true
+      });
+      saveState(true);
+      renderAll();
+      showToast(order.assignedPorterName + ' ko order assign ho gaya. Customer ko update dikh jayega.', 'success');
     }
 
     function calculateSaleNetProfit(sale) {
@@ -4473,6 +4528,16 @@ end $;</pre>
         document.getElementById('staff-self-start').textContent=latest?.started_at?new Date(latest.started_at).toLocaleString('en-IN'):'—';
         document.getElementById('staff-self-worked').textContent=staffElapsedLabel(elapsed);
         history.innerHTML=myStaffSessions.length?myStaffSessions.map(x=>'<div class="rounded-xl border border-emerald-900 bg-black/20 p-3 text-xs flex justify-between gap-3"><div><strong>'+new Date(x.started_at).toLocaleString('en-IN')+'</strong><p class="text-emerald-300 mt-1">'+(x.ended_at?new Date(x.ended_at).toLocaleString('en-IN'):'Still on duty')+'</p></div><div class="text-right"><strong>'+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</strong><p class="text-amber-200 mt-1">₹'+Number(x.pay_amount||0).toFixed(2)+'</p></div></div>').join(''):'<p class="text-xs text-emerald-300">Abhi duty history nahi hai.</p>';
+        const porterPanel=document.getElementById('porter-assigned-panel');
+        const porterBox=document.getElementById('porter-assigned-orders');
+        const assigned=Array.isArray(data.assigned_orders)?data.assigned_orders:[];
+        if(porterPanel) porterPanel.classList.toggle('hidden',staffRole!=='PORTER');
+        if(porterBox && staffRole==='PORTER') porterBox.innerHTML=assigned.length?assigned.map(o=>{
+          const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          const address=String(o.address||'');
+          const map=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
+          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+'</article>';
+        }).join(''):'<p class="text-xs text-emerald-300">Abhi koi order assign nahi hua. Admin assign karte hi yahan dikhega. Refresh dabayein.</p>';
       }catch(err){
         if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
         showToast(err.message||'Staff dashboard load nahi hua.','error');
@@ -4766,6 +4831,7 @@ end $;</pre>
               <span class="font-mono-num font-black text-sm text-[#f5b921]">Rs ${o.grandTotal}</span>
             </div>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
+            ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 AAPKA DELIVERY PARTNER</p><p class="text-sm font-extrabold text-amber-300 mt-1">${String(o.assignedPorterName).replace(/[&<>"]/g,'')}</p><p class="text-xs text-emerald-100 mt-1">Aapka saman ${String(o.assignedPorterName).replace(/[&<>"]/g,'')} lekar aa rahe hain.</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 Call Porter: ${String(o.assignedPorterPhone).replace(/[&<>"]/g,'')}</a>` : ''}</div>` : ''}
             <div class="bg-[#051e16] p-3 rounded-xl border border-emerald-800">
               <div class="flex items-center justify-between text-[10px] font-bold mb-2">
                 <span class="text-emerald-300">Status:</span><span class="text-[#f5b921] uppercase">${o.status}</span>
