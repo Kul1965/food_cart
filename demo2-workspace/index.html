@@ -4410,7 +4410,19 @@ end $;</pre>
         const staffInitials=staffName.trim().split(/\\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
         const roleIcon=staffRole==='PORTER'?'🛵':staffRole==='STOREKEEPER'?'📦':staffRole==='SHOPKEEPER'?'🏪':'👤';
         const staffAvatar=document.getElementById('staff-self-avatar');
-        if(staffAvatar) staffAvatar.textContent=roleIcon+' '+(staffInitials||'');
+        if(staffAvatar) {
+          staffAvatar.replaceChildren();
+          if(data.photo_url) {
+            const photo=document.createElement('img');
+            photo.src=data.photo_url;
+            photo.alt=staffName+' photo';
+            photo.className='w-full h-full object-cover rounded-full';
+            photo.onerror=()=>{ photo.remove(); staffAvatar.textContent=roleIcon+' '+(staffInitials||''); };
+            staffAvatar.appendChild(photo);
+          } else {
+            staffAvatar.textContent=roleIcon+' '+(staffInitials||'');
+          }
+        }
         document.getElementById('staff-self-rate').textContent='₹'+Number(myStaffProfile.hourly_rate||0).toFixed(2)+'/hour';
         const open=myStaffSessions.find(x=>!x.ended_at);
         const latest=open||myStaffSessions[0];
