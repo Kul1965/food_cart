@@ -4285,7 +4285,7 @@ end $;</pre>
         if (!fullName) throw new Error('Registration ke liye poora naam bharein.');
         if (String(password).length < 8) throw new Error('Password kam se kam 8 characters ka hona chahiye.');
         const { data, error } = await client.functions.invoke('demo2-accounts', {
-          body: { action: 'register_customer', username, password, full_name: fullName, phone }
+          body: { action: 'register_customer', username, password, full_name: fullName, phone, address: document.getElementById('clogin-address').value.trim() }
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
