@@ -5268,7 +5268,7 @@ end $;</pre>
         box.innerHTML = '<div class="text-center text-xs text-emerald-300/80 my-auto">'+(liveChatContacts.length?'Customer select karein.':'Abhi koi active Customer account nahi mila.')+'</div>';
         return;
       }
-      box.innerHTML = getFilteredLiveChatMessages().map(m => {
+      box.innerHTML = getFilteredLiveChatMessages().filter(m => m.sender_role !== 'SYSTEM').map(m => {
         const mine=m.sender_role==='ADMIN';
         const tm=new Date(m.created_at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
         const senderName = mine ? (appState.profile.adminName || 'Shop Admin') : (contact.full_name||contact.username||'Customer');
