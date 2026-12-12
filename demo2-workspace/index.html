@@ -127,6 +127,18 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Keep the branded header and navigation anchored while page content scrolls. */
+    #main-app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .app-fixed-navigation {
+      position: sticky;
+      top: var(--main-header-height, 160px);
+      z-index: 35;
+    }
+
     /* Chat Bubbles */
     .bubble-me {
       background: linear-gradient(135deg, #059669 0%, #10b981 100%);
@@ -229,7 +241,7 @@
   <div id="main-app-shell">
 
     <!-- TOP BRANDED HEADER -->
-    <header class="bg-[#08291e] border-b border-emerald-900/90 px-3.5 pt-3.5 pb-3 shadow-xl">
+    <header id="main-app-header" class="bg-[#08291e] border-b border-emerald-900/90 px-3.5 pt-3.5 pb-3 shadow-xl">
       <div class="max-w-5xl mx-auto">
         <div class="flex items-center justify-between gap-2.5">
           <!-- Circular Gold Avatar Badge (KP + Camera Trigger) + Shop Title & Tagline -->
@@ -294,7 +306,7 @@
     <!-- =================================================================== -->
     <div id="admin-mode-wrapper">
       <!-- Horizontal Scrollable Pill Bar + ≡ Menu ▼ Dropdown -->
-      <div class="sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
+      <div class="app-fixed-navigation sticky top-0 z-30 bg-[#051c14]/95 backdrop-blur-md border-b border-emerald-900/80 py-2.5 px-3">
         <div class="max-w-5xl mx-auto relative">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             <button id="menu-dropdown-btn" onclick="toggleTopDropdown(event)" class="pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 font-bold text-white">
@@ -5487,6 +5499,21 @@ end $;</pre>
     }
   </script>
   <script>
+    // Keep navigation directly below the branded header on every screen size.
+    (() => {
+      const header = document.getElementById('main-app-header');
+      if (!header) return;
+      const syncHeaderHeight = () => {
+        document.documentElement.style.setProperty('--main-header-height', header.offsetHeight + 'px');
+      };
+      syncHeaderHeight();
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(syncHeaderHeight).observe(header);
+      } else {
+        window.addEventListener('resize', syncHeaderHeight, { passive: true });
+      }
+    })();
+
     // PWA install support. The app continues to work normally in the browser.
     let smartRetailInstallPrompt = null;
 
