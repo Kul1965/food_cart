@@ -3108,7 +3108,7 @@ end $;</pre>
       const payload = {
         shop: appState.profile.shopName || 'Food Cart',
         tagline: appState.profile.tagline || '',
-        billNo: bill.id, date: bill.date,
+        billNo: bill.billNo || bill.id, date: bill.date,
         customer: bill.customerName || 'Walk-in Customer',
         payment: bill.payMode || 'CASH', status: bill.paymentStatus || 'PAYMENT PENDING',
         items: (bill.items || []).map(i => ({ name: i.name, qty: Number(i.qty || 0), rate: Number(i.salePrice || 0), discountPct: 0 })),
@@ -3902,7 +3902,7 @@ end $;</pre>
             return `
               <div class="card-3d p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span class="font-mono-num text-xs font-bold text-amber-300">${s.id} • ${s.customerName}</span>
+                  <span class="font-mono-num text-xs font-bold text-amber-300">${s.billNo || s.id} • ${s.customerName}</span>
                   <span class="text-[10px] text-emerald-300">${dt}</span>
                 </div>
                 <p class="text-xs text-white/90">${s.items.map(i => `${i.name} (x${i.qty})`).join(', ')}</p>
@@ -3942,7 +3942,7 @@ end $;</pre>
     function exportHisabCsv() {
       const rows = [['Bill ID', 'Date', 'Customer', 'GST %', 'GST Amt', 'Grand Total', 'Profit/Loss']];
       appState.sales.forEach(s => {
-        rows.push([s.id, s.date.slice(0, 10), `"${s.customerName}"`, s.gstRate || 0, s.gstAmount || 0, Math.max(0, Number(s.grandTotal || 0) - Number(s.returnedAmount || 0)), calculateSaleNetProfit(s)]);
+        rows.push([s.billNo || s.id, s.date.slice(0, 10), `"${s.customerName}"`, s.gstRate || 0, s.gstAmount || 0, Math.max(0, Number(s.grandTotal || 0) - Number(s.returnedAmount || 0)), calculateSaleNetProfit(s)]);
       });
       const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
