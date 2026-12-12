@@ -4974,7 +4974,14 @@ end $;</pre>
         box.innerHTML = `<div class="card-3d p-6 text-center text-xs text-emerald-200">Abhi tak koi order nahi hai.</div>`;
         return;
       }
-      box.innerHTML = orders.map(o => {
+      const customerBills = orders.map(o => ({ order:o, bill:(appState.sales || []).find(b => String(b.id) === String(o.id)) })).filter(x => x.bill);
+      const historyHtml = customerBills.length ? `
+        <section class="rounded-2xl border border-amber-500/40 bg-amber-950/20 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold text-amber-200">🧾 तपाईंको खरिद तथा बिल रेकर्ड</h3><span class="text-[10px] text-emerald-200">${customerBills.length} वटा बिल</span></div>
+          <div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-black/20 p-2"><p class="text-[10px] text-emerald-200">कुल खरिद</p><b class="text-sm text-white">₹${customerBills.reduce((n,x)=>n+Number(x.bill.grandTotal||0),0).toFixed(2)}</b></div><div class="rounded-xl bg-black/20 p-2"><p class="text-[10px] text-emerald-200">बिल संख्या</p><b class="text-sm text-white">${customerBills.length}</b></div></div>
+          ${customerBills.slice().reverse().map(({order:o,bill:b})=>`<div class="rounded-xl border border-emerald-700/40 bg-black/20 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><b class="block text-xs text-amber-200">${String(o.billId||b.billNo||b.id).replace(/[&<>"]/g,'')}</b><span class="block text-[10px] text-emerald-200">${new Date(b.date||o.date).toLocaleDateString('ne-NP')} • ${String(b.paymentStatus||o.paymentStatus||'भुक्तानी बाँकी').replace(/[&<>"]/g,'')}</span><span class="block text-[10px] text-white/80">₹${Number(b.grandTotal||0).toFixed(2)}</span></div><button onclick="viewOnlineOrderBill('${encodeURIComponent(String(o.id))}')" class="pill-gold shrink-0 px-3 py-1.5 rounded-lg text-[10px]">बिल हेर्नुहोस्</button></div>`).join('')}
+        </section>` : '';
+      box.innerHTML = historyHtml + orders.map(o => {
         const stepIdx = ORDER_STATUS_FLOW.indexOf(o.status);
         const dt = new Date(o.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         return `
