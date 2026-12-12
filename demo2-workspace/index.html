@@ -3562,10 +3562,52 @@ end $;</pre>
       return true;
     }
 
-    function viewOnlineOrderBill(orderId) {
+    async function refreshCustomerOrdersFromCloud() {
+      try {
+        if (!customerSession?.userId || authenticatedProfile?.role !== 'CUSTOMER') {
+          renderCustomerOrders();
+          return;
+        }
+        const client = await waitForAuthClient();
+        const { data, error } = await client.from('shop_state').select('payload').eq('id', 'main_shop').maybeSingle();
+        if (error) throw error;
+        if (data?.payload) {
+          appState = {
+            ...appState,
+            ...data.payload,
+            profile: { ...appState.profile, ...(data.payload.profile || {}) },
+            onlineOrders: Array.isArray(data.payload.onlineOrders) ? data.payload.onlineOrders : appState.onlineOrders,
+            sales: Array.isArray(data.payload.sales) ? data.payload.sales : appState.sales
+          };
+          localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        }
+      } catch (err) {
+        console.warn('Customer bill refresh failed:', err);
+      }
+      renderCustomerOrders();
+    }
+
+    async function viewOnlineOrderBill(orderId) {
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.from('shop_state').select('payload').eq('id', 'main_shop').maybeSingle();
+        if (error) throw error;
+        if (data?.payload) {
+          appState = {
+            ...appState,
+            ...data.payload,
+            profile: { ...appState.profile, ...(data.payload.profile || {}) },
+            onlineOrders: Array.isArray(data.payload.onlineOrders) ? data.payload.onlineOrders : appState.onlineOrders,
+            sales: Array.isArray(data.payload.sales) ? data.payload.sales : appState.sales
+          };
+          localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        }
+      } catch (err) {
+        console.warn('Latest bill fetch failed:', err);
+      }
       const order = (appState.onlineOrders || []).find(o => String(o.id) === String(orderId));
-      const bill = order && appState.sales.find(s => s.id === order.id);
-      if (!bill) return showToast('Bill abhi generate nahi hua. Admin confirmation ka intezar karein.', 'warning');
+      const bill = order && (appState.sales || []).find(s => String(s.id) === String(order.id));
+      if (!bill) return showToast('बिल अझै बनेको छैन वा क्लाउडबाट आउन सकेन। एडमिनलाई अर्डर पुष्टि गर्न भन्नुहोस्।', 'warning');
       lastReceipt = bill;
       openReceiptModal(bill);
     }
@@ -3981,7 +4023,7 @@ end $;</pre>
           : 'cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold';
       });
       if (tabId === 'cart') renderCustomerCart();
-      if (tabId === 'myorders') renderCustomerOrders();
+      if (tabId === 'myorders') refreshCustomerOrdersFromCloud();
       if (tabId === 'chat') renderCustomerChatBox();
       if (tabId === 'reviews') renderCustomerReviews();
     }
