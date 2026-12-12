@@ -4174,26 +4174,32 @@ end $;</pre>
       return blob;
     }
 
-    async function uploadCustomerPhoto() {
+    async function uploadCustomerPhoto(throwOnError = false) {
       try {
         if (!authenticatedProfile?.userId || authenticatedProfile.role !== 'CUSTOMER' || authenticatedProfile.authRole !== 'CUSTOMER') {
-          return showToast('Pehle apne Customer account mein login karein.', 'warning');
+          throw new Error('पहिले Customer account मा login गर्नुहोस्।');
         }
         const file = pendingCustomerPhotoFile || window.pendingCustomerPhotoFile;
-        if (!file) return showToast('Pehle Camera / Gallery se photo chunein.', 'warning');
+        if (!file) throw new Error('पहिले Camera / Gallery बाट फोटो छान्नुहोस्।');
         const client = await waitForAuthClient();
         const blob = await compressCustomerPhoto(file);
-        if (blob.size > 60 * 1024) throw new Error('Is photo ko 60 KB se kam nahi kar paye. Dusri ya chhoti photo chunein.');
+        if (!blob || blob.size > 60 * 1024) throw new Error('फोटो 60 KB भन्दा सानो बनाउन सकिएन। अर्को फोटो छान्नुहोस्।');
         const path = authenticatedProfile.userId + '/avatar.jpg';
         const { error: uploadError } = await client.storage.from('customer-avatars').upload(path, blob, { contentType:'image/jpeg', upsert:true, cacheControl:'3600' });
-        if (uploadError) throw uploadError;
+        if (uploadError) throw new Error('फोटो Storage मा अपलोड भएन: ' + uploadError.message);
         const { error: rowError } = await client.from('demo2_customer_avatars').upsert({ user_id:authenticatedProfile.userId, object_path:path, updated_at:new Date().toISOString() }, { onConflict:'user_id' });
-        if (rowError) throw rowError;
+        if (rowError) throw new Error('फोटोको रेकर्ड सेभ भएन: ' + rowError.message);
         pendingCustomerPhotoFile = null; window.pendingCustomerPhotoFile = null;
         document.getElementById('customer-photo-file-input').value = '';
         await loadCustomerPhoto();
-        showToast('Customer photo secure save ho gayi (' + Math.round(blob.size/1024) + ' KB).', 'success');
-      } catch (err) { showToast(err.message || 'Photo save failed.', 'error'); }
+        document.getElementById('customer-photo-size').textContent = 'फोटो सुरक्षित भयो • ' + Math.round(blob.size/1024) + ' KB';
+        showToast('ग्राहकको फोटो सुरक्षित भयो (' + Math.round(blob.size/1024) + ' KB)।', 'success');
+        return true;
+      } catch (err) {
+        if (throwOnError) throw err;
+        showToast(err.message || 'फोटो सेभ भएन।', 'error');
+        return false;
+      }
     }
 
     async function loadCustomerPhoto() {
@@ -4287,7 +4293,7 @@ end $;</pre>
         if (loginError) throw loginError;
         await hydrateAuthenticatedProfile(login.user);
         customerSession.address = document.getElementById('clogin-address').value.trim();
-        if (window.pendingCustomerPhotoFile) await uploadCustomerPhoto();
+        if (window.pendingCustomerPhotoFile || pendingCustomerPhotoFile) await uploadCustomerPhoto(true);
         localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
         closeModal('customer-login-modal');
         switchAppMode('customer');
