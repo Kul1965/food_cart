@@ -185,16 +185,19 @@
       .admin-page-double-view button { min-width:0; max-width:100%; }
     }
 
-    /* Billing Double View: keep catalog and bill side-by-side, including on phones. */
-    .billing-double-layout {
+    /* Billing defaults to true single-column view; two columns only when its page toggle is ON. */
+    #billing-double-layout.billing-double-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
       align-items: start;
       min-width: 0;
     }
-    .billing-double-layout > .card-3d { min-width: 0; }
-    .billing-double-layout.billing-single-view { grid-template-columns: minmax(0, 1fr); }
+    #billing-double-layout > .card-3d { min-width: 0; }
+    #atab-billing.admin-page-double-view > #billing-double-layout {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     @media (max-width: 640px) {
       #atab-billing { gap: 10px !important; }
       #atab-billing .billing-double-layout { gap: 7px; }
