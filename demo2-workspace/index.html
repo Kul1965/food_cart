@@ -148,7 +148,11 @@
     #settings-modal { z-index: 100 !important; }
     body { padding-top: var(--app-fixed-stack-height, 220px); }
 
-    /* Billing page Double View control only. */
+    /* Billing title stays on one line; action buttons sit underneath it. */
+    #atab-billing .billing-title-block { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; }
+    #atab-billing .billing-page-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(14px, 3.2vw, 20px) !important; line-height:1.25 !important; }
+    #atab-billing .billing-title-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; }
+        /* Billing page Double View control only. */
     .page-double-toggle {
       flex:0 0 auto; white-space:nowrap; font-size:10px !important;
       padding:6px 8px !important; border-radius:10px !important;
@@ -618,14 +622,16 @@
 
         <!-- ADMIN TAB 2: SMART QR BILLING POS WITH CUSTOMER AUTO-FILL & GST -->
         <section id="atab-billing" class="hidden space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-lg font-extrabold text-[#f5b921]">🛒 Smart QR Scan & GST Billing</h2>
+          <div class="billing-title-block">
+            <div class="min-w-0">
+              <h2 class="billing-page-title text-lg font-extrabold text-[#f5b921]">🛒 Smart QR Scan & GST Billing</h2>
               <p class="text-xs text-emerald-200/80">QR scan karein, purana customer auto-fill hoga, GST & UPI QR bill banega</p>
             </div>
-            <button onclick="switchAdminTab('mobilescan')" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-bold text-amber-300 whitespace-nowrap shrink-0">
-              📱 Connect Phone
-            </button>
+            <div class="billing-title-actions">
+              <button onclick="switchAdminTab('mobilescan')" class="pill-dark px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-bold text-amber-300 whitespace-nowrap shrink-0">
+                📱 Connect Phone
+              </button>
+            </div>
           </div>
 
           <div id="billing-double-layout" class="billing-double-layout">
@@ -2567,8 +2573,9 @@ end $;</pre>
       if (!section || section.dataset.doubleViewReady === '1') return;
       const heading = section.querySelector('h2');
       if (!heading) return;
-      const titleRow = heading.closest('.flex.items-center.justify-between') || heading.parentElement;
+      const titleRow = heading.closest('.billing-title-block') || heading.parentElement;
       if (!titleRow) return;
+      const actions = titleRow.querySelector('.billing-title-actions') || titleRow;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'page-double-toggle pill-dark';
@@ -2580,7 +2587,7 @@ end $;</pre>
         button.classList.toggle('pill-gold', enabled);
         button.classList.toggle('pill-dark', !enabled);
       });
-      titleRow.appendChild(button);
+      actions.appendChild(button);
       section.dataset.doubleViewReady = '1';
     }
 
