@@ -1558,7 +1558,6 @@ end $;</pre>
         <input id="customer-profile-phone" type="tel" class="input-emerald text-sm" placeholder="मोबाइल नम्बर"/>
         <input id="customer-profile-address" type="text" class="input-emerald text-sm" placeholder="डेलिभरी ठेगाना"/>
         <button type="button" onclick="saveCustomerProfile(event)" class="w-full pill-gold py-2.5 rounded-lg text-xs font-black">💾 विवरण सुरक्षित गर्नुहोस्</button>
-      </section>
       <div class="rounded-xl border border-emerald-700/80 p-3 space-y-2">
         <div class="flex items-center gap-3">
           <img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/>
@@ -1569,6 +1568,7 @@ end $;</pre>
         <p class="text-[10px] text-emerald-200">फोटो स्वतः सानो बनाइन्छ र तपाईंको खातामा मात्र सुरक्षित हुन्छ।</p>
         <button type="button" onclick="uploadCustomerPhoto()" class="w-full bg-emerald-700 py-2.5 rounded-lg text-xs font-bold">🔒 फोटो सुरक्षित गर्नुहोस्</button>
       </div>
+      </section>
       <section id="customer-existing-panel" class="space-y-3">
         <div class="rounded-xl bg-emerald-950/70 border border-emerald-700 p-3">
           <p class="text-sm font-extrabold text-emerald-100">फेरि स्वागत छ! 👋</p>
@@ -4413,26 +4413,26 @@ end $;</pre>
     async function registerCustomerAccount() {
       try {
         const client = await waitForAuthClient();
-        const username = document.getElementById('reg-customer-username').value;
+        const username = document.getElementById('reg-customer-username').value.trim().toLowerCase();
         const password = document.getElementById('reg-customer-password').value;
         const fullName = document.getElementById('reg-customer-name').value.trim();
         const phone = document.getElementById('reg-customer-phone').value.trim();
+        const address = document.getElementById('reg-customer-address').value.trim();
         if (!fullName) throw new Error('Registration ke liye poora naam bharein.');
         if (String(password).length < 8) throw new Error('Password kam se kam 8 characters ka hona chahiye.');
         const { data, error } = await client.functions.invoke('demo2-accounts', {
-          body: { action: 'register_customer', username, password, full_name: fullName, phone, address: document.getElementById('reg-customer-address').value.trim() }
+          body: { action: 'register_customer', username, password, full_name: fullName, phone, address }
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
         const { data: login, error: loginError } = await client.auth.signInWithPassword({ email: usernameEmail(username), password });
         if (loginError) throw loginError;
         await hydrateAuthenticatedProfile(login.user);
-        customerSession.address = document.getElementById('reg-customer-address').value.trim();
-        if (window.pendingCustomerPhotoFile || pendingCustomerPhotoFile) await uploadCustomerPhoto(true);
+        customerSession.address = address;
         localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
         closeModal('customer-login-modal');
         switchAppMode('customer');
-        showToast('Customer account ban gaya. Welcome!', 'success');
+        showToast(data?.linked_existing ? 'पुरानो Customer record मा नयाँ Login जोडियो। Welcome!' : 'Customer account ban gaya. Welcome!', 'success');
       } catch (err) {
         showToast(err.message || 'Registration failed', 'error');
       }
