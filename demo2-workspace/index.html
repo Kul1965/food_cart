@@ -3472,18 +3472,19 @@ end $;</pre>
       order.assignedPorterName = porter.full_name || porter.username || 'Porter';
       order.assignedPorterPhone = porter.phone || '';
       order.porterAssignedAt = new Date().toISOString();
+      // Assignment only reserves the porter. It must NOT mean the parcel has left the shop.
+      // Keep the current order status until the porter physically reaches the customer.
       if (!ensureOnlineOrderBill(order)) return;
-      order.status = 'Out for Delivery';
       appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
       appState.messages.push({
         id: 'm_porter_' + Date.now(), sender: 'admin', customerName: order.customerName,
         customerPhone: order.customerPhone,
-        text: `🛵 तपाईंको अर्डर ${order.id} लिएर ${order.assignedPorterName} जी आउँदै हुनुहुन्छ। सम्पर्क नम्बर: ${order.assignedPorterPhone || 'कृपया पसलमा सम्पर्क गर्नुहोस्'}।`,
+        text: `🛵 तपाईंको अर्डर ${order.id} का लागि ${order.assignedPorterName} जीलाई डेलिभरी जिम्मा दिइएको छ। सामान पसलबाट पठाइएपछि मात्र यात्रा सुरु भएको सूचना आउनेछ। सम्पर्क नम्बर: ${order.assignedPorterPhone || 'कृपया पसलमा सम्पर्क गर्नुहोस्'}।`,
         time: new Date().toISOString(), readByAdmin: true
       });
       saveState(true);
       renderAll();
-      showToast(order.assignedPorterName + ' ko order assign ho gaya. Customer ko update dikh jayega.', 'success');
+      showToast(order.assignedPorterName + ' ko naam order mein assign hua. Delivery abhi start nahi hui.', 'success');
     }
 
     function calculateSaleNetProfit(sale) {
@@ -5296,7 +5297,7 @@ end $;</pre>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
             ${o.porterArrivedAt && o.status !== 'Delivered' ? `<div class="rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3 space-y-2"><p class="text-xs text-cyan-100">🛵 पोर्टर तपाईंको स्थानमा आइपुग्नुभयो। सबै सामान पाएपछि मात्र तलको बटन थिचेर OTP लिनुहोस्। / Porter has arrived. Press the button below to get your OTP only after you have received all items.</p><button onclick="customerGenerateDeliveryOtp('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 सामान पाएँ — OTP लिनुहोस् / RECEIVED ITEMS — GET OTP</button></div>` : ''}
             ${o.status === 'Delivered' ? (o.customerConfirmedAt ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/50 p-3 text-xs text-emerald-200">✅ Aapne delivery confirm kar di • ${new Date(o.customerConfirmedAt).toLocaleString('en-IN')}</div>` : `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 space-y-2"><p class="text-xs font-bold text-amber-200">📦 OTP verify ho gaya. Kya poora saman mil gaya?</p><button onclick="confirmCustomerDelivery('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2.5 rounded-xl text-xs font-extrabold">✅ Haan, Saman Mil Gaya</button></div>`) : ''}
-            ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 तपाईंको डेलिभरी सहयोगी</p><p class="text-sm font-extrabold text-amber-300 mt-1">${escapeChatText(o.assignedPorterName)}</p><p class="text-xs text-emerald-100 mt-1">तपाईंको सामान ${escapeChatText(o.assignedPorterName)} जीले लिएर आउँदै हुनुहुन्छ।</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 पोर्टरलाई फोन गर्नुहोस्: ${escapeChatText(o.assignedPorterPhone)}</a>` : ''}</div>` : ''}
+            ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 तपाईंको डेलिभरी सहयोगी</p><p class="text-sm font-extrabold text-amber-300 mt-1">${escapeChatText(o.assignedPorterName)}</p><p class="text-xs text-emerald-100 mt-1">${o.porterArrivedAt ? 'पोर्टर तपाईंको स्थानमा आइपुग्नुभयो।' : o.status === 'Out for Delivery' ? 'सामान पसलबाट पठाइएको छ र पोर्टर बाटोमा हुनुहुन्छ।' : 'यो अर्डरका लागि पोर्टर तोकिएको छ। सामान पठाएपछि मात्र बाटोमा आएको सूचना देखिनेछ।'}</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 पोर्टरलाई फोन गर्नुहोस्: ${escapeChatText(o.assignedPorterPhone)}</a>` : ''}</div>` : ''}
             <div class="rounded-xl border border-cyan-500/40 bg-cyan-950/25 p-3">
               <p class="text-xs font-extrabold text-cyan-100">🛍️ तपाईंको सामानको जम्मा रकम ₹${Number(o.grandTotal || 0).toFixed(2)} भएको छ। / Your order total is ₹${Number(o.grandTotal || 0).toFixed(2)}.</p>
               <p class="text-[11px] text-emerald-100 mt-1">${o.status === 'Pending' ? 'तपाईंको अर्डर प्राप्त भयो। पुष्टि हुन बाँकी छ। / Your order has been received and is awaiting confirmation.' : o.status === 'Confirmed' ? 'तपाईंको अर्डर पुष्टि भयो। सामान तयार गरिँदैछ। / Your order is confirmed. Your items are being prepared.' : o.status === 'Packed' ? 'तपाईंको सामान प्याक भइसकेको छ। पठाउने तयारी हुँदैछ। / Your items are packed and getting ready to go.' : o.status === 'Out for Delivery' ? 'तपाईंको सामान लिएर डेलिभरी सहयोगी आउँदै हुनुहुन्छ। / Your items are on the way with the delivery person.' : o.status === 'Delivered' ? 'तपाईंको सामान डेलिभर भयो। / Your items have been delivered.' : 'तपाईंको अर्डरको अवस्था अपडेट हुँदैछ। / Your order status is being updated.'}</p>
