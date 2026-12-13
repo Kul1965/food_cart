@@ -3455,7 +3455,7 @@ end $;</pre>
       }).join('');
     }
 
-    function assignPorterToOrder(encodedOrderId, porterId) {
+    async function assignPorterToOrder(encodedOrderId, porterId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
       const order = (appState.onlineOrders || []).find(o => String(o.id) === orderId);
       const porter = (staffDirectory || []).find(m => String(m.id) === String(porterId));
@@ -3482,8 +3482,10 @@ end $;</pre>
         text: `🛵 तपाईंको अर्डर ${order.id} का लागि ${order.assignedPorterName} जीलाई डेलिभरी जिम्मा दिइएको छ। सामान पसलबाट पठाइएपछि मात्र यात्रा सुरु भएको सूचना आउनेछ। सम्पर्क नम्बर: ${order.assignedPorterPhone || 'कृपया पसलमा सम्पर्क गर्नुहोस्'}।`,
         time: new Date().toISOString(), readByAdmin: true
       });
-      saveState(true);
+      saveState(false);
       renderAll();
+      const cloudSaved = await pushLocalToSupabase(true);
+      if (!cloudSaved) { showToast('Porter assign hua, lekin Cloud save verify nahi hua. Admin Refresh karke dobara check karein.', 'error'); return; }
       showToast(order.assignedPorterName + ' ko naam order mein assign hua. Delivery abhi start nahi hui.', 'success');
     }
 
@@ -3805,7 +3807,7 @@ end $;</pre>
         showToast(data.message || 'Payment PAID पुष्टि भयो।', 'success');
       } catch (err) { console.error(err); showToast(err.message || 'Payment पुष्टि हुन सकेन।', 'error'); }
     }
-    function advanceOrderStatus(orderId, nextStatus) {
+    async function advanceOrderStatus(orderId, nextStatus) {
       orderId = decodeURIComponent(String(orderId || ''));
       const order = appState.onlineOrders.find(o => o.id === orderId);
       if (!order || order.status === 'Returned') return;
@@ -3825,9 +3827,11 @@ end $;</pre>
         text: nextStatus === "Confirmed" ? `🧾 तपाईंको अर्डर ${order.id} पुष्टि भयो। बिल नं. ${order.billId || "तयार"} • जम्मा ₹${Number(order.grandTotal || 0).toFixed(2)}। My Orders मा View Bill / PDF बाट बिल हेर्नुहोस्।` : `📦 Order ${order.id} Update: Aapka order ab "${nextStatus}" ho gaya hai!`,
         time: new Date().toISOString(), readByAdmin: true
       });
-      saveState(true);
+      saveState(false);
       renderAll();
-      showToast(`Order ${order.id} → ${nextStatus}!`, 'success');
+      const cloudSaved = await pushLocalToSupabase(true);
+      if (!cloudSaved) { showToast('Status local save hua, lekin Cloud verify nahi hua. Dobara Refresh karke check karein.', 'error'); return; }
+      showToast(`Order ${order.id} → ${nextStatus}! Cloud par save ho gaya.`, 'success');
     }
 
     function renderStockList() {
