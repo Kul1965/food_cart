@@ -5428,7 +5428,7 @@ end $;</pre>
         const sel = document.getElementById('admin-chat-thread-select');
         const previous = liveChatActiveCustomerId || sel.value;
         sel.innerHTML = '<option value="">Customer chunein...</option>' + liveChatContacts.map(c =>
-          '<option value="' + c.id + '">' + escapeChatText(c.full_name || c.username) + ' (' + escapeChatText(c.phone || c.username) + ')</option>'
+          '<option value="' + c.id + '">' + (c.duty_role === 'PORTER' ? '🛵 Porter • ' : '') + escapeChatText(c.full_name || c.username) + ' (' + escapeChatText(c.phone || c.username) + ')</option>'
         ).join('');
         liveChatActiveCustomerId = liveChatContacts.some(c => c.id === previous) ? previous : (liveChatContacts[0]?.id || null);
         sel.value = liveChatActiveCustomerId || '';
@@ -5768,7 +5768,7 @@ end $;</pre>
       liveChatActiveCustomerId = sel.value || null;
       const contact = liveChatContacts.find(c=>c.id===liveChatActiveCustomerId);
       const selectedName = document.getElementById('admin-chat-selected-name');
-      if (selectedName) selectedName.textContent = contact ? (contact.full_name || contact.username || 'Customer') : 'Customer chunein';
+      if (selectedName) selectedName.textContent = contact ? ((contact.duty_role === 'PORTER' ? '🛵 Porter • ' : '') + (contact.full_name || contact.username || 'Customer')) : 'Customer chunein';
       renderLiveChatContacts();
       if (!contact) {
         box.innerHTML = '<div class="text-center text-xs text-emerald-300/80 my-auto">'+(liveChatContacts.length?'Customer select karein.':'Abhi koi active Customer account nahi mila.')+'</div>';
