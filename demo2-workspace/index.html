@@ -2275,6 +2275,17 @@ end $;</pre>
       const path = authenticatedProfile.userId + '/directory-' + customer.id + '.jpg';
       const { error } = await client.storage.from('customer-avatars').upload(path, blob, { contentType:'image/jpeg', upsert:true, cacheControl:'3600' });
       if (error) throw error;
+      if (customer.loginUserId || customer.retailCustomerId) {
+        let photoQuery = client.from('retail_customers').update({ photo: path }).select('id');
+        photoQuery = customer.loginUserId
+          ? photoQuery.eq('login_user_id', customer.loginUserId)
+          : photoQuery.eq('id', customer.retailCustomerId);
+        const { data: photoRows, error: photoSaveError } = await photoQuery;
+        if (photoSaveError) throw photoSaveError;
+        if (!Array.isArray(photoRows) || photoRows.length !== 1) {
+          throw new Error('Photo upload bhayo, tara Supabase customer record ma photo link save bhayena.');
+        }
+      }
       customer.photoPath = path;
       adminDirectoryPhotoUrls[customer.id] = null;
       document.getElementById('adm-cust-photo-size').textContent = 'Saved • ' + Math.round(blob.size / 1024) + ' KB';
