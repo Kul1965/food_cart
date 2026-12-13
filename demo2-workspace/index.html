@@ -4470,10 +4470,15 @@ end $;</pre>
         const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'list_members' } });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
-        accountMemberCache = [
-          ...(data.members || []).map(m => ({ ...m, member_id: m.id, source: m.source || 'profile' })),
-          ...(data.retail_customers || []).filter(c => !c.login_user_id).map(c => ({ ...c, member_id: c.id, full_name: c.name, role: 'CUSTOMER', username: '' , source: 'retail' }))
-        ];
+        const profileMembers = (data.members || []).map(m => ({ ...m, member_id: m.id, source: m.source || 'profile' }));
+        const profileIds = new Set(profileMembers.map(m => String(m.member_id || '')));
+        const linkedRetailMembers = (data.retail_customers || [])
+          .filter(c => c.login_user_id && !profileIds.has(String(c.login_user_id)))
+          .map(c => ({ ...c, id:c.login_user_id, member_id:c.login_user_id, full_name:c.name, role:'CUSTOMER', username:c.username || '', source:'retail-linked' }));
+        const unlinkedRetailMembers = (data.retail_customers || [])
+          .filter(c => !c.login_user_id)
+          .map(c => ({ ...c, member_id:c.id, full_name:c.name, role:'CUSTOMER', username:'', source:'retail' }));
+        accountMemberCache = [...profileMembers, ...linkedRetailMembers, ...unlinkedRetailMembers];
         const matches = accountMemberCache.filter(m => [m.full_name,m.name,m.username,m.phone].some(v => String(v || '').toLowerCase().includes(q))).slice(0,12);
         accountVisibleMatches = matches;
         box.innerHTML = matches.length ? matches.map((m,i) => {
