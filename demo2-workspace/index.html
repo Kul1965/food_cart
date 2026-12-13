@@ -5471,15 +5471,23 @@ end $;</pre>
       if (error) throw error;
       liveChatMessages = data || [];
       if (role === 'ADMIN') renderAdminChatBox();
-      else if (isPorter) renderPorterChatBox();
+      else if (isPorter) { renderPorterChatBox(); await markPorterChatRead(); }
       else renderCustomerChatBox();
+    }
+
+    async function markPorterChatRead() {
+      if (!supabaseClient || authenticatedProfile?.role !== 'CUSTOMER' || String(authenticatedProfile.dutyRole || '').toUpperCase() !== 'PORTER') return;
+      if (!liveChatMessages.some(m => m.sender_role === 'ADMIN' && !m.read_at)) return;
+      const { error } = await supabaseClient.from('demo2_customer_chat_messages').update({read_at:new Date().toISOString()})
+        .eq('customer_id',authenticatedProfile.userId).eq('sender_role','ADMIN').is('read_at',null);
+      if (error) console.warn('Porter chat read receipt:',error.message);
     }
 
     async function markLiveChatRead() {
       if (authenticatedProfile?.role !== 'ADMIN' || !liveChatActiveCustomerId) return;
       const unread = liveChatMessages.filter(m => ['CUSTOMER','PORTER'].includes(m.sender_role) && !m.read_at);
       if (!unread.length) return;
-      const { error } = await supabaseClient.from('demo2_customer_chat_messages').update({read_at:new Date().toISOString()}).eq('customer_id',liveChatActiveCustomerId).eq('sender_role','CUSTOMER').is('read_at',null);
+      const { error } = await supabaseClient.from('demo2_customer_chat_messages').update({read_at:new Date().toISOString()}).eq('customer_id',liveChatActiveCustomerId).in('sender_role',['CUSTOMER','PORTER']).is('read_at',null);
       if (error) console.warn('Read receipt update:',error.message);
       else {
         liveChatUnreadCounts[liveChatActiveCustomerId] = 0;
