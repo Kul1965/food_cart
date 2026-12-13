@@ -1788,7 +1788,44 @@ $("#memberBackBtn").onclick=()=>navigate("dashboard");
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>navigate(b.dataset.tab));
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>navigate(b.dataset.go));
 document.querySelectorAll("[data-panel]").forEach(b=>{const go=()=>{if(b.dataset.panel==="published-recipes"){showPublishedRecipesOnly=true;setSectionPage("recipeModule");$("#recipeStudioContent").hidden=false;$("#recipeDetailPage").hidden=true;loadRecipes();return;}navigate(b.dataset.panel);};b.onclick=go;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}};});
-$("#reportBtn").onclick=()=>{const d=$("#dashboardModule").cloneNode(true);d.querySelectorAll("button,.section-actions,.notice").forEach(x=>x.remove());d.querySelectorAll("[hidden]").forEach(x=>x.remove());d.querySelectorAll("[data-panel]").forEach(x=>{x.removeAttribute("role");x.removeAttribute("tabindex");});printFoodCartReport("Food Cart — Full Report",d.innerHTML);};
+$("#reportBtn").onclick=async()=>{
+ const btn=$("#reportBtn"),oldLabel=btn.textContent;
+ if(window.fcCurrentProfile?.role!=="admin"){toast("Full account report sirf Admin ke liye hai");return;}
+ btn.disabled=true;btn.textContent="Loading Full Report…";
+ try{
+  const reportTables=[
+   ["Members & Customers","profiles"],["Food Orders","food_orders"],["Order Items","food_order_items"],["Digital Bills","food_order_bills"],
+   ["Recipes & Menu","recipes"],["Recipe Ingredients","recipe_ingredients"],["Recipe Ratings","recipe_ratings"],["Recipe Settings","recipe_settings"],
+   ["Ration Stock","ration_items"],["Ration Purchases","ration_purchases"],["Ration Movements","ration_movements"],
+   ["Inventory Stock","inventory_items"],["Inventory Transactions","inventory_transactions"],
+   ["Staff Duty Status","staff_duty"],["Staff Duty & Salary Sessions","staff_duty_sessions"],["Staff Presence","staff_presence"],
+   ["Porter Locations","porter_locations"],["Messenger Conversations","conversations"],["Conversation Members","conversation_members"],["Messenger Messages","messages"],
+   ["Bill & Shop Settings","food_cart_settings"]
+  ];
+  const results=await Promise.all(reportTables.map(async([label,table])=>{
+   try{const {data,error}=await sb.from(table).select("*").limit(5000);return {label,table,rows:data||[],error:error?.message||null};}
+   catch(e){return {label,table,rows:[],error:e?.message||"Could not load"};}
+  }));
+  const esc=v=>escapeMember(v==null?"—":typeof v==="object"?JSON.stringify(v):String(v));
+  const hiddenKey=/password|secret|token|authorization|api.?key|private.?key/i;
+  const sections=results.map(r=>{
+   const rows=r.rows||[];
+   let html='<h2>'+esc(r.label)+' · '+rows.length+' records</h2>';
+   if(r.error)return html+'<p class="tot">⚠️ '+esc(r.error)+'</p>';
+   if(!rows.length)return html+'<p>No records found.</p>';
+   const keys=[...new Set(rows.flatMap(x=>Object.keys(x||{})))].filter(k=>!hiddenKey.test(k)&&!["avatar_url","profile_photo_url"].includes(k));
+   const cols=keys.slice(0,10);
+   html+='<p class="report-meta">Showing '+rows.length+' rows · '+cols.length+' columns'+(keys.length>cols.length?' · remaining columns omitted for mobile readability':'')+'</p><div class="report-table-scroll"><table><thead><tr>'+cols.map(k=>'<th>'+esc(k.replaceAll("_"," "))+'</th>').join("")+'</tr></thead><tbody>';
+   html+=rows.map(row=>'<tr>'+cols.map(k=>'<td>'+esc(row[k])+'</td>').join("")+'</tr>').join("");
+   return html+'</tbody></table></div>';
+  }).join("");
+  const total=results.reduce((n,r)=>n+r.rows.length,0),failed=results.filter(r=>r.error).length;
+  const summary='<h2>Full Account Summary</h2><p><b>Total records loaded: '+total+'</b> · Tables: '+reportTables.length+' · Tables with access/load errors: '+failed+'</p><table><thead><tr><th>Section</th><th>Records</th><th>Status</th></tr></thead><tbody>'+results.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+r.rows.length+'</td><td>'+esc(r.error?"Could not load":"Loaded")+'</td></tr>').join("")+'</tbody></table>';
+  printFoodCartReport("Food Cart — Complete Account Report",summary+sections);
+  if(failed)toast(failed+" report sections load nahi hue; report mein error dikhaya hai.");
+ }catch(e){toast("Full report nahi bana: "+(e?.message||"Unknown error"));}
+ finally{btn.disabled=false;btn.textContent=oldLabel;}
+};
 $("#backupBtn").onclick=async()=>{const b=$("#backupBtn");b.disabled=true;b.textContent="Preparing Backup…";try{const tables=["profiles","food_orders","food_order_items","recipes","recipe_ingredients","recipe_ratings","recipe_settings","ration_items","ration_purchases","ration_movements","inventory_items","inventory_transactions","staff_duty","staff_duty_sessions","staff_presence","porter_locations","conversations","conversation_members","messages"];const results=await Promise.all(tables.map(async table=>{const {data,error}=await sb.from(table).select("*").limit(5000);if(error)throw new Error(table+": "+error.message);return [table,data||[]];}));const payload={app:"Food Cart",created_at:new Date().toISOString(),tables:Object.fromEntries(results)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="food-cart-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast("Backup file download shuru ho gaya");}catch(e){toast("Backup nahi bana: "+e.message);}finally{b.disabled=false;b.textContent="▣ Backup";}};
 $("#refreshAdminDashboard").onclick=loadAdminSummary;$("#openDashboardOrders").onclick=()=>navigate("orders");
 $("#cloudBtn").onclick=async()=>{const b=$("#cloudBtn"),old=b.textContent;b.disabled=true;b.textContent="Checking…";try{const {data,error}=await sb.from("profiles").select("id").eq("id",window.fcCurrentProfile?.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Active profile not found");b.textContent="● Cloud Connected";toast("Supabase database connection OK");}catch(err){b.textContent="● Cloud Error";toast("Cloud check failed: "+(err?.message||"Unknown error"));}finally{b.disabled=false;}};
