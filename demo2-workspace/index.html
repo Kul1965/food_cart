@@ -4867,7 +4867,7 @@ end $;</pre>
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
       if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
       try { const client = await waitForAuthClient(); const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'porter_arrived',order_id:orderId}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'Customer arrival update saved.','success');await loadMyStaffDashboard();
+        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'ग्राहकको स्थानमा पुगेको जानकारी र OTP पठाइयो / Arrival saved and OTP sent to customer.','success');await loadMyStaffDashboard();
       } catch(err){console.error(err);showToast(err.message||'Arrival update failed.','error');}
     }
     async function porterReportPaymentReceived(encodedOrderId) {
@@ -5199,7 +5199,7 @@ end $;</pre>
       const orderId=decodeURIComponent(String(encodedOrderId||''));
       if(!orderId||!authenticatedProfile||!customerSession.userId)return showToast('Customer login required.','warning');
       try{const client=await waitForAuthClient();const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'customer_generate_delivery_otp',order_id:orderId}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);await loadLiveChatMessages();switchCustTab('chat');showToast(data.message||'OTP Messenger mein bhej diya.','success');
+        if(error)throw error;if(data?.error)throw new Error(data.error);await loadLiveChatMessages();switchCustTab('chat');showToast(data.message||'OTP Messenger मा पठाइयो / OTP sent to Messenger.','success');
       }catch(err){console.error(err);showToast(err.message||'OTP generate nahi hua.','error');}
     }
 
@@ -5255,7 +5255,7 @@ end $;</pre>
               <span class="font-mono-num font-black text-sm text-[#f5b921]">Rs ${o.grandTotal}</span>
             </div>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
-            ${o.porterArrivedAt && o.status !== 'Delivered' ? `<div class="rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3 space-y-2"><p class="text-xs text-cyan-100">🛵 Porter pahunch gaye hain. OTP Messenger mein bhejein.</p><button onclick="customerGenerateDeliveryOtp('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Messenger mein OTP bhejein</button></div>` : ''}
+            ${o.porterArrivedAt && o.status !== 'Delivered' ? `<div class="rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3 space-y-2"><p class="text-xs text-cyan-100">🛵 Porter तपाईंको स्थानमा पुग्नुभयो। डेलिभरी OTP तपाईंको निजी Messenger मा स्वतः पठाइएको छ। / Porter has arrived. Your delivery OTP was automatically sent to your private Messenger.</p><button onclick="customerGenerateDeliveryOtp('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 OTP फेरि पठाउनुहोस् / RESEND OTP</button></div>` : ''}
             ${o.status === 'Delivered' ? (o.customerConfirmedAt ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/50 p-3 text-xs text-emerald-200">✅ Aapne delivery confirm kar di • ${new Date(o.customerConfirmedAt).toLocaleString('en-IN')}</div>` : `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 space-y-2"><p class="text-xs font-bold text-amber-200">📦 OTP verify ho gaya. Kya poora saman mil gaya?</p><button onclick="confirmCustomerDelivery('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2.5 rounded-xl text-xs font-extrabold">✅ Haan, Saman Mil Gaya</button></div>`) : ''}
             ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 तपाईंको डेलिभरी सहयोगी</p><p class="text-sm font-extrabold text-amber-300 mt-1">${escapeChatText(o.assignedPorterName)}</p><p class="text-xs text-emerald-100 mt-1">तपाईंको सामान ${escapeChatText(o.assignedPorterName)} जीले लिएर आउँदै हुनुहुन्छ।</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 पोर्टरलाई फोन गर्नुहोस्: ${escapeChatText(o.assignedPorterPhone)}</a>` : ''}</div>` : ''}
             <div class="rounded-xl border border-cyan-500/40 bg-cyan-950/25 p-3">
