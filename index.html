@@ -1031,6 +1031,12 @@ body.mint-theme .login-screen,body.mint-theme .recovery-screen{background:radial
  #memberModule .member-card,#memberModule .member-page-card{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  .bottom{z-index:30}
 }
+/* Recipe photos: show the complete dish without cropping, on every screen size */
+#customerRecipeCards .customer-recipe-card .food-photo,
+#customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(145px,28vw,210px)!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;background:#041b15!important;overflow:hidden!important}
+#customerRecipeCards .customer-recipe-card .food-photo img,
+#customerFeaturedRecipes .customer-recipe-card .food-photo img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:0!important}
+@media(max-width:520px){#customerRecipeCards .customer-recipe-card .food-photo,#customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(132px,38vw,176px)!important}}
 </style>
 
 </head>
@@ -2080,9 +2086,3 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
 </body>
 </html>
 
-/* Recipe photos: show the complete dish without cropping, on every screen size */
-#customerRecipeCards .customer-recipe-card .food-photo,
-#customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(145px,28vw,210px)!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;background:#041b15!important;overflow:hidden!important}
-#customerRecipeCards .customer-recipe-card .food-photo img,
-#customerFeaturedRecipes .customer-recipe-card .food-photo img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:0!important}
-@media(max-width:520px){#customerRecipeCards .customer-recipe-card .food-photo,#customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(132px,38vw,176px)!important}}
