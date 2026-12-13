@@ -4327,10 +4327,13 @@ end $;</pre>
         if (uploadError) throw new Error('फोटो Storage मा अपलोड भएन: ' + uploadError.message);
         const { error: rowError } = await client.from('demo2_customer_avatars').upsert({ user_id:authenticatedProfile.userId, object_path:path, updated_at:new Date().toISOString() }, { onConflict:'user_id' });
         if (rowError) throw new Error('फोटोको रेकर्ड सेभ भएन: ' + rowError.message);
-        // Keep the retail customer row in sync as well, because storefront and Admin directory read this field.
-        const { data: retailRows, error: retailLookupError } = await client.from('retail_customers')
-          .update({ photo:path }).eq('login_user_id', authenticatedProfile.userId).select('id');
-        if (retailLookupError) throw new Error('फोटो Storage मा छ, तर Customer record मा link save भएन: ' + retailLookupError.message);
+        // The avatar table is the customer's authoritative photo link. The legacy
+        // retail_customers table may be admin-only under RLS, so mirror the path there
+        // when permitted but never report a successful avatar upload as failed because
+        // this optional legacy mirror is blocked.
+        const { error: retailLookupError } = await client.from('retail_customers')
+          .update({ photo:path }).eq('login_user_id', authenticatedProfile.userId);
+        if (retailLookupError) console.warn('Customer avatar saved; legacy retail photo mirror skipped:', retailLookupError.message);
         pendingCustomerPhotoFile = null; window.pendingCustomerPhotoFile = null;
         document.getElementById('customer-photo-file-input').value = '';
         await loadCustomerPhoto();
