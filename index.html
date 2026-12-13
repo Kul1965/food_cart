@@ -1454,7 +1454,7 @@ $("#refreshBtn").onclick=async()=>{const b=$("#refreshBtn"),old=b.textContent;b.
 $("#menuBtn").onclick=()=>$("#dropdown").classList.toggle("show");
 document.addEventListener("click",e=>{if(!e.target.closest(".menu-wrap"))$("#dropdown").classList.remove("show")});
 
-$("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenMessenger").onclick=()=>navigate("messages");
+$("#customerOpenMenu").onclick=()=>navigate("customer-menu");$("#customerOpenOrdersHome").onclick=()=>navigate("orders");$("#customerOpenMessenger").onclick=()=>navigate("messages");
 
 let rationCache=[],recipeCache=[],customerCart=[];
 let recipeSettingsDefaults={default_servings:1,default_prep_time:"15–20 minutes",default_chef_recommendation:"Fresh, ghar jaisa swaad…",default_publish:false};
