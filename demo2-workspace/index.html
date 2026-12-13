@@ -3775,7 +3775,7 @@ end $;</pre>
       appState.messages.push({
         id: 'm_' + Date.now(), sender: 'admin',
         customerName: order.customerName, customerPhone: order.customerPhone,
-        text: `📦 Order ${order.id} Update: Aapka order ab "${nextStatus}" ho gaya hai!`,
+        text: nextStatus === "Confirmed" ? `🧾 तपाईंको अर्डर ${order.id} पुष्टि भयो। बिल नं. ${order.billId || "तयार"} • जम्मा ₹${Number(order.grandTotal || 0).toFixed(2)}। My Orders मा View Bill / PDF बाट बिल हेर्नुहोस्।` : `📦 Order ${order.id} Update: Aapka order ab "${nextStatus}" ho gaya hai!`,
         time: new Date().toISOString(), readByAdmin: true
       });
       saveState(true);
