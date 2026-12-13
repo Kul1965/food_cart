@@ -1288,9 +1288,14 @@ function showApp(profile){
  if(profile.role==="cook"){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="dashboard"));}
  if(profile.role==="porter"){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="orders"));}
  if(profile.role==="store_keeper"){document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="inventory"));$("#inventoryBack").hidden=true;}else $("#inventoryBack").hidden=false;
- // Restore the correct staff workspace after login and every browser refresh.
- if(profile.role==="porter")navigate("orders");
+ // Restore the last page for this signed-in user after browser/app refresh.
+ const pageKey="foodCartLastPage:"+profile.id;
+ let savedPage="";try{savedPage=sessionStorage.getItem(pageKey)||"";}catch(e){}
+ if(savedPage&&allowedMenu.includes(savedPage))navigate(savedPage);
+ else if(profile.role==="porter")navigate("orders");
  else if(profile.role==="store_keeper")navigate("inventory");
+ else if(profile.role==="cook")navigate("dashboard");
+ else navigate("dashboard");
  if(new URLSearchParams(location.search).has("bill"))setTimeout(()=>fcOpenPendingBillLink().catch(err=>toast("Bill open nahi hua: "+err.message)),500);
 }
 let memberCache=[];
@@ -1736,6 +1741,7 @@ function navigate(tab){
  const role=window.fcCurrentProfile?.role||"customer";
  const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
  if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
+ try{if(window.fcCurrentProfile?.id)sessionStorage.setItem("foodCartLastPage:"+window.fcCurrentProfile.id,tab);}catch(e){}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
  if(tab==="cart"){openCustomerCart();return;}
  if(tab==="messages"){setSectionPage("messengerModule");loadFoodCartMessenger();return;}
