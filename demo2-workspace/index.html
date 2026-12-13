@@ -2027,6 +2027,7 @@ end $;</pre>
       loadState();
       loadCustomerSession();
       startLiveClock();
+      document.addEventListener('pointerdown', unlockMessengerAudio, { once: true, passive: true });
 
       const params = new URLSearchParams(window.location.search);
       const scannerRoom = params.get('scanner');
@@ -2095,19 +2096,48 @@ end $;</pre>
       setInterval(tick, 1000);
     }
 
+    let messengerAudioContext = null;
+    function unlockMessengerAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!messengerAudioContext) messengerAudioContext = new AudioCtx();
+        if (messengerAudioContext.state === 'suspended') messengerAudioContext.resume();
+      } catch (e) { console.warn('Messenger audio unavailable:', e); }
+    }
+
     function playBeep(freq = 880, duration = 0.08) {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!messengerAudioContext) messengerAudioContext = new AudioCtx();
+        const ctx = messengerAudioContext;
+        if (ctx.state === 'suspended') ctx.resume();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.value = freq;
-        gain.gain.value = 0.12;
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, duration * 1000);
-      } catch (e) {}
+        osc.stop(ctx.currentTime + duration + 0.02);
+      } catch (e) { console.warn('Messenger alert sound:', e); }
+    }
+
+    function alertIncomingMessengerMessage(message) {
+      if (!message || !authenticatedProfile) return;
+      const incomingRole = authenticatedProfile.role === 'ADMIN' ? 'CUSTOMER' : 'ADMIN';
+      if (String(message.sender_role || '').toUpperCase() !== incomingRole) return;
+      playBeep(880, 0.12);
+      setTimeout(() => playBeep(1175, 0.16), 150);
+      try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+      const senderName = incomingRole === 'CUSTOMER'
+        ? (liveChatContacts.find(c => c.id === message.customer_id)?.full_name || 'Customer')
+        : 'Admin';
+      showToast('🔔 नया Messenger संदेश! ' + senderName + ' ने संदेश भेजा है।', 'warning');
     }
 
     function showToast(msg, type = 'success') {
@@ -5392,7 +5422,13 @@ end $;</pre>
         const channel = supabaseClient.channel('customer-admin-chat-' + owner.replace(':','-'));
         const changeConfig = { event:'*', schema:'public', table:'demo2_customer_chat_messages' };
         if (role === 'CUSTOMER') changeConfig.filter = 'customer_id=eq.' + authenticatedProfile.userId;
-        channel.on('postgres_changes', changeConfig, async () => {
+        channel.on('postgres_changes', changeConfig, async (payload) => {
+          const incoming = payload?.eventType === 'INSERT' ? payload.new : null;
+          if (incoming) alertIncomingMessengerMessage(incoming);
+          if (role === 'ADMIN') {
+            await loadLiveChatUnreadCounts();
+            renderLiveChatContacts();
+          }
           await loadLiveChatMessages();
           if (role === 'ADMIN') await markLiveChatRead();
         });
