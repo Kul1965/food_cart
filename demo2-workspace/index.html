@@ -194,6 +194,43 @@
     #staff-mode-wrapper.porter-mode{padding-bottom:86px}
     #porter-bottom-nav .porter-nav-btn{border:1px solid transparent;transition:background .15s ease,color .15s ease}
     #porter-bottom-nav .porter-nav-btn.active{background:linear-gradient(145deg,#0d4935,#06291e);border-color:#d6a928;color:#fcd34d;box-shadow:inset 0 1px #ffffff18,0 3px 10px #0005}
+    /* Porter pages: raised 3D background cards with inset lighting and depth. */
+    #staff-mode-wrapper.porter-mode .porter-page-card{
+      position:relative;
+      border:1px solid rgba(110,231,183,.62);
+      background:linear-gradient(145deg,#0b4936 0%,#073324 48%,#031b14 100%);
+      box-shadow:
+        0 5px 0 rgba(1,12,8,.95),
+        0 10px 14px rgba(0,0,0,.42),
+        0 20px 34px rgba(0,0,0,.34),
+        inset 0 2px 0 rgba(255,255,255,.12),
+        inset 0 -3px 0 rgba(0,0,0,.28),
+        inset 0 0 22px rgba(16,185,129,.08);
+      transform:translateY(-1px);
+    }
+    #staff-mode-wrapper.porter-mode .porter-page-card:after{
+      content:"";position:absolute;inset:1px;border-radius:22px;pointer-events:none;
+      border:1px solid rgba(255,255,255,.055);
+      background:linear-gradient(120deg,rgba(255,255,255,.055),transparent 28%,transparent 72%,rgba(250,204,21,.035));
+    }
+    #staff-mode-wrapper.porter-mode .porter-page-card:before{
+      position:relative;z-index:1;width:58px;height:4px;margin-bottom:11px;
+      box-shadow:0 2px 8px rgba(245,185,33,.35);
+    }
+    #staff-mode-wrapper.porter-mode .porter-page-card .staff-panel,
+    #staff-mode-wrapper.porter-mode .porter-page-card .staff-welcome-card,
+    #staff-mode-wrapper.porter-mode .porter-page-card .porter-account-profile,
+    #staff-mode-wrapper.porter-mode .porter-page-card .porter-account-duty{
+      box-shadow:0 4px 10px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.045);
+    }
+    #staff-mode-wrapper.porter-mode .porter-page-card .staff-stat-tile{
+      border:1px solid rgba(52,211,153,.28);
+      background:linear-gradient(145deg,rgba(7,53,39,.95),rgba(2,25,18,.98));
+      box-shadow:0 3px 7px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07);
+    }
+    @media(max-width:420px){
+      #staff-mode-wrapper.porter-mode .porter-page-card{box-shadow:0 4px 0 rgba(1,12,8,.95),0 9px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.11),inset 0 -2px rgba(0,0,0,.25)}
+    }
     /* Staff portal: polished dark-mode profile, attendance and history cards. */
     .staff-portal { background:radial-gradient(ellipse at 50% -10%,rgba(16,185,129,.16),transparent 42%),#020b08 !important; }
     .staff-brand-mark { display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:14px;background:linear-gradient(145deg,#facc15,#b7791f);color:#08251b;font-size:22px;font-weight:900;box-shadow:0 5px 18px #0008;flex:0 0 auto; }
