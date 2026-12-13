@@ -1775,7 +1775,7 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
  try{
   const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("Pehle login karein");
   if(isSalesman){
-   const {data:counterOrderId,error:counterError}=await sb.rpc("fc_place_counter_order",{p_customer_name:name,p_customer_contact:contact,p_table_number:tableNo,p_items:customerCart.map(x=>({recipe_id:x.id,qty:x.qty}))});
+   const {data:counterOrderId,error:counterError}=await sb.rpc("fc_place_counter_order",{p_customer_name:name,p_customer_contact:"",p_table_number:tableNo,p_items:customerCart.map(x=>({recipe_id:x.id,qty:x.qty}))});
    if(counterError)throw counterError;if(!counterOrderId)throw new Error("Counter bill create nahi hua");
    customerCart=[];renderCustomerCart();closeCustomerCart();$("#customerCheckoutForm").reset();$("#checkoutTableNo").value="";
    toast("Counter sale saved · Table "+tableNo);await loadCustomerOrders();await openFoodCartOrderBill(counterOrderId);return;
