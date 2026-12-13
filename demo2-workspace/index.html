@@ -1552,6 +1552,13 @@ end $;</pre>
         <button id="customer-tab-login" type="button" onclick="switchCustomerAuthTab('login')" class="py-2.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow">👤 पहिले दर्ता भएको</button>
         <button id="customer-tab-register" type="button" onclick="switchCustomerAuthTab('register')" class="py-2.5 rounded-lg text-xs font-extrabold text-emerald-200">✨ नयाँ ग्राहक</button>
       </div>
+      <section id="customer-profile-edit-panel" class="hidden rounded-xl border border-amber-500/40 bg-black/20 p-3 space-y-2">
+        <p class="text-xs font-extrabold text-amber-300">✏️ आफ्नो विवरण सच्याउनुहोस्</p>
+        <input id="customer-profile-name" type="text" maxlength="100" class="input-emerald text-sm" placeholder="पूरा नाम"/>
+        <input id="customer-profile-phone" type="tel" class="input-emerald text-sm" placeholder="मोबाइल नम्बर"/>
+        <input id="customer-profile-address" type="text" class="input-emerald text-sm" placeholder="डेलिभरी ठेगाना"/>
+        <button type="button" onclick="saveCustomerProfile(event)" class="w-full pill-gold py-2.5 rounded-lg text-xs font-black">💾 विवरण सुरक्षित गर्नुहोस्</button>
+      </section>
       <div class="rounded-xl border border-emerald-700/80 p-3 space-y-2">
         <div class="flex items-center gap-3">
           <img id="customer-photo-preview" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 hidden" alt="Customer profile photo"/>
@@ -4156,6 +4163,10 @@ end $;</pre>
         document.getElementById('reg-customer-name').value = customerSession.name || '';
         document.getElementById('reg-customer-phone').value = customerSession.phone || '';
         document.getElementById('reg-customer-address').value = customerSession.address || '';
+        document.getElementById('customer-profile-name').value = customerSession.name || '';
+        document.getElementById('customer-profile-phone').value = customerSession.phone || '';
+        document.getElementById('customer-profile-address').value = customerSession.address || '';
+        document.getElementById('customer-profile-edit-panel').classList.remove('hidden');
         document.getElementById('customer-login-modal').classList.remove('hidden');
         switchCustomerAuthTab('login');
         loadCustomerPhoto();
@@ -4315,6 +4326,10 @@ end $;</pre>
         if (uploadError) throw new Error('फोटो Storage मा अपलोड भएन: ' + uploadError.message);
         const { error: rowError } = await client.from('demo2_customer_avatars').upsert({ user_id:authenticatedProfile.userId, object_path:path, updated_at:new Date().toISOString() }, { onConflict:'user_id' });
         if (rowError) throw new Error('फोटोको रेकर्ड सेभ भएन: ' + rowError.message);
+        // Keep the retail customer row in sync as well, because storefront and Admin directory read this field.
+        const { data: retailRows, error: retailLookupError } = await client.from('retail_customers')
+          .update({ photo:path }).eq('login_user_id', authenticatedProfile.userId).select('id');
+        if (retailLookupError) throw new Error('फोटो Storage मा छ, तर Customer record मा link save भएन: ' + retailLookupError.message);
         pendingCustomerPhotoFile = null; window.pendingCustomerPhotoFile = null;
         document.getElementById('customer-photo-file-input').value = '';
         await loadCustomerPhoto();
@@ -4837,9 +4852,37 @@ end $;</pre>
       } catch (err) { showToast(err.message || 'Logout failed', 'error'); }
     }
 
-    function saveCustomerProfile(e) {
-      e.preventDefault();
-      showToast('Ab profile Supabase account se manage hoti hai. Username/password se login karein.', 'warning');
+    async function saveCustomerProfile(e) {
+      e?.preventDefault?.();
+      try {
+        if (!authenticatedProfile?.userId || authenticatedProfile.role !== 'CUSTOMER' || authenticatedProfile.authRole !== 'CUSTOMER') {
+          throw new Error('पहिले Customer account मा login गर्नुहोस्।');
+        }
+        const name = document.getElementById('customer-profile-name').value.trim();
+        const phone = document.getElementById('customer-profile-phone').value.trim();
+        const address = document.getElementById('customer-profile-address').value.trim();
+        if (!name) throw new Error('पूरा नाम लेख्नुहोस्।');
+        const client = await waitForAuthClient();
+        const { data: profileRows, error: profileError } = await client.from('demo2_user_profiles')
+          .update({ full_name:name, phone }).eq('id', authenticatedProfile.userId).select('id');
+        if (profileError) throw profileError;
+        if (!Array.isArray(profileRows) || profileRows.length !== 1) throw new Error('Supabase User Profile update भएन।');
+        const { data: retailRows, error: retailError } = await client.from('retail_customers')
+          .update({ name, phone, address }).eq('login_user_id', authenticatedProfile.userId).select('id');
+        if (retailError) throw retailError;
+        if (window.pendingCustomerPhotoFile || pendingCustomerPhotoFile) await uploadCustomerPhoto(true);
+        customerSession.name = name;
+        customerSession.phone = phone;
+        customerSession.address = address;
+        authenticatedProfile.full_name = name;
+        authenticatedProfile.phone = phone;
+        localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
+        renderCustomerStorefront();
+        await loadCustomerPhoto();
+        showToast('Customer विवरण Supabase मा सुरक्षित भयो।', 'success');
+      } catch (err) {
+        showToast(err.message || 'Customer विवरण सुरक्षित भएन।', 'error');
+      }
     }
 
     function renderCustomerStorefront() {
