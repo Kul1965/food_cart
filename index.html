@@ -986,10 +986,11 @@ body.theme-black-gold button:active,body.theme-black-gold .tool:active{transform
 body.mint-theme{background:radial-gradient(ellipse at 50% -12%,#043326 0%,#011b14 46%,#000b08 100%)!important}
 body.mint-theme .login-screen,body.mint-theme .recovery-screen{background:radial-gradient(ellipse at 50% 0%,#06402f 0%,#011b14 48%,#000906 100%)!important}
 
-/* Keep Demo2 beside Backup on compact screens */
-.dashboard-actions .backup-demo-actions{display:flex;align-items:stretch;gap:9px;flex-wrap:nowrap}
-.dashboard-actions .backup-demo-actions>*{white-space:nowrap}
-@media(max-width:420px){.dashboard-actions{gap:9px}.dashboard-actions .backup-demo-actions{gap:7px}.dashboard-actions .backup-demo-actions .action{padding-left:11px;padding-right:11px;font-size:14px}}
+/* Keep all dashboard actions on one horizontal line */
+.dashboard-actions{display:flex;align-items:center;flex-wrap:nowrap;gap:7px}
+.dashboard-actions>.action,.dashboard-actions .backup-demo-actions>*{flex:0 0 auto;white-space:nowrap}
+.dashboard-actions .backup-demo-actions{display:flex;align-items:stretch;gap:7px;flex-wrap:nowrap}
+@media(max-width:420px){.dashboard-actions{gap:5px}.dashboard-actions .action{padding:9px 7px;font-size:12px}.dashboard-actions .backup-demo-actions{gap:5px}}
 </style>
 
 </head>
