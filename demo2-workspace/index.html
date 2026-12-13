@@ -4219,7 +4219,7 @@ end $;</pre>
       };
       localStorage.setItem(CUST_SESSION_KEY, JSON.stringify(customerSession));
       authReady = true;
-      if (dutyRole && ['PORTER','SHOPKEEPER','STOREKEEPER'].includes(dutyRole)) {
+      if (dutyRole && ['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(dutyRole)) {
         // Staff accounts use the dedicated Staff portal; customer shopping UI remains separate.
       } else {
         renderCustomerStorefront();
@@ -4398,7 +4398,7 @@ end $;</pre>
           throw new Error('Admin account ko Admin Login se sign in karein.');
         }
         closeModal('customer-login-modal');
-        if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
+        if (['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
           switchAppMode('staff');
           showToast('Staff login successful. Welcome ' + customerSession.name + '!', 'success');
         } else {
