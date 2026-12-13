@@ -1,8 +1,10 @@
-const CACHE_NAME = 'smartretail-shell-v1';
+const CACHE_NAME = 'smartretail-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './pwa/apple-touch-icon.png',
+  './pwa/icon-192.png',
   './pwa/icon-192.svg',
   './pwa/icon-512.svg'
 ];

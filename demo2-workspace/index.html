@@ -10,7 +10,8 @@
   <meta name="apple-mobile-web-app-title" content="SmartRetail Pro" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./pwa/icon-192.svg" />
-  <link rel="apple-touch-icon" href="./pwa/icon-192.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./pwa/apple-touch-icon.png" />
+  <meta name="format-detection" content="telephone=no" />
   <title>SmartRetail Pro POS & Customer Storefront</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1256,6 +1257,7 @@ end $;</pre>
             <button onclick="switchCustTab('chat')" data-ctab="chat" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
               <span>💬</span> Chat Admin
             </button>
+            <button onclick="installSmartRetailApp()" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0 border border-amber-400/70 text-amber-200">📲 App Install</button>
             <button onclick="switchCustTab('reviews')" data-ctab="reviews" class="cust-pill pill-dark px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shrink-0">
               <span>⭐</span> Rate Shop
             </button>
@@ -6288,7 +6290,7 @@ end $;</pre>
       if (!smartRetailInstallPrompt) {
         const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent);
         const message = isAppleMobile
-          ? 'Safari ke Share button par tap karein, phir Add to Home Screen chunein.'
+          ? 'iPhone मा Safari बाट खोल्नुहोस् → Share (↑) थिच्नुहोस् → Add to Home Screen छान्नुहोस् → Add थिच्नुहोस्। त्यसपछि App आइकन Home Screen मा आउँछ।'
           : 'Chrome menu (⋮) kholein aur Install app ya Add to Home screen chunein. Agar option na aaye to page ek baar reload karein.';
         if (typeof showToast === 'function') showToast(message, 'info');
         else alert(message);
