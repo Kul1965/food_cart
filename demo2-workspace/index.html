@@ -2410,8 +2410,11 @@ end $;</pre>
       try {
         if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') throw new Error('Admin login required.');
         const c=appState.customers.find(x=>x.id===id); if(!c) return;
+        const client=await waitForAuthClient();
+        const canonicalId=String(c.retailCustomerId || c.id);
+        const {error:customerDeleteError}=await client.from('retail_customers').delete().eq('id',canonicalId);
+        if(customerDeleteError) throw customerDeleteError;
         if(c.photoPath) {
-          const client=await waitForAuthClient();
           const {error}=await client.storage.from('customer-avatars').remove([c.photoPath]);
           if(error) console.warn('Photo cleanup:',error.message);
         }
@@ -6125,6 +6128,8 @@ end $;</pre>
       const writeTask = async () => {
         await syncCustomerDirectoryToSupabase(client, appState.customers || []);
         const snapshot = JSON.parse(JSON.stringify(appState));
+        // Customer records live only in retail_customers; keep the browser copy as a cache.
+        delete snapshot.customers;
         const { data, error } = await client
           .from('shop_state')
           .upsert({ id: 'main_shop', payload: snapshot, updated_at: new Date().toISOString() })
