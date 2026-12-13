@@ -1579,10 +1579,11 @@ end $;</pre>
           <p class="text-sm font-extrabold text-emerald-100">फेरि स्वागत छ! 👋</p>
           <p class="text-[11px] text-emerald-300 mt-1">पहिले बनाएको Username र Password प्रयोग गरेर लगइन गर्नुहोस्।</p>
         </div>
-        <form onsubmit="customerSignIn(event)" class="space-y-3">
+        <form id="customer-login-form" onsubmit="customerSignIn(event); return false;" class="space-y-3" novalidate>
           <div><label class="text-xs text-emerald-200 block mb-1">Username</label><input id="clogin-username" autocomplete="username" required minlength="3" class="input-emerald text-sm" placeholder="आफ्नो Username लेख्नुहोस्"/></div>
           <div><label class="text-xs text-emerald-200 block mb-1">Password</label><input id="clogin-password" type="password" autocomplete="current-password" required minlength="8" class="input-emerald text-sm" placeholder="आफ्नो Password लेख्नुहोस्"/></div>
-          <button type="submit" class="w-full pill-gold py-3 rounded-xl text-sm font-black">🔐 लगइन गर्नुहोस्</button>
+          <p id="customer-login-feedback" role="status" aria-live="polite" class="hidden rounded-lg border border-rose-400/50 bg-rose-950/80 p-2.5 text-xs text-rose-100"></p>
+          <button id="customer-login-submit" type="submit" class="w-full pill-gold py-3 rounded-xl text-sm font-black">🔐 लगइन गर्नुहोस्</button>
         </form>
         <p class="text-center text-[10px] text-emerald-300">नयाँ ग्राहक हुनुहुन्छ? माथिको “नयाँ ग्राहक” छान्नुहोस्।</p>
       </section>
@@ -4170,6 +4171,9 @@ end $;</pre>
     function openCustomerLoginModal() {
       document.getElementById('clogin-username').value = '';
       document.getElementById('clogin-password').value = '';
+      document.getElementById('customer-login-feedback')?.classList.add('hidden');
+      const loginButton = document.getElementById('customer-login-submit');
+      if (loginButton) { loginButton.disabled = false; loginButton.textContent = '🔐 लगइन गर्नुहोस्'; }
       document.getElementById('reg-customer-name').value = '';
       document.getElementById('reg-customer-phone').value = '';
       document.getElementById('reg-customer-address').value = '';
@@ -4389,18 +4393,41 @@ end $;</pre>
     }
 
     async function customerSignIn(e) {
-      e.preventDefault();
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const feedback = document.getElementById('customer-login-feedback');
+      const submit = document.getElementById('customer-login-submit');
+      const showLoginFeedback = (message, isError = true) => {
+        if (!feedback) return;
+        feedback.textContent = message;
+        feedback.classList.remove('hidden');
+        feedback.classList.toggle('border-rose-400/50', isError);
+        feedback.classList.toggle('bg-rose-950/80', isError);
+        feedback.classList.toggle('text-rose-100', isError);
+        feedback.classList.toggle('border-emerald-400/50', !isError);
+        feedback.classList.toggle('bg-emerald-950/80', !isError);
+        feedback.classList.toggle('text-emerald-100', !isError);
+      };
+      if (submit?.disabled) return;
+      if (feedback) feedback.classList.add('hidden');
+      const username = document.getElementById('clogin-username')?.value.trim();
+      const password = document.getElementById('clogin-password')?.value || '';
+      if (!username || username.length < 3) return showLoginFeedback('कम्तीमा ३ अक्षरको Username लेख्नुहोस्।');
+      if (password.length < 8) return showLoginFeedback('Password कम्तीमा ८ अक्षरको हुनुपर्छ।');
+      if (submit) { submit.disabled = true; submit.textContent = '⏳ Login जाँच हुँदैछ...'; }
+      showLoginFeedback('Supabase मा Login जाँच हुँदैछ। कृपया पर्खनुहोस्...', false);
+      let signedInUser = null;
       try {
         const client = await waitForAuthClient();
-        const username = document.getElementById('clogin-username').value;
-        const password = document.getElementById('clogin-password').value;
         const { data, error } = await client.auth.signInWithPassword({ email: usernameEmail(username), password });
         if (error) throw error;
+        signedInUser = data.user;
         const profile = await hydrateAuthenticatedProfile(data.user);
         if (profile.role === 'ADMIN') {
-          await client.auth.signOut();
+          await client.auth.signOut({ scope: 'local' });
           authenticatedProfile = null;
-          throw new Error('Admin account ko Admin Login se sign in karein.');
+          customerSession = { name: '', phone: '', address: '', userId: null, role: null };
+          localStorage.removeItem(CUST_SESSION_KEY);
+          throw new Error('यो Admin खाता हो। कृपया Admin Login प्रयोग गर्नुहोस्।');
         }
         closeModal('customer-login-modal');
         if (['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
@@ -4411,7 +4438,18 @@ end $;</pre>
           showToast('Swagat hai ' + customerSession.name + '!', 'success');
         }
       } catch (err) {
-        showToast(err.message || 'Login failed', 'error');
+        if (signedInUser) {
+          try { await (supabaseClient || await waitForAuthClient()).auth.signOut({ scope: 'local' }); } catch (_) {}
+          authenticatedProfile = null;
+          authReady = false;
+          customerSession = { name: '', phone: '', address: '', userId: null, role: null };
+          try { localStorage.removeItem(CUST_SESSION_KEY); } catch (_) {}
+        }
+        const message = err?.message || 'Login हुन सकेन। Username र Password जाँच गर्नुहोस्।';
+        showLoginFeedback(message);
+        showToast(message, 'error');
+      } finally {
+        if (submit) { submit.disabled = false; submit.textContent = '🔐 लगइन गर्नुहोस्'; }
       }
     }
 
