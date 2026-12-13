@@ -1270,13 +1270,13 @@ function showApp(profile){
   admin:["dashboard","orders","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],
   cook:["dashboard","orders","messages","settings"],
   porter:["orders","messages","settings"],
-  salesman:["orders","customer-menu","messages","settings"],
+  salesman:["orders","customer-menu","cart","messages","settings"],
   store_keeper:["inventory","settings","messages"],
   customer:["dashboard","orders","messages","settings"]
  };
  const allowedMenu=roleMenuAccess[profile.role]||[];
  document.querySelectorAll("#dropdown [data-go]").forEach(item=>{const allowed=allowedMenu.includes(item.dataset.go);item.hidden=!allowed;item.disabled=!allowed;item.style.display=allowed?"":"none";});
- const bottomAccess={admin:["dashboard","orders","customer-menu","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","customer-menu","cart","messages","settings"]};
+ const bottomAccess={admin:["dashboard","orders","customer-menu","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","customer-menu","cart","messages","settings"]};
  const allowedBottom=bottomAccess[profile.role]||[];
  document.querySelectorAll(".nav [data-tab]").forEach(item=>{const allowed=allowedBottom.includes(item.dataset.tab);item.hidden=!allowed;item.style.display=allowed?"":"none";item.disabled=!allowed;});
 
@@ -1720,8 +1720,8 @@ function applySalesmanCounterMode(){
  const isSalesman=window.fcCurrentProfile?.role==="salesman";
  const page=$("#customerMenuPage");
  if(page){const h=page.querySelector("h1"),sub=page.querySelector(".sub");if(h)h.textContent=isSalesman?"🧾 Counter Billing · Food Menu":"🍽️ Today's Food Menu";if(sub)sub.textContent=isSalesman?"Dish select karein, cart mein add karein, customer aur table number bharke bill banayein.":"Poora dish detail, clear price, ratings aur direct order";}
- const table=$("#counterTableField"),addr=$("#checkoutAddressField"),loc=$("#deliveryLocationField"),contact=$("#checkoutContact"),btn=$("#placeFoodOrder");
- if(table)table.hidden=!isSalesman;if(addr)addr.hidden=isSalesman;if(loc)loc.hidden=isSalesman;if(contact){contact.required=!isSalesman;contact.placeholder=isSalesman?"Optional mobile number":"Mobile number";}
+ const table=$("#counterTableField"),addr=$("#checkoutAddressField"),loc=$("#deliveryLocationField"),contact=$("#checkoutContact"),contactField=$("#checkoutContactField"),btn=$("#placeFoodOrder");
+ if(table)table.hidden=!isSalesman;if(addr)addr.hidden=isSalesman;if(loc)loc.hidden=isSalesman;if(contactField)contactField.hidden=isSalesman;if(contact){contact.required=!isSalesman;contact.placeholder="Mobile number";}
  if(btn)btn.textContent=isSalesman?"Create Counter Bill":"Place Order";
  const cartTitle=$("#customerCartOverlayContent")?.querySelector(".checkout-panel h2");if(cartTitle)cartTitle.textContent=isSalesman?"🛒 Counter Cart":"🛒 My Cart";
 }
@@ -1783,7 +1783,7 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
 
 function navigate(tab){
  const role=window.fcCurrentProfile?.role||"customer";
- const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
+ const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
  if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
  try{if(window.fcCurrentProfile?.id)sessionStorage.setItem("foodCartLastPage:"+window.fcCurrentProfile.id,tab);}catch(e){}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
