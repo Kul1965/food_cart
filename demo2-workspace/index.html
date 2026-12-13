@@ -2677,7 +2677,7 @@ end $;</pre>
     function switchAppMode(mode) {
       const staffAllowed = authenticatedProfile && authenticatedProfile.role === 'CUSTOMER' &&
         authenticatedProfile.authRole === 'CUSTOMER' &&
-        ['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(authenticatedProfile.dutyRole||'').toUpperCase());
+        ['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(String(authenticatedProfile.dutyRole||'').toUpperCase());
       if (mode === 'admin' && (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN')) {
         currentMode = 'customer';
         updateBrandedHeaderMode('customer');
@@ -4853,7 +4853,6 @@ end $;</pre>
       authReady = false;
       customerSession = { name: '', phone: '', address: '', userId: null, role: null };
       try { localStorage.removeItem(CUST_SESSION_KEY); } catch (_) {}
-      try { sessionStorage.clear(); } catch (_) {}
       closeModal('admin-auth-modal');
       closeModal('customer-login-modal');
       closeModal('account-manager-modal');
@@ -5997,7 +5996,7 @@ end $;</pre>
                       switchAppMode('admin');
                       restoreLastAdminTab();
                     }
-                  } else if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
+                  } else if (['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(String(profile.dutyRole||'').toUpperCase())) {
                     switchAppMode('staff');
                   } else if (new URLSearchParams(location.search).get('mode') === 'customer') {
                     switchAppMode('customer');
@@ -6019,7 +6018,7 @@ end $;</pre>
                       switchAppMode('admin');
                       restoreLastAdminTab();
                     }
-            } else if (['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(restoredProfile.dutyRole||'').toUpperCase())) {
+            } else if (['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(String(restoredProfile.dutyRole||'').toUpperCase())) {
               switchAppMode('staff');
             }
           } catch (authError) {
