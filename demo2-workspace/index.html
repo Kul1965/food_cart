@@ -1262,9 +1262,10 @@ end $;</pre>
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="customerSession.userId ? logoutAccount() : openCustomerLoginModal()" class="pill-dark px-3 py-2 rounded-full text-xs font-bold text-amber-300 flex items-center gap-1">
+            <button onclick="customerSession.userId ? openCustomerProfile() : openCustomerLoginModal()" class="pill-dark px-3 py-2 rounded-full text-xs font-bold text-amber-300 flex items-center gap-1">
               <span>👤</span> <span id="cust-header-profile-btn">Login</span>
             </button>
+            <button id="cust-header-logout-btn" onclick="logoutAccount()" class="hidden rounded-full border border-rose-400/70 bg-rose-950/80 px-3 py-2 text-xs font-black text-rose-200 whitespace-nowrap">↪ Logout</button>
           </div>
         </div>
       </div>
@@ -1456,9 +1457,9 @@ end $;</pre>
         </section>
       </main>
 
-      <!-- CUSTOMER BOTTOM 5-TAB BAR -->
+      <!-- CUSTOMER BOTTOM NAVIGATION WITH DIRECT LOGOUT -->
       <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/95 backdrop-blur-md border-t border-emerald-900/90 px-2 py-1.5 shadow-2xl">
-        <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
+        <div class="max-w-5xl mx-auto grid grid-cols-6 gap-1">
           <button onclick="switchCustTab('store')" data-cbtab="store" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-[#f5b921] font-extrabold">
             <span class="text-lg leading-none">🛍️</span>
             <span class="text-[10px] mt-1">Store</span>
@@ -1478,6 +1479,10 @@ end $;</pre>
           <button onclick="switchCustTab('reviews')" data-cbtab="reviews" class="cbot-tab flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/75 font-semibold">
             <span class="text-lg leading-none">⭐</span>
             <span class="text-[10px] mt-1">Rating</span>
+          </button>
+          <button id="cust-bottom-logout-btn" onclick="logoutAccount()" class="hidden flex flex-col items-center justify-center py-1 rounded-xl text-rose-200 font-bold">
+            <span class="text-lg leading-none">↪</span>
+            <span class="text-[10px] mt-1">Logout</span>
           </button>
         </div>
       </nav>
@@ -4835,19 +4840,27 @@ end $;</pre>
     }
 
     async function logoutAccount() {
+      let signOutWarning = '';
       try {
-        const client = await waitForAuthClient();
-        const { error } = await client.auth.signOut();
-        if (error) throw error;
-        authenticatedProfile = null;
-        authReady = false;
-        customerSession = { name: '', phone: '', address: '', userId: null, role: null };
-        localStorage.removeItem(CUST_SESSION_KEY);
-        closeModal('admin-auth-modal');
-        closeModal('customer-login-modal');
-        switchAppMode('customer');
-        showToast('Logout successful.', 'success');
-      } catch (err) { showToast(err.message || 'Logout failed', 'error'); }
+        const client = supabaseClient || (await waitForAuthClient());
+        const { error } = await client.auth.signOut({ scope: 'local' });
+        if (error) signOutWarning = error.message || 'Cloud session sign-out could not be confirmed.';
+      } catch (err) {
+        signOutWarning = err?.message || 'Cloud connection unavailable; local session cleared.';
+      }
+      // Always clear this device's customer/admin session, even if the network is offline.
+      authenticatedProfile = null;
+      authReady = false;
+      customerSession = { name: '', phone: '', address: '', userId: null, role: null };
+      try { localStorage.removeItem(CUST_SESSION_KEY); } catch (_) {}
+      try { sessionStorage.clear(); } catch (_) {}
+      closeModal('admin-auth-modal');
+      closeModal('customer-login-modal');
+      closeModal('account-manager-modal');
+      switchAppMode('customer');
+      renderCustomerStorefront();
+      if (signOutWarning) showToast('यो Device बाट Logout भयो। Cloud: ' + signOutWarning, 'warning');
+      else showToast('Logout successful. तपाईं सुरक्षित रूपमा बाहिरिनुभयो।', 'success');
     }
 
     async function saveCustomerProfile(e) {
@@ -4891,6 +4904,8 @@ end $;</pre>
         ? `📱 ${customerSession.phone} • ${customerSession.address || 'Ready to Order'}${roleText}`
         : 'Login karke apne orders aur loyalty points track karein';
       document.getElementById('cust-header-profile-btn').textContent = isLogged ? customerSession.name.split(' ')[0] : 'Login';
+      document.getElementById('cust-header-logout-btn')?.classList.toggle('hidden', !isLogged);
+      document.getElementById('cust-bottom-logout-btn')?.classList.toggle('hidden', !isLogged);
 
       if (customerSession.name && !document.getElementById('co-name').value) document.getElementById('co-name').value = customerSession.name;
       if (customerSession.phone && !document.getElementById('co-phone').value) document.getElementById('co-phone').value = customerSession.phone;
