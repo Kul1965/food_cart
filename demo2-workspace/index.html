@@ -2429,34 +2429,19 @@ end $;</pre>
         const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'list_members' } });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
-        const linkedRows = (data.retail_customers || []).filter(c => c.login_user_id && !c.is_walkin);
-        const customerDigits = value => String(value || '').replace(/[^0-9]/g, '');
-        const customerNameKey = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        linkedRows.forEach(c => {
-          const digits = customerDigits(c.phone);
-          const nameKey = customerNameKey(c.name);
-          const existing = appState.customers.find(x => {
-            if (String(x.id) === String(c.id) || String(x.retailCustomerId || '') === String(c.id)) return true;
-            const oldDigits = customerDigits(x.phone);
-            if (!digits || !oldDigits) return false;
-            if (oldDigits === digits) return true;
-            return nameKey && customerNameKey(x.name) === nameKey &&
-              oldDigits.slice(-9) === digits.slice(-9);
-          });
-          if (existing) {
-            if (!existing.address && c.address) existing.address = c.address;
-            if (!existing.phone && c.phone) existing.phone = c.phone;
-            existing.loginUserId = c.login_user_id;
-            existing.retailCustomerId = String(c.id);
-          } else {
-            appState.customers.push({
-              id: String(c.id), retailCustomerId: String(c.id),
-              name: String(c.name || 'Customer'), phone: String(c.phone || ''),
-              address: String(c.address || ''), points: 0, totalOrders: 0, totalSpend: 0,
-              lastActive: c.last_active || new Date().toISOString(), loginUserId: c.login_user_id
-            });
-          }
-        });
+        const directoryRows = (data.retail_customers || []).filter(c => !c.is_walkin && c.name && c.name !== 'Walk-in Customer');
+        // Admin directory is hydrated from the canonical Customer table only.
+        appState.customers = directoryRows.map(c => ({
+          id: String(c.id), retailCustomerId: String(c.id),
+          name: String(c.name || 'Customer'), phone: String(c.phone || ''),
+          address: String(c.address || ''), photoPath: String(c.photo || ''),
+          points: Number(c.loyalty_points || 0),
+          totalOrders: Number(c.total_orders || 0),
+          totalSpend: Number(c.total_spend || 0),
+          lastActive: c.last_active || c.updated_at || new Date().toISOString(),
+          loginUserId: c.login_user_id || null
+        }));
+        localStorage.setItem(STORE_KEY, JSON.stringify(appState));
       } catch (err) {
         console.warn('Admin customer directory cloud refresh:', err.message);
         showToast('ग्राहक सूची Cloud बाट ल्याउन सकिएन: ' + (err.message || ''), 'warning');
@@ -4470,15 +4455,14 @@ end $;</pre>
         const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'list_members' } });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
-        const profileMembers = (data.members || []).map(m => ({ ...m, member_id: m.id, source: m.source || 'profile' }));
-        const profileIds = new Set(profileMembers.map(m => String(m.member_id || '')));
-        const linkedRetailMembers = (data.retail_customers || [])
-          .filter(c => c.login_user_id && !profileIds.has(String(c.login_user_id)))
-          .map(c => ({ ...c, id:c.login_user_id, member_id:c.login_user_id, full_name:c.name, role:'CUSTOMER', username:c.username || '', source:'retail-linked' }));
-        const unlinkedRetailMembers = (data.retail_customers || [])
-          .filter(c => !c.login_user_id)
-          .map(c => ({ ...c, member_id:c.id, full_name:c.name, role:'CUSTOMER', username:'', source:'retail' }));
-        accountMemberCache = [...profileMembers, ...linkedRetailMembers, ...unlinkedRetailMembers];
+        // demo2-accounts returns one merged list: profile-backed customers plus
+        // unlinked rows from the single canonical retail_customers directory.
+        accountMemberCache = (data.members || []).map(m => ({
+          ...m, member_id: m.id,
+          full_name: m.full_name || m.name || '',
+          role: m.role === 'RETAIL_CUSTOMER' ? 'CUSTOMER' : (m.role || 'CUSTOMER'),
+          source: m.source || 'customer_directory'
+        }));
         const matches = accountMemberCache.filter(m => [m.full_name,m.name,m.username,m.phone].some(v => String(v || '').toLowerCase().includes(q))).slice(0,12);
         accountVisibleMatches = matches;
         box.innerHTML = matches.length ? matches.map((m,i) => {
@@ -6087,14 +6071,60 @@ end $;</pre>
       }
     }
 
+    async function syncCustomerDirectoryToSupabase(client, customers) {
+      if (!Array.isArray(customers) || !customers.length) return;
+      const { data: existingRows, error: readError } = await client.from('retail_customers')
+        .select('id,customer_key,name,phone,address,photo,login_user_id');
+      if (readError) throw readError;
+      const rows = existingRows || [];
+      const digits = value => String(value || '').replace(/[^0-9]/g, '');
+      const nameKey = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      for (const customer of customers) {
+        const phoneDigits = digits(customer.phone);
+        let row = rows.find(r => String(r.id) === String(customer.retailCustomerId || customer.id));
+        if (!row && customer.loginUserId) row = rows.find(r => String(r.login_user_id || '') === String(customer.loginUserId));
+        if (!row && phoneDigits.length >= 7) row = rows.find(r => {
+          const oldDigits = digits(r.phone);
+          return oldDigits.length >= 7 && oldDigits.slice(-10) === phoneDigits.slice(-10);
+        });
+        if (!row && !phoneDigits) row = rows.find(r => nameKey(r.name) === nameKey(customer.name));
+        const payload = {
+          name: String(customer.name || 'Customer').slice(0,100),
+          phone: String(customer.phone || '').slice(0,30),
+          address: String(customer.address || '').slice(0,500),
+          loyalty_points: Math.max(0, Number(customer.points || 0)),
+          total_orders: Math.max(0, Number(customer.totalOrders || 0)),
+          total_spend: Math.max(0, Number(customer.totalSpend || 0)),
+          last_active: customer.lastActive || new Date().toISOString(),
+          is_walkin: false,
+          updated_at: new Date().toISOString()
+        };
+        if (customer.photoPath) payload.photo = String(customer.photoPath);
+        if (customer.loginUserId) payload.login_user_id = customer.loginUserId;
+        if (row) {
+          const { error } = await client.from('retail_customers').update(payload).eq('id', row.id);
+          if (error) throw error;
+          customer.retailCustomerId = String(row.id);
+        } else {
+          const id = String(customer.retailCustomerId || customer.id || ('c_' + Date.now()));
+          const { data, error } = await client.from('retail_customers').insert({
+            id, customer_key: 'directory:' + id, ...payload, source: 'food_cart_directory'
+          }).select('id').single();
+          if (error) throw error;
+          customer.retailCustomerId = String(data.id);
+        }
+      }
+    }
+
     async function pushLocalToSupabase(silent = false) {
       if (!supabaseClient) {
         if (!silent) showToast('Supabase connected nahi hai. Pehle Connect & Sync Now dabayein.', 'warning');
         return false;
       }
       const client = supabaseClient;
-      const snapshot = JSON.parse(JSON.stringify(appState));
       const writeTask = async () => {
+        await syncCustomerDirectoryToSupabase(client, appState.customers || []);
+        const snapshot = JSON.parse(JSON.stringify(appState));
         const { data, error } = await client
           .from('shop_state')
           .upsert({ id: 'main_shop', payload: snapshot, updated_at: new Date().toISOString() })
