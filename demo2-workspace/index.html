@@ -4181,6 +4181,7 @@ end $;</pre>
       document.getElementById('reg-customer-address').value = '';
       document.getElementById('reg-customer-username').value = '';
       document.getElementById('reg-customer-password').value = '';
+      document.getElementById('customer-profile-edit-panel')?.classList.add('hidden');
       document.getElementById('customer-login-modal').classList.remove('hidden');
       switchCustomerAuthTab('login');
     }
