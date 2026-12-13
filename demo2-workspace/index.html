@@ -2389,8 +2389,8 @@ end $;</pre>
       document.getElementById('adm-cust-save-btn').textContent = '💾 Update Customer';
       document.getElementById('adm-cust-cancel-edit').classList.remove('hidden');
       resetAdminCustomerPhoto();
-      if (c.photoPath && adminDirectoryPhotoUrls[c.id]) {
-        const img=document.getElementById('adm-cust-photo-preview'); img.src=adminDirectoryPhotoUrls[c.id]; img.classList.remove('hidden');
+      if (getAdminCustomerPhotoSrc(c)) {
+        const img=document.getElementById('adm-cust-photo-preview'); img.src=getAdminCustomerPhotoSrc(c); img.classList.remove('hidden');
         document.getElementById('adm-cust-photo-placeholder').classList.add('hidden');
       }
       document.getElementById('atab-customers').scrollIntoView({behavior:'smooth',block:'start'});
@@ -2404,7 +2404,7 @@ end $;</pre>
       set('orders',String(c.totalOrders||0)); set('spend','Rs '+Math.round(c.totalSpend||0));
       set('active',c.lastActive ? new Date(c.lastActive).toLocaleString() : '—');
       const photo=document.getElementById('adm-cust-view-photo'), placeholder=document.getElementById('adm-cust-view-placeholder');
-      if(c.photoPath && adminDirectoryPhotoUrls[c.id]) { photo.src=adminDirectoryPhotoUrls[c.id]; photo.classList.remove('hidden'); placeholder.classList.add('hidden'); }
+      if(getAdminCustomerPhotoSrc(c)) { photo.src=getAdminCustomerPhotoSrc(c); photo.classList.remove('hidden'); placeholder.classList.add('hidden'); }
       else { photo.classList.add('hidden'); placeholder.classList.remove('hidden'); }
       document.getElementById('adm-cust-view-edit').onclick=()=>editCustomerDirectoryRecord(id);
       document.getElementById('adm-cust-view-delete').onclick=()=>deleteCustomerDirectoryRecord(id);
@@ -2459,6 +2459,14 @@ end $;</pre>
       renderCustomerDirectory();
     }
 
+    function getAdminCustomerPhotoSrc(customer) {
+      const raw = String(customer?.photoPath || '');
+      // Older customer records may contain an inline compressed image rather than
+      // a Storage object path. Keep rendering those existing photos directly.
+      if (raw.startsWith('data:image/') || raw.startsWith('https://')) return raw;
+      return adminDirectoryPhotoUrls[customer?.id] || '';
+    }
+
     function renderCustomerDirectory() {
       const box = document.getElementById('admin-customers-list');
       const q = (document.getElementById('cust-dir-search')?.value || '').toLowerCase().trim();
@@ -2466,7 +2474,7 @@ end $;</pre>
         !q || c.name.toLowerCase().includes(q) || (c.phone || '').includes(q) || (c.address || '').toLowerCase().includes(q)
       );
       if (!list.length) { box.innerHTML = `<div class="card-3d p-5 text-center text-xs text-emerald-200">Koi customer record nahi mila.</div>`; return; }
-      const photoRows = list.filter(c => c.photoPath && !adminDirectoryPhotoUrls[c.id]);
+      const photoRows = list.filter(c => c.photoPath && !String(c.photoPath).startsWith('data:image/') && !String(c.photoPath).startsWith('https://') && !adminDirectoryPhotoUrls[c.id]);
       if (photoRows.length && authenticatedProfile?.role === 'ADMIN' && authenticatedProfile?.authRole === 'ADMIN') {
         (async () => {
           try {
@@ -2483,7 +2491,7 @@ end $;</pre>
         <div class="card-3d p-3.5 space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
-              ${c.photoPath && adminDirectoryPhotoUrls[c.id] ? `<img src="${adminDirectoryPhotoUrls[c.id]}" alt="Customer photo" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shrink-0"/>` : `<div class="w-12 h-12 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-xl shrink-0">👤</div>`}
+              ${getAdminCustomerPhotoSrc(c) ? `<img src="${getAdminCustomerPhotoSrc(c)}" alt="Customer photo" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shrink-0"/>` : `<div class="w-12 h-12 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-xl shrink-0">👤</div>`}
               <div class="min-w-0"><h3 class="font-extrabold text-sm text-white">${c.name}</h3><p class="text-xs font-mono-num text-emerald-300">📱 ${c.phone || 'N/A'}</p>${c.address ? `<p class="text-[11px] text-emerald-200/80 mt-0.5">🏠 ${c.address}</p><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 underline mt-1">📍 लोकेसन नक्सामा खोल्नुहोस्</a>` : '<p class="text-[11px] text-emerald-300/70 mt-0.5">📍 ठेगाना थपिएको छैन</p>'}</div>
             </div>
             <span class="bg-[#f5b921] text-black text-[10px] font-black px-2.5 py-1 rounded-full shrink-0">🎁 ${c.points || 0} Pts</span>
@@ -5339,7 +5347,7 @@ end $;</pre>
 
     async function loadLiveChatContactPhotos() {
       if (!supabaseClient || authenticatedProfile?.role !== 'ADMIN') return;
-      const directoryRows = appState.customers.filter(c => c.photoPath && !adminDirectoryPhotoUrls[c.id]);
+      const directoryRows = appState.customers.filter(c => c.photoPath && !String(c.photoPath).startsWith('data:image/') && !String(c.photoPath).startsWith('https://') && !adminDirectoryPhotoUrls[c.id]);
       await Promise.all(directoryRows.map(async customer => {
         try {
           const {data,error} = await supabaseClient.storage.from('customer-avatars').createSignedUrl(customer.photoPath,3600);
@@ -5348,7 +5356,8 @@ end $;</pre>
       }));
       liveChatContacts.forEach(contact => {
         const customer = getDirectoryCustomerForContact(contact);
-        if (customer && adminDirectoryPhotoUrls[customer.id]) liveChatContactPhotoUrls[contact.id] = adminDirectoryPhotoUrls[customer.id];
+        const photoSrc = customer ? getAdminCustomerPhotoSrc(customer) : '';
+        if (photoSrc) liveChatContactPhotoUrls[contact.id] = photoSrc;
       });
     }
 
