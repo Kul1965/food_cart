@@ -1551,6 +1551,7 @@ end $;</pre>
             <div class="flex items-center gap-2 w-full min-w-0 overflow-x-auto no-scrollbar whitespace-nowrap pb-1">
               <input id="cust-chat-search" type="search" oninput="setLiveChatSearch(this.value)" placeholder="🔎 Search chat..." class="input-emerald text-xs w-36 shrink-0 py-2" />
               <span id="cust-chat-live-status" class="inline-flex shrink-0 px-2.5 py-2 rounded-full border border-emerald-700 text-emerald-300 text-[10px] font-bold">● Connecting</span>
+              <button type="button" onclick="enableMessengerAlerts()" class="bg-emerald-800 border border-emerald-400/50 text-emerald-100 px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🔔 Alert ON</button>
               <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">🧹 Clear</button>
             </div>
           </div>
