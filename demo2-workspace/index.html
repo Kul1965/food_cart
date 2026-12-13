@@ -1495,8 +1495,8 @@ end $;</pre>
   <div id="staff-mode-wrapper" class="hidden min-h-screen bg-[#020b08] text-white pb-8 staff-portal">
     <header class="sticky top-0 z-30 bg-[#031b14]/95 backdrop-blur border-b border-emerald-500/40 px-4 py-3">
       <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0"><span class="staff-brand-mark">✦</span><div class="min-w-0"><p class="text-[10px] uppercase tracking-[.2em] text-emerald-300">SMART RETAIL MART</p><h1 class="text-lg font-black text-amber-300">कर्मचारी ड्यासबोर्ड / Staff Dashboard</h1></div></div>
-        <button onclick="logoutAccount()" class="rounded-xl border border-rose-400/70 bg-rose-950/70 px-3 py-2 text-xs font-bold text-rose-200">↪ लगआउट / LOGOUT</button>
+        <div class="flex items-center gap-2.5 min-w-0"><span class="staff-brand-mark">✦</span><div class="min-w-0"><p class="text-[10px] uppercase tracking-[.2em] text-emerald-300">SMART RETAIL MART</p><h1 class="text-lg font-black text-amber-300">Staff Dashboard</h1></div></div>
+        <button onclick="logoutAccount()" class="rounded-xl border border-rose-400/70 bg-rose-950/70 px-3 py-2 text-xs font-bold text-rose-200">↪ Logout</button>
       </div>
     </header>
     <main class="max-w-5xl mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-start">
@@ -1504,43 +1504,43 @@ end $;</pre>
         <div class="flex items-center gap-4">
           <div class="staff-avatar-wrap"><div id="staff-self-avatar" class="staff-avatar">👤</div><span class="staff-avatar-online"></span></div>
           <div class="min-w-0 flex-1">
-            <p class="text-[10px] uppercase tracking-[.18em] text-emerald-200">फेरि स्वागत छ / WELCOME BACK</p>
-            <h2 id="staff-self-name" class="text-xl sm:text-2xl font-black text-white break-words">कर्मचारी / Staff Member</h2>
-            <p id="staff-self-phone" class="text-xs text-emerald-100/80 mt-1">📱 फोन थपिएको छैन / Phone not added</p>
-            <p id="staff-self-address" class="text-xs text-emerald-100/80 mt-1">📍 ठेगाना थपिएको छैन / Address not added</p>
-            <a id="staff-self-map" class="hidden text-[10px] font-bold text-cyan-300 underline mt-1" target="_blank" rel="noopener">स्थान नक्सामा खोल्नुहोस् / Open Location Map</a>
+            <p class="text-[10px] uppercase tracking-[.18em] text-emerald-200">WELCOME BACK</p>
+            <h2 id="staff-self-name" class="text-xl sm:text-2xl font-black text-white break-words">Staff Member</h2>
+            <p id="staff-self-phone" class="text-xs text-emerald-100/80 mt-1">📱 Phone not added</p>
+            <p id="staff-self-address" class="text-xs text-emerald-100/80 mt-1">📍 Address not added</p>
+            <a id="staff-self-map" class="hidden text-[10px] font-bold text-cyan-300 underline mt-1" target="_blank" rel="noopener">Open Location Map</a>
             <span id="staff-self-role" class="staff-role-chip inline-flex mt-2">STAFF</span>
           </div>
         </div>
-        <div class="staff-welcome-foot"><span>स्मार्ट रिटेल टोली / SMART RETAIL TEAM</span><span>✦ विश्वास • सेवा • टोलीकार्य / TRUST • SERVICE • TEAMWORK</span></div>
+        <div class="staff-welcome-foot"><span>SMART RETAIL TEAM</span><span>✦ TRUST • SERVICE • TEAMWORK</span></div>
       </section>
       <section class="staff-panel rounded-3xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">आजको हाजिरी / TODAY'S ATTENDANCE</p><h3 class="text-lg font-black text-amber-300">🕒 मेरो ड्युटी / My Duty</h3></div><span id="staff-self-status" class="staff-duty-pill">जाँच हुँदैछ… / Checking…</span></div>
+        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">TODAY'S ATTENDANCE</p><h3 class="text-lg font-black text-amber-300">🕒 My Duty</h3></div><span id="staff-self-status" class="staff-duty-pill">Checking…</span></div>
         <div class="grid grid-cols-2 gap-2">
-          <div class="staff-stat-tile"><p class="text-[10px] text-cyan-300 font-bold">🟢 ड्युटी सुरु / DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs sm:text-sm font-bold text-white">—</p></div>
-          <div class="staff-stat-tile"><p class="text-[10px] text-teal-300 font-bold">⏱ काम गरेको समय / WORKED</p><p id="staff-self-worked" class="mt-2 text-lg font-black text-teal-300">0h 0m</p></div>
+          <div class="staff-stat-tile"><p class="text-[10px] text-cyan-300 font-bold">🟢 DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs sm:text-sm font-bold text-white">—</p></div>
+          <div class="staff-stat-tile"><p class="text-[10px] text-teal-300 font-bold">⏱ WORKED</p><p id="staff-self-worked" class="mt-2 text-lg font-black text-teal-300">0h 0m</p></div>
         </div>
-        <div class="staff-rate-strip"><span class="text-sm text-emerald-100">💰 प्रतिघण्टा दर / HOURLY RATE</span><strong id="staff-self-rate" class="text-lg font-black text-yellow-300">₹0.00</strong></div>
-        <div class="staff-duty-note"><span class="text-xl">🔐</span><div><p class="text-sm font-bold text-white">ड्युटी नियन्त्रण एडमिनसँग छ / Duty control is managed by Admin</p><p class="text-[11px] text-emerald-200/75 mt-1">यहाँ आफ्नो हालको अवस्था, ड्युटी समय र तलब विवरण हेर्न सक्नुहुन्छ। / View your current status, duty hours and salary details here.</p></div></div>
+        <div class="staff-rate-strip"><span class="text-sm text-emerald-100">💰 Hourly rate</span><strong id="staff-self-rate" class="text-lg font-black text-yellow-300">₹0.00</strong></div>
+        <div class="staff-duty-note"><span class="text-xl">🔐</span><div><p class="text-sm font-bold text-white">Duty control Admin ke paas hai</p><p class="text-[11px] text-emerald-200/75 mt-1">Yahan aap apna current status, duty timing aur salary details dekh sakte hain.</p></div></div>
       </section>
       <section id="porter-assigned-panel" class="staff-panel rounded-3xl p-3 space-y-2 hidden lg:col-span-2">
-        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">पोर्टर कार्यक्षेत्र / PORTER WORKSPACE</p><h3 class="text-lg font-black text-amber-300">🛵 डेलिभरी केन्द्र / DELIVERY CENTRE</h3></div><span class="text-[10px] text-emerald-300">प्रत्यक्ष अपडेट / LIVE UPDATES</span></div>
+        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">पोर्टर कार्यक्षेत्र</p><h3 class="text-lg font-black text-amber-300">🛵 डेलिभरी केन्द्र</h3></div><span class="text-[10px] text-emerald-300">प्रत्यक्ष अपडेट</span></div>
         <div class="grid grid-cols-2 gap-1.5">
-          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-cyan-300 font-bold">📦 बाँकी अर्डर / PENDING ORDERS</p><p id="porter-open-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
-          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-emerald-300 font-bold">🕒 आजका ड्युटी सेसन / TODAY'S DUTY SESSIONS</p><p id="porter-done-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
-          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-amber-300 font-bold">💰 कुल कमाइ / TOTAL EARNINGS</p><p id="porter-earned-total" class="mt-0.5 text-sm font-black text-amber-200">₹0.00</p></div>
-          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-teal-300 font-bold">✅ आजका डेलिभरी / TODAY'S DELIVERIES</p><p id="porter-delivered-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-cyan-300 font-bold">📦 बाँकी अर्डर</p><p id="porter-open-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-emerald-300 font-bold">🕒 आजका सेसन</p><p id="porter-done-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-amber-300 font-bold">💰 कुल हिसाब</p><p id="porter-earned-total" class="mt-0.5 text-sm font-black text-amber-200">₹0.00</p></div>
+          <div class="staff-stat-tile !p-2"><p class="text-[9px] text-teal-300 font-bold">✅ आज डेलिभरी</p><p id="porter-delivered-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-2 items-start">
-          <div class="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">📍 मेरा डेलिभरी अर्डर / MY DELIVERY ORDERS</h4><div id="porter-assigned-orders" class="space-y-2"><p class="text-xs text-emerald-300">अर्डर लोड हुँदैछ… / Loading orders…</p></div></div>
-          <aside class="lg:col-span-2 rounded-2xl border border-amber-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">💳 ड्युटी तथा भुक्तानी रेकर्ड / DUTY & PAYMENT RECORD</h4><p class="text-[10px] text-emerald-200">ड्युटी सेसनमा सुरक्षित भएको हिसाब / Earnings saved for duty sessions</p><div id="porter-transaction-record" class="space-y-2"><p class="text-xs text-emerald-300">रेकर्ड लोड हुँदैछ… / Loading records…</p></div></aside>
+          <div class="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">📍 मेरा डेलिभरी अर्डर</h4><div id="porter-assigned-orders" class="space-y-2"><p class="text-xs text-emerald-300">अर्डर लोड हुँदैछ…</p></div></div>
+          <aside class="lg:col-span-2 rounded-2xl border border-amber-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">💳 ड्युटी तथा भुक्तानी रेकर्ड</h4><p class="text-[10px] text-emerald-200">ड्युटी सेसनमा सुरक्षित भएको हिसाब</p><div id="porter-transaction-record" class="space-y-2"><p class="text-xs text-emerald-300">रेकर्ड लोड हुँदैछ…</p></div></aside>
         </div>
       </section>
       <section class="staff-panel rounded-3xl p-4 space-y-3 lg:col-span-2">
-        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">तपाईंको रेकर्ड / YOUR RECORD</p><h3 class="text-lg font-black text-amber-300">📋 मेरो ड्युटी इतिहास / MY DUTY HISTORY</h3></div><button onclick="loadMyStaffDashboard()" class="staff-refresh-btn">↻ ताजा गर्नुहोस् / REFRESH</button></div>
-        <div id="staff-self-history" class="grid grid-cols-1 sm:grid-cols-2 gap-2"><p class="text-xs text-emerald-300">लोड हुँदैछ… / Loading…</p></div>
+        <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">YOUR RECORD</p><h3 class="text-lg font-black text-amber-300">📋 My Duty History</h3></div><button onclick="loadMyStaffDashboard()" class="staff-refresh-btn">↻ Refresh</button></div>
+        <div id="staff-self-history" class="grid grid-cols-1 sm:grid-cols-2 gap-2"><p class="text-xs text-emerald-300">Loading…</p></div>
       </section>
-      <p class="text-center text-[10px] text-emerald-700">✦ सुरक्षित कर्मचारी पहुँच / SECURE STAFF ACCESS • SMART RETAIL MART</p>
+      <p class="text-center text-[10px] text-emerald-700">✦ Secure Staff Access • Smart Retail Mart</p>
     </main>
   </div>
 
@@ -4794,7 +4794,7 @@ end $;</pre>
     async function loadMyStaffDashboard(){
       if(!authenticatedProfile?.userId || !['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(authenticatedProfile.dutyRole||'').toUpperCase())) return;
       const history=document.getElementById('staff-self-history');
-      if(history)history.innerHTML='<p class="text-xs text-emerald-300">Supabase बाट लोड हुँदैछ… / Loading from Supabase…</p>';
+      if(history)history.innerHTML='<p class="text-xs text-emerald-300">Supabase se load ho raha hai…</p>';
       try{
         const client=await waitForAuthClient();
         const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'staff_me'}});
@@ -4803,11 +4803,11 @@ end $;</pre>
         const staffName=myStaffProfile.full_name||myStaffProfile.username||'Staff Member';
         const staffRole=String(myStaffProfile.duty_role||'STAFF').toUpperCase();
         document.getElementById('staff-self-name').textContent=staffName;
-        document.getElementById('staff-self-role').textContent=({PORTER:'पोर्टर / PORTER',STOREKEEPER:'स्टोर किपर / STORE KEEPER',SHOPKEEPER:'पसल सञ्चालक / SHOPKEEPER',COOK:'भान्से / COOK'})[staffRole]||('कर्मचारी / '+staffRole.replace(/_/g,' '));
-        document.getElementById('staff-self-phone').textContent=myStaffProfile.phone?'📱 '+myStaffProfile.phone:'📱 फोन थपिएको छैन / Phone not added';
+        document.getElementById('staff-self-role').textContent=staffRole.replace(/_/g,' ');
+        document.getElementById('staff-self-phone').textContent=myStaffProfile.phone?'📱 '+myStaffProfile.phone:'📱 Phone not added';
         const staffAddress=String(data.address||'');
         const addressEl=document.getElementById('staff-self-address');
-        if(addressEl) addressEl.textContent=staffAddress?'📍 '+staffAddress:'📍 ठेगाना थपिएको छैन / Address not added';
+        if(addressEl) addressEl.textContent=staffAddress?'📍 '+staffAddress:'📍 Address not added';
         const mapEl=document.getElementById('staff-self-map');
         if(mapEl){if(staffAddress){mapEl.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(staffAddress);mapEl.classList.remove('hidden');}else mapEl.classList.add('hidden');}
         const staffInitials=staffName.trim().split(/\\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
@@ -4826,15 +4826,15 @@ end $;</pre>
             staffAvatar.textContent=roleIcon+' '+(staffInitials||'');
           }
         }
-        document.getElementById('staff-self-rate').textContent='₹'+Number(myStaffProfile.hourly_rate||0).toFixed(2)+'/घण्टा / hour';
+        document.getElementById('staff-self-rate').textContent='₹'+Number(myStaffProfile.hourly_rate||0).toFixed(2)+'/hour';
         const open=myStaffSessions.find(x=>!x.ended_at);
         const latest=open||myStaffSessions[0];
         const elapsed=open?Math.max(0,Date.now()-Date.parse(open.started_at)):Number(latest?.worked_minutes||0)*60000;
-        document.getElementById('staff-self-status').textContent=open?'● ड्युटीमा / DUTY ON':'● ड्युटी बन्द / DUTY OFF';
+        document.getElementById('staff-self-status').textContent=open?'● DUTY ON':'● DUTY OFF';
         document.getElementById('staff-self-status').className='text-sm font-bold '+(open?'text-green-400':'text-gray-300');
         document.getElementById('staff-self-start').textContent=latest?.started_at?new Date(latest.started_at).toLocaleString('en-IN'):'—';
         document.getElementById('staff-self-worked').textContent=staffElapsedLabel(elapsed);
-        history.innerHTML=myStaffSessions.length?myStaffSessions.map(x=>'<div class="rounded-xl border border-emerald-900 bg-black/20 p-3 text-xs flex justify-between gap-3"><div><strong>'+new Date(x.started_at).toLocaleString('en-IN')+'</strong><p class="text-emerald-300 mt-1">'+(x.ended_at?new Date(x.ended_at).toLocaleString('en-IN'):'ड्युटी जारी / Still on duty')+'</p></div><div class="text-right"><strong>'+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</strong><p class="text-amber-200 mt-1">₹'+Number(x.pay_amount||0).toFixed(2)+'</p></div></div>').join(''):'<p class="text-xs text-emerald-300">Abhi duty history nahi hai.</p>';
+        history.innerHTML=myStaffSessions.length?myStaffSessions.map(x=>'<div class="rounded-xl border border-emerald-900 bg-black/20 p-3 text-xs flex justify-between gap-3"><div><strong>'+new Date(x.started_at).toLocaleString('en-IN')+'</strong><p class="text-emerald-300 mt-1">'+(x.ended_at?new Date(x.ended_at).toLocaleString('en-IN'):'Still on duty')+'</p></div><div class="text-right"><strong>'+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</strong><p class="text-amber-200 mt-1">₹'+Number(x.pay_amount||0).toFixed(2)+'</p></div></div>').join(''):'<p class="text-xs text-emerald-300">Abhi duty history nahi hai.</p>';
         const porterPanel=document.getElementById('porter-assigned-panel');
         const porterBox=document.getElementById('porter-assigned-orders');
         const assigned=Array.isArray(data.assigned_orders)?data.assigned_orders:[];
@@ -4843,8 +4843,8 @@ end $;</pre>
           const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           const address=String(o.address||'');
           const map=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
-          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'ठेगाना उपलब्ध छैन / Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">डेलिभरी स्थान खोल्नुहोस् / Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 ग्राहकलाई फोन गर्नुहोस् / Call Customer</a>':'')+(o.deliveredAt?'<p class="text-xs text-emerald-300 font-bold">✅ OTP प्रमाणित • डेलिभरी पूरा / OTP verified • Delivered</p>':o.porterArrivedAt?'<div class="space-y-2"><p class="text-xs text-amber-200">ग्राहकको मेसेन्जरबाट ६ अङ्कको OTP लिनुहोस्। / Get the 6-digit OTP from Customer Messenger.</p><input id="porter-otp-'+esc(o.id)+'" inputmode="numeric" maxlength="6" placeholder="६ अङ्कको OTP / 6-digit OTP" class="w-full rounded-xl bg-black/40 border border-amber-500/50 p-2 text-center tracking-[0.4em] text-white"/><button onclick="porterVerifyDeliveryOtp(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 OTP जाँचेर डेलिभरी पूरा गर्नुहोस् / Verify OTP & Complete Delivery</button></div>':'<button onclick="porterMarkArrived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📍 ग्राहकको स्थानमा पुगेँ / Arrived at Customer Location</button>')+(o.paymentStatus!=='PAID' && !o.paymentReportedAt && /COD|CASH|PAY ON DELIVERY|UPI|QR/i.test(String(o.payMethod||'')) ? '<button onclick="porterReportPaymentReceived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-dark w-full py-2 rounded-xl text-xs font-extrabold border border-amber-400/50">💰 नगद / UPI भुक्तानी प्राप्तिको जानकारी एडमिनलाई पठाउनुहोस् / REPORT CASH / UPI PAYMENT TO ADMIN</button>' : (o.paymentStatus==='PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ भुक्तानी पुष्टि भयो / PAYMENT CONFIRMED</p>' : ''))+'</article>';
-        }).join(''):'<p class="text-xs text-emerald-300">अहिले कुनै अर्डर तोकिएको छैन। एडमिनले अर्डर तोकेपछि यहाँ देखिन्छ। / No orders assigned yet. Orders will appear here when Admin assigns them.</p>';
+          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+(o.deliveredAt?'<p class="text-xs text-emerald-300 font-bold">✅ OTP verified • Delivered</p>':o.porterArrivedAt?'<div class="space-y-2"><p class="text-xs text-amber-200">Customer Messenger se 6-digit OTP lein.</p><input id="porter-otp-'+esc(o.id)+'" inputmode="numeric" maxlength="6" placeholder="6 digit OTP" class="w-full rounded-xl bg-black/40 border border-amber-500/50 p-2 text-center tracking-[0.4em] text-white"/><button onclick="porterVerifyDeliveryOtp(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Verify OTP & Complete Delivery</button></div>':'<button onclick="porterMarkArrived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📍 Customer ke paas pahunch gaya</button>')+(o.paymentStatus!=='PAID' && !o.paymentReportedAt && /COD|CASH|PAY ON DELIVERY|UPI|QR/i.test(String(o.payMethod||'')) ? '<button onclick="porterReportPaymentReceived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-dark w-full py-2 rounded-xl text-xs font-extrabold border border-amber-400/50">💰 Cash / UPI रकम प्राप्ति जानकारी — Admin लाई पठाउनुहोस्</button>' : (o.paymentStatus==='PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ भुक्तानी पुष्टि भयो</p>' : ''))+'</article>';
+        }).join(''):'<p class="text-xs text-emerald-300">अहिले कुनै अर्डर तोकिएको छैन। एडमिनले अर्डर तोकेपछि यहाँ देखिन्छ।</p>';
         const todayKey=new Date().toLocaleDateString('en-CA');
         const todaySessions=myStaffSessions.filter(x=>x.started_at && new Date(x.started_at).toLocaleDateString('en-CA')===todayKey);
         const earned=myStaffSessions.reduce((sum,x)=>sum+Number(x.pay_amount||0),0);
@@ -4856,37 +4856,37 @@ end $;</pre>
         const doneTile=document.getElementById('porter-done-count');if(doneTile)doneTile.textContent=String(doneCount);
         const earnedTile=document.getElementById('porter-earned-total');if(earnedTile)earnedTile.textContent='₹'+earned.toFixed(2);
         const ledger=document.getElementById('porter-transaction-record');
-        if(ledger) ledger.innerHTML=myStaffSessions.length?myStaffSessions.slice(0,8).map(x=>'<div class="rounded-xl border border-amber-500/20 bg-[#031710] p-2.5 flex justify-between gap-2 text-xs"><div class="min-w-0"><b class="text-white">'+new Date(x.started_at).toLocaleDateString('ne-NP')+'</b><p class="text-emerald-300 mt-1">'+(x.ended_at?'ड्युटी पूरा / Duty completed':'ड्युटी जारी / Still on duty')+' • '+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</p></div><b class="text-amber-200 whitespace-nowrap">₹'+Number(x.pay_amount||0).toFixed(2)+'</b></div>').join(''):'<p class="text-xs text-emerald-300">अहिलेसम्म भुक्तानी रेकर्ड छैन। ड्युटी सेसन पूरा भएपछि यहाँ देखिन्छ। / No payment records yet. They will appear after a duty session is completed.</p>';
+        if(ledger) ledger.innerHTML=myStaffSessions.length?myStaffSessions.slice(0,8).map(x=>'<div class="rounded-xl border border-amber-500/20 bg-[#031710] p-2.5 flex justify-between gap-2 text-xs"><div class="min-w-0"><b class="text-white">'+new Date(x.started_at).toLocaleDateString('ne-NP')+'</b><p class="text-emerald-300 mt-1">'+(x.ended_at?'ड्युटी पूरा':'ड्युटी जारी')+' • '+staffElapsedLabel(Number(x.worked_minutes||0)*60000)+'</p></div><b class="text-amber-200 whitespace-nowrap">₹'+Number(x.pay_amount||0).toFixed(2)+'</b></div>').join(''):'<p class="text-xs text-emerald-300">अहिलेसम्म भुक्तानी रेकर्ड छैन। ड्युटी सेसन पूरा भएपछि यहाँ देखिन्छ।</p>';
       }catch(err){
         if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
-        showToast(err.message||'कर्मचारी ड्यासबोर्ड लोड भएन / Staff dashboard could not be loaded.','error');
+        showToast(err.message||'Staff dashboard load nahi hua.','error');
       }
     }
 
     async function porterMarkArrived(encodedOrderId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
-      if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') return showToast('पोर्टर लगइन आवश्यक छ / Porter login required.', 'warning');
+      if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
       try { const client = await waitForAuthClient(); const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'porter_arrived',order_id:orderId}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'ग्राहकको स्थानमा पुगेको जानकारी सुरक्षित भयो / Customer arrival update saved.','success');await loadMyStaffDashboard();
-      } catch(err){console.error(err);showToast(err.message||'पुगिसकेको जानकारी पठाउन असफल भयो / Arrival update failed.','error');}
+        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'Customer arrival update saved.','success');await loadMyStaffDashboard();
+      } catch(err){console.error(err);showToast(err.message||'Arrival update failed.','error');}
     }
     async function porterReportPaymentReceived(encodedOrderId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
-      if (!orderId || authenticatedProfile?.dutyRole !== 'PORTER') return showToast('पोर्टर लगइन आवश्यक छ / Porter login required.', 'warning');
-      if (!confirm('के ग्राहकबाट पूरा रकम प्राप्त भयो? एडमिनलाई सूचना पठाउने? / Have you received the full payment from the customer? Notify Admin?')) return;
+      if (!orderId || authenticatedProfile?.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
+      if (!confirm('के ग्राहकबाट पूरा रकम प्राप्त भयो? Admin लाई सूचना पठाउने?')) return;
       try {
         const client = await waitForAuthClient();
         const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'porter_report_payment_received', order_id: orderId } });
         if (error) throw error; if (data?.error) throw new Error(data.error);
-        showToast(data.message || 'भुक्तानी प्राप्तिको जानकारी एडमिनलाई पठाइयो / Payment receipt report sent to Admin.', 'success'); await loadMyStaffDashboard();
-      } catch (err) { console.error(err); showToast(err.message || 'भुक्तानी रिपोर्ट पठाउन सकिएन / Could not send payment report.', 'error'); }
+        showToast(data.message || 'Payment report Admin लाई पठाइयो।', 'success'); await loadMyStaffDashboard();
+      } catch (err) { console.error(err); showToast(err.message || 'Payment report पठाउन सकिएन।', 'error'); }
     }
     async function porterVerifyDeliveryOtp(encodedOrderId) {
       const orderId=decodeURIComponent(String(encodedOrderId||'')), input=document.getElementById('porter-otp-'+orderId), otp=String(input?.value||'').replace(/\D/g,'');
-      if(!orderId||otp.length!==6||!authenticatedProfile||authenticatedProfile.dutyRole!=='PORTER')return showToast('६ अङ्कको OTP लेख्नुहोस् / Enter the 6-digit OTP.','warning');
+      if(!orderId||otp.length!==6||!authenticatedProfile||authenticatedProfile.dutyRole!=='PORTER')return showToast('6-digit OTP enter karein.','warning');
       try {const client=await waitForAuthClient();const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'porter_verify_delivery_otp',order_id:orderId,otp}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'OTP प्रमाणित भयो / OTP verified.','success');await loadMyStaffDashboard();
-      }catch(err){console.error(err);showToast(err.message||'OTP प्रमाणित भएन / OTP verification failed.','error');}
+        if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'OTP verified.','success');await loadMyStaffDashboard();
+      }catch(err){console.error(err);showToast(err.message||'OTP verify nahi hua.','error');}
     }
 
     async function adminCreateOrAssignAccount(e) {
