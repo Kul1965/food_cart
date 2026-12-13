@@ -940,8 +940,23 @@ body.theme-bright-mint #dashboardDeliveryPanel #dashboardDeliveryLatest .admin-o
 .admin-order-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .admin-order-steps span{padding:5px 2px;border:1px solid #514667;border-radius:6px;color:#aaa;font-size:9px;text-align:center;overflow-wrap:anywhere}
 .admin-order-steps span.done{border-color:#69b98c;background:#173c2c;color:#c9ffdb;font-weight:850}
-.admin-order-action{width:100%;margin-top:8px;padding:9px;border:1px solid #b99b61;border-radius:9px;background:#332a1c;color:#ffe5a6;font-weight:900}
-@media(max-width:520px){.admin-order-card-compact{padding:9px}.admin-order-steps{grid-template-columns:repeat(5,minmax(0,1fr))}.admin-order-steps span{font-size:8px;padding:5px 1px}}
+.admin-order-action{display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;margin-top:8px;padding:9px 12px;border:1px solid #b99b61;border-radius:10px;background:linear-gradient(135deg,#16885f,#07553e);color:#f3fff8;font-size:13px;font-weight:900;line-height:1.2;white-space:nowrap;box-sizing:border-box}
+.admin-order-card-compact{min-width:0;overflow:hidden}
+.admin-order-card-compact .admin-order-top{flex-wrap:nowrap;min-width:0}
+.admin-order-card-compact .admin-order-top>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.admin-order-card-compact .order-status-pill{flex:0 0 auto;white-space:nowrap}
+.admin-order-card-compact .admin-order-customer-compact{min-width:0;overflow:hidden}
+.admin-order-card-compact .admin-order-items>div{align-items:center;min-width:0}
+.admin-order-card-compact .admin-order-items>div span{min-width:0;overflow-wrap:anywhere}
+.admin-order-card-compact .admin-order-items>div b{flex:0 0 auto;white-space:nowrap}
+.admin-order-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-order-steps span{min-width:0;white-space:normal;line-height:1.25}
+.admin-order-card-compact .order-status-control{margin-top:8px}
+.admin-order-card-compact .order-status-control select{min-height:42px;padding:9px 10px}
+.admin-order-card-compact .fc-order-bill-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.admin-order-card-compact .fc-order-bill-actions button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:40px;margin:0;padding:8px 5px;border-radius:9px;font-size:11px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#adminFoodOrders{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+@media(max-width:520px){.admin-order-card-compact{padding:9px}.admin-order-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-order-steps span{font-size:9px;padding:6px 3px}.admin-order-card-compact .admin-order-top>b{font-size:13px}.admin-order-card-compact .fc-order-bill-actions button{font-size:10px}}
 .settings-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
 .settings-quick-card{min-width:0;min-height:112px;text-align:left;display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid rgba(70,170,120,.38);border-radius:16px;background:linear-gradient(145deg,rgba(15,110,75,.18),rgba(20,35,30,.72));color:inherit;box-shadow:0 5px 14px rgba(0,0,0,.12);cursor:pointer}
 .settings-quick-icon{font-size:25px}.settings-quick-title{font-weight:850;font-size:14px;line-height:1.25}.settings-quick-sub{font-size:12px;opacity:.78;display:flex;justify-content:space-between;margin-top:auto}
