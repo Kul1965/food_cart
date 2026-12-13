@@ -2293,20 +2293,25 @@ end $;</pre>
           if (!customer) throw new Error('Customer record nahi mila.');
           const cleanPhone = phone.replace(/\D/g, '').slice(-10);
           if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\D/g,'').endsWith(cleanPhone))) throw new Error('Ye mobile number kisi aur customer ka hai.');
-          customer.name = name; customer.phone = cleanPhone || phone; customer.address = address;
+          const updatedPhone = cleanPhone || phone;
           if (customer.loginUserId || customer.retailCustomerId) {
             const client = await waitForAuthClient();
             let updateQuery = client.from('retail_customers')
-              .update({ name, phone: customer.phone, address });
+              .update({ name, phone: updatedPhone, address })
+              .select('id');
             updateQuery = customer.loginUserId
               ? updateQuery.eq('login_user_id', customer.loginUserId)
               : updateQuery.eq('id', customer.retailCustomerId);
-            const { error: cloudUpdateError } = await updateQuery;
+            const { data: updatedRows, error: cloudUpdateError } = await updateQuery;
             if (cloudUpdateError) throw cloudUpdateError;
+            if (!Array.isArray(updatedRows) || updatedRows.length !== 1) {
+              throw new Error('Supabase mein customer record update nahi hua. Record match nahi mila; local details bhi nahi badli.');
+            }
           }
+          customer.name = name; customer.phone = updatedPhone; customer.address = address;
           await saveAdminDirectoryPhoto(customer);
           saveState(true); cancelCustomerDirectoryEdit(); renderAll();
-          showToast('Customer details update ho gayi.', 'success');
+          showToast('Customer details Supabase mein update ho gayi.', 'success');
         } else {
           const customer = upsertCustomerRecord({ name, phone, address, addPoints: 0 });
           if (!customer) throw new Error('Customer ka naam ya mobile number bharein.');
