@@ -1632,7 +1632,7 @@ end $;</pre>
         <input id="account-full-name" required class="input-emerald text-xs" placeholder="Full name"/>
         <input id="account-phone" class="input-emerald text-xs" placeholder="Mobile number"/>
         <input id="account-address" class="input-emerald text-xs" placeholder="Full address"/>
-        <select id="account-role" class="input-emerald text-xs"><option value="CUSTOMER">CUSTOMER</option><option value="PORTER">PORTER</option><option value="SHOPKEEPER">SHOPKEEPER</option><option value="STOREKEEPER">STOREKEEPER</option></select>
+        <select id="account-role" class="input-emerald text-xs"><option value="CUSTOMER">CUSTOMER</option><option value="PORTER">PORTER</option><option value="COOK">COOK</option><option value="SHOPKEEPER">SHOPKEEPER</option><option value="STOREKEEPER">STOREKEEPER</option></select>
         <input id="account-hourly-rate" type="number" min="0" step="0.01" value="0" class="input-emerald text-xs" placeholder="Hourly rate"/>
         <input id="account-password" type="password" minlength="8" class="input-emerald text-xs" placeholder="Password (new account ke liye zaroori)"/>
         <button type="submit" class="w-full pill-gold py-3 rounded-xl text-xs font-black">Save Account & Role</button>
@@ -4467,7 +4467,7 @@ end $;</pre>
         accountVisibleMatches = matches;
         box.innerHTML = matches.length ? matches.map((m,i) => {
           const safe = v => String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-          return '<button type="button" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs" onclick="selectAccountMember('+i+')"><strong class="text-white">'+safe(m.full_name || m.name)+'</strong><span class="block text-emerald-300">'+safe(m.username || 'No username')+' • '+safe(m.phone || 'No mobile')+' • '+safe(m.role || 'CUSTOMER')+'</span></button>';
+          return '<button type="button" class="w-full text-left px-3 py-2 hover:bg-emerald-900/70 text-xs" onclick="selectAccountMember('+i+')"><strong class="text-white">'+safe(m.full_name || m.name)+'</strong><span class="block text-emerald-300">'+safe(m.username || 'No username')+' • '+safe(m.phone || 'No mobile')+' • '+safe(m.duty_role || m.role || 'CUSTOMER')+'</span></button>';
         }).join('') : '<p class="p-3 text-xs text-emerald-300">Koi customer/member nahi mila. Naya account bana sakte hain.</p>';
         box.classList.remove('hidden');
       } catch (err) { showToast(err.message || 'Search failed.', 'error'); }
@@ -4481,7 +4481,7 @@ end $;</pre>
       document.getElementById('account-full-name').value = m.full_name || m.name || '';
       document.getElementById('account-phone').value = m.phone || '';
       document.getElementById('account-address').value = m.address || '';
-      document.getElementById('account-role').value = ['CUSTOMER','PORTER','SHOPKEEPER','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','SHOPKEEPER','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
+      document.getElementById('account-role').value = ['CUSTOMER','PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(m.duty_role) ? m.duty_role : (['CUSTOMER','PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(m.role) ? m.role : 'CUSTOMER');
       document.getElementById('account-hourly-rate').value = Number(m.hourly_rate || 0);
       document.getElementById('account-password').value = '';
       document.getElementById('account-search').value = m.full_name || m.name || '';
@@ -4511,7 +4511,7 @@ end $;</pre>
         const activeIds=new Set(staffDirectory.map(x=>String(x.id)));
         staffMemberMatches=members.filter(m=>
           !activeIds.has(String(m.member_id||m.id)) &&
-          !['PORTER','SHOPKEEPER','STOREKEEPER'].includes(String(m.duty_role||'').toUpperCase()) &&
+          !['PORTER','COOK','SHOPKEEPER','STOREKEEPER'].includes(String(m.duty_role||'').toUpperCase()) &&
           [m.full_name,m.name,m.username,m.phone].some(v=>String(v||'').toLowerCase().includes(q))
         ).slice(0,15);
         const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
