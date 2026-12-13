@@ -179,7 +179,14 @@
     #atab-billing .billing-title-block { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; }
     #atab-billing .billing-page-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(14px, 3.2vw, 20px) !important; line-height:1.25 !important; }
     #atab-billing .billing-title-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; }
-        .porter-page-card{position:relative;min-width:0;overflow:visible;border:1px solid rgba(52,211,153,.42);background:linear-gradient(155deg,rgba(9,62,45,.96),rgba(3,27,20,.98));box-shadow:0 12px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)}
+        .porter-page-card{position:relative;min-width:0;overflow:visible;border:1px solid rgba(52,211,153,.48);border-radius:24px;background:linear-gradient(155deg,rgba(9,62,45,.97),rgba(3,27,20,.99));box-shadow:0 12px 28px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.06);padding:14px}
+    #staff-mode-wrapper.porter-mode .porter-page-card>section{min-width:0}
+    #staff-mode-wrapper.porter-mode .porter-account-profile{background:linear-gradient(135deg,rgba(16,92,66,.28),rgba(2,28,20,.12));border-radius:16px}
+    #staff-mode-wrapper.porter-mode .porter-account-duty{background:transparent;border-radius:0}
+    #staff-mode-wrapper.porter-mode .porter-page-card h3{letter-spacing:.01em}
+    #staff-mode-wrapper.porter-mode .porter-page-card .staff-stat-tile{border-radius:14px}
+    #staff-mode-wrapper.porter-mode .porter-page-card #porter-chat-messages{border:1px solid rgba(52,211,153,.28);border-radius:16px;background:rgba(1,19,14,.72)}
+    @media(max-width:420px){#staff-mode-wrapper.porter-mode main{padding:10px 10px 16px}#staff-mode-wrapper.porter-mode .porter-page-card{padding:12px;border-radius:20px}}
     .porter-page-card:before{content:"";display:block;width:46px;height:3px;border-radius:99px;background:linear-gradient(90deg,#f5b921,#10b981);margin:0 0 9px 1px}
     #staff-mode-wrapper.porter-mode main{display:block;max-width:760px;padding:12px 12px 18px}
     #staff-mode-wrapper.porter-mode main>[data-porter-tab]{margin-bottom:12px}
@@ -1541,7 +1548,7 @@ end $;</pre>
     </header>
     <main class="max-w-5xl mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-start">
       <div data-porter-tab="account" class="porter-page-card rounded-3xl p-3 sm:p-4 space-y-3 lg:col-span-2">
-      <section class="staff-welcome-card rounded-2xl p-4 sm:p-5">
+      <section class="porter-account-profile p-1 sm:p-2">
         <div class="flex items-center gap-4">
           <div class="staff-avatar-wrap"><div id="staff-self-avatar" class="staff-avatar">👤</div><span class="staff-avatar-online"></span></div>
           <div class="min-w-0 flex-1">
@@ -1555,7 +1562,7 @@ end $;</pre>
         </div>
         <div class="staff-welcome-foot"><span>SMART RETAIL TEAM</span><span>✦ TRUST • SERVICE • TEAMWORK</span></div>
       </section>
-      <section class="staff-panel rounded-2xl p-4 space-y-3">
+      <section class="porter-account-duty border-t border-emerald-500/25 pt-3 space-y-3">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">TODAY'S ATTENDANCE</p><h3 class="text-lg font-black text-amber-300">🕒 My Duty</h3></div><span id="staff-self-status" class="staff-duty-pill">Checking…</span></div>
         <div class="grid grid-cols-2 gap-2">
           <div class="staff-stat-tile"><p class="text-[10px] text-cyan-300 font-bold">🟢 DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs sm:text-sm font-bold text-white">—</p></div>
