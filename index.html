@@ -121,6 +121,17 @@ main{padding:22px 16px 24px}.eyebrow{color:var(--gold);font-size:11px;font-weigh
 .member-edit-form .photo-picker{padding:12px;border:1px dashed #8d7629;border-radius:12px;background:#101109}
 .member-edit-form input[type=file]{font-size:11px}
 .member-statement-note{padding:12px;border:1px solid #66551f;border-radius:12px;background:#100e07;color:#d7ca93;font-size:12px;line-height:1.5}
+.member-statement-report{display:grid;gap:12px;margin:12px 0;color:#f5f1e5}
+.member-statement-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.member-statement-stats>div{min-width:0;padding:12px;border:1px solid #35c99a;border-radius:12px;background:linear-gradient(145deg,#075b46,#073b31);box-shadow:0 4px 0 #05271f}
+.member-statement-stats small,.member-statement-stats b{display:block}.member-statement-stats small{color:#d6c58a;font-size:11px}.member-statement-stats b{margin-top:5px;font-size:17px;overflow-wrap:anywhere}
+.member-statement-report h3{margin:10px 0 0;color:#ffe477;font-size:16px}
+.member-statement-table-wrap{width:100%;overflow-x:auto;border:1px solid #587b6c;border-radius:10px;background:#fff;color:#203b32}
+.member-statement-table-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.member-statement-table-wrap th,.member-statement-table-wrap td{padding:9px 8px;border:1px solid #d1ddd7;text-align:left;vertical-align:top;white-space:nowrap}
+.member-statement-table-wrap th{background:#eaf5ee;color:#174b39;font-weight:800}
+.member-statement-empty{margin:0;padding:12px;border:1px dashed #8b7a48;border-radius:10px;color:#d7ca93;font-size:12px}
+@media(max-width:520px){.member-statement-stats b{font-size:15px}.member-statement-table-wrap table{font-size:11px}.member-statement-table-wrap th,.member-statement-table-wrap td{padding:7px 6px}}
 .member-card-photo{width:34px;height:34px;border-radius:50%}
 @media(max-width:370px){.member-profile-hero{padding:11px;gap:9px}.member-profile-photo{width:60px;height:60px;flex-basis:60px}.member-info-grid{grid-template-columns:1fr}}
 
@@ -1386,9 +1397,32 @@ function showMemberPage(which,m){
  }else if(which==="edit"){
   target.innerHTML=back+hero+'<div class="member-page-title">Edit Member Profile</div><form class="member-edit-form" id="memberEditForm"><label>Full Name<input name="full_name" required value="'+escapeMember(m.full_name||"")+'"></label><label>Username<input name="username" required value="'+escapeMember(m.username||"") +'"></label><label>Contact Number<input name="contact_number" type="tel" inputmode="tel" placeholder="Mobile number" value="'+escapeMember(m.contact_number||"") +'"></label><label>Address<textarea name="address" placeholder="House / street / area / city">'+escapeMember(m.address||"") +'</textarea></label><label>Role<select name="role"><option value="customer" '+(m.role==="customer"?"selected":"")+'>Customer</option><option value="cook" '+(m.role==="cook"?"selected":"")+'>Cook</option><option value="porter" '+(m.role==="porter"?"selected":"")+'>Porter</option><option value="store_keeper" '+(m.role==="store_keeper"?"selected":"")+'>Store Keeper</option><option value="salesman" '+(m.role==="salesman"?"selected":"")+'>Salesman</option></select></label><label class="photo-picker">Profile Photo<input type="file" name="avatar" accept="image/*"><small style="display:block;color:#bcae78;margin-top:5px">Nayi photo select karein (optional)</small></label><div class="member-profile-actions"><button class="primary" type="submit">Save Changes</button><button type="button" data-member-back>Cancel</button></div></form>';
  }else{
-  target.innerHTML=back+hero+'<div class="member-page-title">Full Member Statement</div><div class="member-info-grid"><div class="member-info-item"><small>MEMBER NAME</small><b>'+escapeMember(m.full_name||"—")+'</b></div><div class="member-info-item"><small>USERNAME</small><b>'+escapeMember(m.username||"—")+'</b></div><div class="member-info-item"><small>MEMBER TYPE</small><b>'+role+'</b></div><div class="member-info-item"><small>ACCOUNT STATUS</small><b>'+(m.is_active?"Active":"Inactive")+'</b></div><div class="member-info-item"><small>JOINED</small><b>'+(m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—")+'</b></div></div><div class="member-statement-note">Abhi database mein is member ke orders, payments ya issue/return transactions ka statement module connect nahi hai. Isliye yahan sirf verified profile details dikh rahi hain; transaction totals banaye nahi gaye.</div>';
+  target.innerHTML=back+hero+'<div class="member-page-title">Full Member Statement</div><div id="memberStatementContent"><div class="member-loading">Member transactions load ho rahe hain…</div></div>';
+  loadMemberStatement(m,target);
  }
  $("#memberModule").scrollTop=0;
+}
+async function loadMemberStatement(m,target){
+ const root=target.querySelector("#memberStatementContent");if(!root)return;
+ const money=n=>"Rs "+Number(n||0).toFixed(2),date=v=>v?new Date(v).toLocaleString():"—",esc=escapeMember;
+ const [ordersRes,dutyRes]=await Promise.all([
+  sb.from("food_orders").select("id,status,total_amount,created_at,order_type,table_number,delivery_address,food_order_items(recipe_name,qty,line_total)").eq("customer_id",m.id).order("created_at",{ascending:false}).limit(500),
+  sb.from("staff_duty_sessions").select("id,started_at,ended_at,worked_minutes,hourly_rate,salary_amount").eq("profile_id",m.id).order("started_at",{ascending:false}).limit(500)
+ ]);
+ const orders=ordersRes.data||[],duties=dutyRes.data||[];
+ const orderValue=orders.reduce((n,o)=>n+Number(o.total_amount||0),0),salary=duties.reduce((n,x)=>n+Number(x.salary_amount||0),0),minutes=duties.reduce((n,x)=>n+Number(x.worked_minutes||0),0);
+ const orderRows=orders.map((o,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(date(o.created_at))+'</td><td>#'+esc(o.id.slice(0,8))+'</td><td>'+esc(o.order_type==="counter"?"Counter · Table "+(o.table_number||"—"):(o.delivery_address||"Delivery"))+'</td><td>'+esc(o.status)+'</td><td>'+money(o.total_amount)+'</td></tr>').join("");
+ const itemRows=orders.flatMap(o=>(o.food_order_items||[]).map(x=>'<tr><td>'+esc(date(o.created_at))+'</td><td>#'+esc(o.id.slice(0,8))+'</td><td>'+esc(x.recipe_name)+'</td><td>'+Number(x.qty||0)+'</td><td>'+money(x.line_total)+'</td></tr>')).join("");
+ const dutyRows=duties.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(date(x.started_at))+'</td><td>'+esc(date(x.ended_at))+'</td><td>'+Math.floor(Number(x.worked_minutes||0)/60)+'h '+(Number(x.worked_minutes||0)%60)+'m</td><td>'+money(x.hourly_rate)+'</td><td>'+money(x.salary_amount)+'</td></tr>').join("");
+ const errors=[ordersRes.error&&("Orders: "+ordersRes.error.message),dutyRes.error&&("Duty: "+dutyRes.error.message)].filter(Boolean);
+ const report='<section class="member-statement-report"><div class="member-statement-stats"><div><small>Food Orders</small><b>'+orders.length+'</b></div><div><small>Total Order Value</small><b>'+money(orderValue)+'</b></div><div><small>Duty Sessions</small><b>'+duties.length+'</b></div><div><small>Recorded Salary</small><b>'+money(salary)+'</b></div></div>'+
+ (errors.length?'<div class="member-statement-note">Kuch records load nahi hue: '+esc(errors.join(" · "))+'</div>':'')+
+ '<h3>Food Order Transactions</h3>'+(orders.length?'<div class="member-statement-table-wrap"><table><thead><tr><th>#</th><th>Date</th><th>Order</th><th>Type / Address</th><th>Status</th><th>Order Value</th></tr></thead><tbody>'+orderRows+'</tbody></table></div>':'<p class="member-statement-empty">Is member ke naam par koi food order record nahi mila.</p>')+
+ '<h3>Ordered Items</h3>'+(itemRows?'<div class="member-statement-table-wrap"><table><thead><tr><th>Date</th><th>Order</th><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+itemRows+'</tbody></table></div>':'<p class="member-statement-empty">Order item details available nahi hain.</p>')+
+ '<h3>Duty & Salary Transactions</h3>'+(duties.length?'<div class="member-statement-table-wrap"><table><thead><tr><th>#</th><th>Duty Start</th><th>Duty End</th><th>Hours</th><th>Rate</th><th>Salary</th></tr></thead><tbody>'+dutyRows+'</tbody></table></div>':'<p class="member-statement-empty">Is member ke liye duty / salary session record nahi mila.</p>')+
+ '<div class="member-statement-note">Note: Order Value sales/order amount hai, payment received ka proof nahi. Payment, member contribution, issue/return ki alag entries tabhi dikhengi jab unka transaction record database mein save hoga.</div></section>';
+ root.innerHTML=report+'<div class="member-profile-actions"><button class="primary" type="button" id="printMemberStatement">↓ Print / PDF Full Statement</button><button type="button" data-member-back>← Members list</button></div>';
+ root.querySelector("#printMemberStatement")?.addEventListener("click",()=>printFoodCartReport("Member Full Statement",'<h1>'+esc(m.full_name||"Member")+'</h1><p>'+esc(roleNames[m.role]||m.role)+' · '+esc(m.username||"")+' · Joined '+esc(m.created_at?new Date(m.created_at).toLocaleDateString("en-GB"):"—")+'</p>'+report));
 }
 async function loadMembers(){
  const root=$("#memberCards");if(!root)return;
