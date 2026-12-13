@@ -1124,7 +1124,7 @@ body.mint-theme .login-screen,body.mint-theme .recovery-screen{background:radial
     <label>Full Name<input name="full_name" required maxlength="100" placeholder="Member ka poora naam"></label>
     <label>Username<input name="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9._-]+" placeholder="login username"></label>
     <label>Password<input name="password" type="password" required minlength="5" autocomplete="new-password" placeholder="Minimum 5 characters"></label>
-    <label>Role<select name="role" required><option value="customer">Customer</option><option value="cook">Cook</option><option value="porter">Porter</option><option value="store_keeper">Store Keeper</option></select></label>
+    <label>Role<select name="role" required><option value="customer">Customer</option><option value="cook">Cook</option><option value="porter">Porter</option><option value="store_keeper">Store Keeper</option><option value="salesman">Salesman</option></select></label>
     <label>Contact Number<input name="contact_number" type="tel" placeholder="Mobile number"></label>
     <label>Address<textarea name="address" placeholder="House / street / area / city"></textarea></label>
     <label>Customer / Member Photo<input name="avatar" id="memberAddAvatar" type="file" accept="image/*"></label><div id="memberAddPhotoPreview" class="member-avatar" hidden></div>
@@ -1249,8 +1249,8 @@ function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");se
 function showLogin(message=""){ $("#recoveryScreen").style.display="none";$("#appShell").style.display="none";$("#loginScreen").style.display="grid";$("#loginError").textContent=message; }
 function showRecovery(message=""){recoveryMode=true;$("#appShell").style.display="none";$("#loginScreen").style.display="none";$("#recoveryScreen").style.display="grid";$("#recoveryError").textContent=message;}
 let staffPresenceTimer=null;
-async function pingStaffPresence(){const role=window.fcCurrentProfile?.role;if(!["cook","porter"].includes(role))return;const {error}=await sb.rpc("fc_staff_heartbeat");if(error)console.warn("Staff presence heartbeat:",error.message);}
-function startStaffPresence(profile){if(staffPresenceTimer){clearInterval(staffPresenceTimer);staffPresenceTimer=null;}if(["cook","porter","store_keeper"].includes(profile.role)){pingStaffPresence();staffPresenceTimer=setInterval(pingStaffPresence,30000);}}
+async function pingStaffPresence(){const role=window.fcCurrentProfile?.role;if(!["cook","porter","salesman"].includes(role))return;const {error}=await sb.rpc("fc_staff_heartbeat");if(error)console.warn("Staff presence heartbeat:",error.message);}
+function startStaffPresence(profile){if(staffPresenceTimer){clearInterval(staffPresenceTimer);staffPresenceTimer=null;}if(["cook","porter","store_keeper","salesman"].includes(profile.role)){pingStaffPresence();staffPresenceTimer=setInterval(pingStaffPresence,30000);}}
 function showApp(profile){
  window.fcCurrentProfile=profile;startStaffPresence(profile);$("#appShell").classList.remove("customer-role","porter-role");$("#appShell").classList.toggle("customer-role",profile.role==="customer");$("#appShell").classList.toggle("porter-role",profile.role==="porter");$("#loginScreen").style.display="none";$("#appShell").style.display="block";
  $("#profileName").textContent=profile.full_name||profile.username||"Food Cart User";
@@ -1262,12 +1262,13 @@ function showApp(profile){
   admin:["dashboard","orders","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],
   cook:["dashboard","orders","messages","settings"],
   porter:["orders","messages","settings"],
+  salesman:["orders","customer-menu","messages","settings"],
   store_keeper:["inventory","settings","messages"],
   customer:["dashboard","orders","messages","settings"]
  };
  const allowedMenu=roleMenuAccess[profile.role]||[];
  document.querySelectorAll("#dropdown [data-go]").forEach(item=>{const allowed=allowedMenu.includes(item.dataset.go);item.hidden=!allowed;item.disabled=!allowed;item.style.display=allowed?"":"none";});
- const bottomAccess={admin:["dashboard","orders","customer-menu","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","customer-menu","cart","messages","settings"]};
+ const bottomAccess={admin:["dashboard","orders","customer-menu","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","customer-menu","cart","messages","settings"]};
  const allowedBottom=bottomAccess[profile.role]||[];
  document.querySelectorAll(".nav [data-tab]").forEach(item=>{const allowed=allowedBottom.includes(item.dataset.tab);item.hidden=!allowed;item.style.display=allowed?"":"none";item.disabled=!allowed;});
 
@@ -1295,11 +1296,12 @@ function showApp(profile){
  else if(profile.role==="porter")navigate("orders");
  else if(profile.role==="store_keeper")navigate("inventory");
  else if(profile.role==="cook")navigate("dashboard");
+ else if(profile.role==="salesman")navigate("orders");
  else navigate("dashboard");
  if(new URLSearchParams(location.search).has("bill"))setTimeout(()=>fcOpenPendingBillLink().catch(err=>toast("Bill open nahi hua: "+err.message)),500);
 }
 let memberCache=[];
-const roleNames={customer:"Customer",store_keeper:"Store Keeper",cook:"Cook",porter:"Porter",admin:"Admin"};
+const roleNames={customer:"Customer",store_keeper:"Store Keeper",cook:"Cook",porter:"Porter",salesman:"Salesman",admin:"Admin"};
 function memberInitials(m){return (m.full_name||"FC").split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
 function memberPhoto(m,large=false){return m.avatar_url?'<img class="'+(large?"":"member-card-photo")+'" src="'+escapeMember(m.avatar_url)+'" alt="Member photo">':memberInitials(m);}
 function renderMemberCards(){
@@ -1310,7 +1312,7 @@ function renderMemberCards(){
  <div class="member-contact-lines">${m.contact_number?`<div class="member-contact-line"><span>☎</span><span>${escapeMember(m.contact_number)}</span></div>`:""}${m.address?`<div class="member-contact-line"><span>⌖</span><span>${escapeMember(m.address)}</span></div>`:""}${!m.contact_number&&!m.address?`<div class="member-contact-empty">Contact aur address add nahi hai</div>`:""}</div>
  <div class="member-user">Username: <b>${escapeMember(m.username||"—")}</b></div>
  <div class="member-status">${inactive?"● INACTIVE":"● ACTIVE"}</div>
- ${["cook","porter","store_keeper"].includes(m.role)?'<div class="member-status" style="margin-top:8px;color:'+(m.duty_status==="on"?"#23e968":"#aaa")+'">'+(m.duty_status==="on"?"● ON DUTY":"○ OFF DUTY")+'</div><button type="button" class="'+(m.duty_status==="on"?"settings-delete":"settings-save")+'" style="width:100%;margin-top:8px" data-duty-member-id="'+m.id+'" data-duty-next="'+(m.duty_status==="on"?"off":"on")+'">'+(m.duty_status==="on"?"Turn Duty OFF":"Turn Duty ON")+'</button>':""}
+ ${["cook","porter","store_keeper","salesman"].includes(m.role)?'<div class="member-status" style="margin-top:8px;color:'+(m.duty_status==="on"?"#23e968":"#aaa")+'">'+(m.duty_status==="on"?"● ON DUTY":"○ OFF DUTY")+'</div><button type="button" class="'+(m.duty_status==="on"?"settings-delete":"settings-save")+'" style="width:100%;margin-top:8px" data-duty-member-id="'+m.id+'" data-duty-next="'+(m.duty_status==="on"?"off":"on")+'">'+(m.duty_status==="on"?"Turn Duty OFF":"Turn Duty ON")+'</button>':""}
  <div class="member-actions"><button data-action="view">View</button><button data-action="statement">Statement</button><button data-action="edit">Edit</button><button data-action="delete">${inactive?"Activate":"Deactivate"}</button></div>
  </article>`;}).join("");
 }
@@ -1337,9 +1339,9 @@ function showMemberPage(which,m){
 async function loadMembers(){
  const root=$("#memberCards");if(!root)return;
  root.innerHTML='<div class="member-loading">Members load ho rahe hain…</div>';
- const {data,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url,contact_number,address,created_at").in("role",["customer","store_keeper","cook","porter"]).order("full_name");
+ const {data,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url,contact_number,address,created_at").in("role",["customer","store_keeper","cook","porter","salesman"]).order("full_name");
  if(error){root.innerHTML='<div class="member-loading">Members load nahi hue: '+escapeMember(error.message)+'</div>';return;}
- const staffIds=(data||[]).filter(m=>["cook","porter","store_keeper"].includes(m.role)).map(m=>m.id);
+ const staffIds=(data||[]).filter(m=>["cook","porter","store_keeper","salesman"].includes(m.role)).map(m=>m.id);
  let dutyMap={};
  if(staffIds.length){const {data:duties,error:de}=await sb.from("staff_duty").select("profile_id,duty_status").in("profile_id",staffIds);if(de){root.innerHTML='<div class="member-loading">Duty status load nahi hua: '+escapeMember(de.message)+'</div>';return;}dutyMap=Object.fromEntries((duties||[]).map(d=>[d.profile_id,d.duty_status]));}
  memberCache=(data||[]).map(m=>({...m,duty_status:dutyMap[m.id]||"off"}));renderMemberCards();
@@ -1365,7 +1367,7 @@ $("#memberModule").addEventListener("click",e=>{
  if(e.target.closest("[data-member-back]")){showMemberPage("list");return;}
  const action=e.target.closest("[data-member-action]");if(action){const m=memberCache.find(x=>x.id===window.fcEditingMemberId);if(m)showMemberPage(action.dataset.memberAction,m);}
 });
-function openMemberAddForm(kind){["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);$("#memberAddPage").hidden=false;$("#memberAddForm").reset();const staff=kind==="staff";$("#memberAddTitle").textContent=staff?"👨‍🍳 Add Staff Account":"➕ Add Member Account";$("#memberAddSubmit").textContent=staff?"Create Staff Account":"Create Member Account";$("#memberAddForm").elements.role.value=staff?"cook":"customer";$("#memberAddStatus").textContent=staff?"Staff role select karein: Cook, Porter ya Store Keeper. Account create hone par login details dein.":"Account create hone par login details member ko dein." ;$("#memberModule").scrollTop=0;}
+function openMemberAddForm(kind){["memberListPage","memberProfilePage","memberEditPage","memberStatementPage"].forEach(id=>$("#"+id).hidden=true);$("#memberAddPage").hidden=false;$("#memberAddForm").reset();const staff=kind==="staff";$("#memberAddTitle").textContent=staff?"👨‍🍳 Add Staff Account":"➕ Add Member Account";$("#memberAddSubmit").textContent=staff?"Create Staff Account":"Create Member Account";$("#memberAddForm").elements.role.value=staff?"cook":"customer";$("#memberAddStatus").textContent=staff?"Staff role select karein: Cook, Porter, Store Keeper ya Salesman. Salesman ko Orders aur counter billing ka access milega.":"Account create hone par login details member ko dein." ;$("#memberModule").scrollTop=0;}
 $("#addMemberBtn").onclick=()=>openMemberAddForm("member");
 $("#addStaffBtn").onclick=()=>openMemberAddForm("staff");
 $("#cancelAddMember").onclick=()=>showMemberPage("list");
@@ -1739,7 +1741,7 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{e.preventDefault(
 
 function navigate(tab){
  const role=window.fcCurrentProfile?.role||"customer";
- const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
+ const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
  if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
  try{if(window.fcCurrentProfile?.id)sessionStorage.setItem("foodCartLastPage:"+window.fcCurrentProfile.id,tab);}catch(e){}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
@@ -1770,7 +1772,7 @@ function renderStaffDuty(){
 }
 async function loadStaffDuty(){
  const root=$("#staffDutyList");root.innerHTML="<div class=\"member-loading\">Loading staff attendance…</div>";
- const {data:p,error}=await sb.from("profiles").select("id,full_name,role,is_active").in("role",["cook","porter","store_keeper"]).eq("is_active",true).order("full_name");if(error){root.textContent=error.message;return;}
+ const {data:p,error}=await sb.from("profiles").select("id,full_name,role,is_active").in("role",["cook","porter","store_keeper","salesman"]).eq("is_active",true).order("full_name");if(error){root.textContent=error.message;return;}
  const ids=(p||[]).map(x=>x.id);if(!ids.length){staffDutyCache=[];renderStaffDuty();return;}
  const [d,s,pr]=await Promise.all([sb.from("staff_duty").select("profile_id,duty_status,hourly_rate").in("profile_id",ids),sb.from("staff_duty_sessions").select("id,profile_id,started_at,ended_at,hourly_rate,worked_minutes,salary_amount").in("profile_id",ids).order("started_at",{ascending:false}),sb.from("staff_presence").select("profile_id,last_seen_at").in("profile_id",ids)]);
  if(d.error||s.error||pr.error){root.textContent=(d.error||s.error||pr.error).message;return;}const dm=Object.fromEntries((d.data||[]).map(x=>[x.profile_id,x])),pm=Object.fromEntries((pr.data||[]).map(x=>[x.profile_id,x])),sm={};(s.data||[]).forEach(x=>(sm[x.profile_id]??=[]).push(x));
