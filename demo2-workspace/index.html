@@ -22,6 +22,42 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
+
+    /* Admin customer order register: clearer, thumb-friendly cards */
+    .admin-order-summary .admin-order-stat{padding:10px 12px;border:1px solid rgba(52,211,153,.3);border-radius:14px;background:linear-gradient(145deg,#0b3b2c,#052219);box-shadow:0 3px 0 #02130d}
+    .admin-order-stat small{display:block;color:#9de5c2;font-size:10px;font-weight:700}
+    .admin-order-stat b{display:block;color:#fcd34d;font-size:23px;line-height:1.25;margin-top:3px}
+    .admin-order-card-v2{min-width:0;overflow:visible;border-color:rgba(245,185,33,.38);background:linear-gradient(155deg,#0b3829,#06251b 65%,#031a13);box-shadow:0 5px 0 #02130d,0 10px 22px #0005}
+    .admin-order-v2-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+    .admin-order-customer-identity{display:flex;align-items:center;gap:10px;min-width:0}
+    .admin-order-customer-photo,.admin-order-customer-fallback{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:2px solid #d8ad35;object-fit:cover}
+    .admin-order-customer-fallback{display:grid;place-items:center;background:#114a35;color:#ffe28a;font-weight:900;font-size:17px}
+    .admin-order-customer-label{display:block;color:#9de5c2;font-size:9px;font-weight:900;letter-spacing:.1em}
+    .admin-order-customer-identity h3{margin:2px 0;color:#fff;font-size:14px;font-weight:900;overflow-wrap:anywhere}
+    .admin-order-phone{color:#a7f3d0;font-size:11px;text-decoration:underline}
+    .admin-order-v2-status{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}
+    .admin-order-id{max-width:130px;overflow-wrap:anywhere;color:#fcd34d;font:700 10px 'JetBrains Mono',monospace;text-align:right}
+    .admin-order-status-pill{padding:5px 9px;border:1px solid #b98c2e;border-radius:99px;background:#45330d;color:#ffe28a;font-size:10px;font-weight:900;white-space:nowrap}
+    .admin-order-status-pill.is-done{border-color:#34d399;background:#064e3b;color:#a7f3d0}
+    .admin-order-status-pill.is-returned{border-color:#fb7185;background:#4c0519;color:#fecdd3}
+    .admin-order-v2-details{display:grid;gap:6px;padding:10px;border:1px solid rgba(52,211,153,.24);border-radius:12px;background:#041c14;color:#c9f7df;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+    .admin-order-v2-items{padding:10px;border:1px solid rgba(52,211,153,.25);border-radius:12px;background:rgba(1,19,14,.68)}
+    .admin-order-items-title{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;color:#fcd34d;font-size:11px;font-weight:900}
+    .admin-order-items-title small{color:#9de5c2;font-weight:600}
+    .admin-order-item-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(52,211,153,.13);color:#ecfdf5;font-size:11px}
+    .admin-order-item-row strong{flex:0 0 auto;color:#fcd34d}
+    .admin-order-v2-total{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3a2c0b,#1b321e);color:#ffe28a;font-size:12px;font-weight:800}
+    .admin-order-v2-total strong{font-size:19px;font-family:'JetBrains Mono',monospace}
+    .admin-order-note{padding:9px 10px;border-left:3px solid #f5b921;border-radius:8px;background:#392c0c;color:#ffedb0;font-size:11px;overflow-wrap:anywhere}
+    .admin-order-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+    .admin-order-progress span{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;border:1px solid rgba(110,231,183,.15);border-radius:9px;color:#719b88;font-size:8px;text-align:center;overflow-wrap:anywhere}
+    .admin-order-progress span i{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#123c2b;color:#9bbbaa;font-style:normal;font-size:9px;font-weight:900}
+    .admin-order-progress span.done{border-color:#b98c2e;background:rgba(120,83,10,.22);color:#ffe28a;font-weight:800}
+    .admin-order-progress span.done i{background:#d4a72d;color:#17210f}
+    .admin-order-confirmed,.admin-order-waiting{margin:0;padding:8px 10px;border-radius:9px;background:#064e3b;color:#a7f3d0;font-size:11px;font-weight:800}
+    .admin-order-waiting{background:#45330d;color:#ffe28a}
+    @media(max-width:420px){.admin-order-card-v2{padding:11px}.admin-order-customer-photo,.admin-order-customer-fallback{width:40px;height:40px;flex-basis:40px}.admin-order-v2-head{align-items:flex-start}.admin-order-customer-identity h3{font-size:13px}.admin-order-id{max-width:105px;font-size:9px}.admin-order-progress span{font-size:7px}.admin-order-v2-total strong{font-size:17px}}
+
     :root {
       --bg-deep: #051c14;
       --bg-panel: #08291e;
@@ -987,6 +1023,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5 min-w-0">
               <button onclick="refreshRoleDashboard('admin')" class="pill-gold px-3 py-1.5 rounded-full text-xs font-bold">↻ Refresh</button>
+              <input id="admin-order-search" type="search" oninput="renderAdminOrders()" placeholder="🔎 Customer, phone ya Order ID search…" class="input-emerald text-xs w-full sm:w-56 py-2"/>
               <select id="admin-order-filter" onchange="renderAdminOrders()" class="input-emerald text-xs w-36 max-w-[42vw] py-1.5">
                 <option value="ALL">All Orders</option>
                 <option value="Pending">⏳ Pending</option>
@@ -994,9 +1031,17 @@
                 <option value="Packed">📦 Packed</option>
                 <option value="Out for Delivery">🛵 Out for Delivery</option>
                 <option value="Delivered">🎉 Delivered</option>
+                <option value="Returned">↩ Returned</option>
               </select>
             </div>
           </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 admin-order-summary">
+            <div class="admin-order-stat"><small>Total Orders</small><b id="admin-order-total">0</b></div>
+            <div class="admin-order-stat"><small>Pending</small><b id="admin-order-pending">0</b></div>
+            <div class="admin-order-stat"><small>On Delivery</small><b id="admin-order-delivery">0</b></div>
+            <div class="admin-order-stat"><small>Delivered</small><b id="admin-order-delivered">0</b></div>
+          </div>
+          <div id="admin-order-result-count" class="text-[10px] text-emerald-200/80" aria-live="polite"></div>
           <div id="admin-orders-list" class="space-y-3 min-w-0"></div>
           <div class="pt-3 border-t border-emerald-800 space-y-3"><div><h3 class="text-base font-extrabold text-[#f5b921]">🧾 Online Bills Register</h3><p class="text-[11px] text-emerald-200">Confirmed online orders ke sabhi bill yahan aur Hisab → Sales Register mein milenge.</p></div><div id="online-bills-list" class="space-y-2"></div></div>
         </section>
@@ -3612,52 +3657,66 @@ end $;</pre>
     function renderAdminOrders() {
       const container = document.getElementById('admin-orders-list');
       if (!container) return;
-      const filterEl = document.getElementById('admin-order-filter');
-      const filter = filterEl?.value || 'ALL';
-      const orders = (appState.onlineOrders || []).filter(o => filter === 'ALL' || o.status === filter);
+      const allOrders = Array.isArray(appState.onlineOrders) ? appState.onlineOrders : [];
+      const filter = document.getElementById('admin-order-filter')?.value || 'ALL';
+      const query = (document.getElementById('admin-order-search')?.value || '').trim().toLowerCase();
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const count = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
+      count('admin-order-total', allOrders.length);
+      count('admin-order-pending', allOrders.filter(o=>o.status==='Pending').length);
+      count('admin-order-delivery', allOrders.filter(o=>o.status==='Out for Delivery').length);
+      count('admin-order-delivered', allOrders.filter(o=>o.status==='Delivered').length);
+      const orders = allOrders.filter(o => {
+        const text = [o.id,o.customerName,o.customerPhone,o.address,o.deliveryType,...(o.items||[]).map(i=>i.name)].join(' ').toLowerCase();
+        return (filter === 'ALL' || o.status === filter) && (!query || text.includes(query));
+      });
+      const resultCount=document.getElementById('admin-order-result-count');
+      if(resultCount) resultCount.textContent=orders.length+' customer order(s) shown · '+allOrders.length+' total';
       const activePorters = (staffDirectory || []).filter(m =>
         String(m.duty_role || '').toUpperCase() === 'PORTER' &&
         (m.sessions || []).some(x => !x.ended_at)
       );
       if (!orders.length) {
-        container.innerHTML = `<div class="card-3d p-6 text-center text-xs text-emerald-200">Koi online order nahi mila.</div>`;
+        container.innerHTML = `<div class="card-3d p-6 text-center text-xs text-emerald-200">${query || filter!=='ALL' ? 'Is search/filter mein koi order nahi mila.' : 'Abhi koi online customer order nahi hai.'}</div>`;
         return;
       }
       container.innerHTML = orders.map(o => {
         const idx = ORDER_STATUS_FLOW.indexOf(o.status);
-        const nextStatus = idx >= 0 && idx < ORDER_STATUS_FLOW.length - 1 ? ORDER_STATUS_FLOW[idx + 1] : null;
-        const dt = new Date(o.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const dt = o.date ? new Date(o.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year:'numeric', hour: '2-digit', minute: '2-digit' }) : 'Time not available';
         const orderKey = encodeURIComponent(String(o.id));
         const assigned = o.assignedPorterId ? activePorters.find(p => String(p.id) === String(o.assignedPorterId)) : null;
         const selectedPorter = assigned ? (assigned.full_name || assigned.username || 'Porter') : (o.assignedPorterName || '');
+        const customer = (appState.customers||[]).find(c => String(c.phone||'').replace(/\\D/g,'') === String(o.customerPhone||'').replace(/\\D/g,''));
+        const photo = customer ? getAdminCustomerPhotoSrc(customer) : '';
+        const initials = String(o.customerName||'Customer').trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase() || 'C';
+        const customerAvatar = photo ? `<img class="admin-order-customer-photo" src="${esc(photo)}" alt="">` : `<span class="admin-order-customer-fallback">${esc(initials)}</span>`;
         const porterOptions = activePorters.map(p => {
           const pname = p.full_name || p.username || 'Porter';
           const pphone = p.phone || 'Phone not added';
-          const initials = String(pname).trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase() || 'P';
-          return `<button type="button" class="admin-porter-option ${String(o.assignedPorterId)===String(p.id)?'selected':''}" onclick="chooseAdminPorter('${orderKey}','${encodeURIComponent(String(p.id))}','${encodeURIComponent(String(pname))}')"><span class="porter-avatar">🛵</span><span class="porter-details"><span class="porter-name">${esc(pname)}</span><span class="porter-phone">${esc(pphone)}</span></span><span> ${String(o.assignedPorterId)===String(p.id)?'✓':''}</span></button>`;
+          return `<button type="button" class="admin-porter-option ${String(o.assignedPorterId)===String(p.id)?'selected':''}" onclick="chooseAdminPorter('${orderKey}','${encodeURIComponent(String(p.id))}','${encodeURIComponent(String(pname))}')"><span class="porter-avatar">🛵</span><span class="porter-details"><span class="porter-name">${esc(pname)}</span><span class="porter-phone">${esc(pphone)}</span></span><span>${String(o.assignedPorterId)===String(p.id)?'✓':''}</span></button>`;
         }).join('');
+        const itemsHtml = (o.items||[]).map(i => {
+          const unit = Number(i.salePrice ?? i.mrp ?? 0);
+          return `<div class="admin-order-item-row"><span>${esc(i.name)} <b>× ${esc(i.qty)}</b></span><strong>${unit ? '₹'+(unit*Number(i.qty||0)).toFixed(2) : ''}</strong></div>`;
+        }).join('') || '<small class="text-emerald-200">Item details not available</small>';
+        const flow = ['Pending','Confirmed','Packed','Out for Delivery','Delivered'];
+        const flowHtml = flow.map((step,n)=>`<span class="${idx>=n?'done':''}"><i>${idx>=n?'✓':n+1}</i>${step}</span>`).join('');
         return `
-          <div class="card-3d p-4 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-mono-num text-xs font-extrabold text-[#f5b921]">${esc(o.id)}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${o.status === 'Delivered' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-400/20 text-amber-300'}">${esc(o.status)}</span>
-                </div>
-                <h3 class="font-extrabold text-sm text-white mt-1">${esc(o.customerName)} (${esc(o.customerPhone)})</h3>
-                <p class="text-[11px] text-emerald-300">${esc(o.deliveryType)}: ${esc(o.address || 'Store Pickup')} • ${dt}</p>
-                ${o.status === 'Delivered' ? (o.customerConfirmedAt ? '<p class="text-[11px] font-bold text-emerald-300 mt-1">✅ Customer Confirmed • '+esc(new Date(o.customerConfirmedAt).toLocaleString('en-IN'))+'</p>' : '<p class="text-[11px] font-bold text-amber-300 mt-1">⌛ Customer confirmation pending</p>') : ''}
-              </div>
-              <span class="font-mono-num font-black text-base text-[#f5b921] shrink-0">Rs ${esc(o.grandTotal)}</span>
-            </div>
-            <div class="bg-[#051e16] p-2.5 rounded-xl text-xs text-emerald-100 border border-emerald-800/80">
-              ${(o.items||[]).map(i => `${esc(i.name)} (x${esc(i.qty)})`).join(', ')}
-            </div>
+          <article class="card-3d admin-order-card-v2 p-3.5 space-y-3">
+            <header class="admin-order-v2-head">
+              <div class="admin-order-customer-identity">${customerAvatar}<div class="min-w-0"><span class="admin-order-customer-label">CUSTOMER ORDER</span><h3>${esc(o.customerName||'Customer')}</h3><a href="tel:${esc(o.customerPhone||'')}" class="admin-order-phone">☎ ${esc(o.customerPhone||'Phone not provided')}</a></div></div>
+              <div class="admin-order-v2-status"><span class="admin-order-id">#${esc(o.id)}</span><span class="admin-order-status-pill ${o.status==='Delivered'?'is-done':o.status==='Returned'?'is-returned':'is-active'}">${esc(o.status)}</span></div>
+            </header>
+            <div class="admin-order-v2-details"><span>🕒 ${esc(dt)}</span><span>📦 ${esc(o.deliveryType||'Delivery not selected')}</span><span>📍 ${esc(o.address||'Store Pickup')}</span></div>
+            <div class="admin-order-v2-items"><div class="admin-order-items-title">🛒 Ordered Items <small>${(o.items||[]).length} item type(s)</small></div>${itemsHtml}</div>
+            <div class="admin-order-v2-total"><span>Order Total</span><strong>₹${Number(o.grandTotal||0).toFixed(2)}</strong></div>
+            ${o.note ? `<div class="admin-order-note">📝 Customer Note: ${esc(o.note)}</div>` : ''}
+            <div class="admin-order-progress">${flowHtml}</div>
+            ${o.status === 'Delivered' ? (o.customerConfirmedAt ? '<p class="admin-order-confirmed">✅ Customer Confirmed · '+esc(new Date(o.customerConfirmedAt).toLocaleString('en-IN'))+'</p>' : '<p class="admin-order-waiting">⌛ Customer confirmation pending</p>') : ''}
             ${o.deliveryType === 'Home Delivery' && o.status !== 'Delivered' && o.status !== 'Returned' ? `
               <div class="rounded-xl border border-emerald-500/50 bg-emerald-950/50 p-3 space-y-2">
-                <div class="text-xs font-extrabold text-amber-300">🛵 Porter assign karein</div>
-                ${o.assignedPorterName ? `<p class="text-xs text-emerald-200">Abhi zimmedari: <b class="text-white">${esc(o.assignedPorterName)}</b> ${o.assignedPorterPhone?'• '+esc(o.assignedPorterPhone):''}</p>` : '<p class="text-[11px] text-emerald-200">Order aate hi duty ON Porter chunein. Customer ko naam dikh jayega.</p>'}
+                <div class="text-xs font-extrabold text-amber-300">🛵 Porter Assign & Customer Notification</div>
+                ${o.assignedPorterName ? `<p class="text-xs text-emerald-200">Assigned Porter: <b class="text-white">${esc(o.assignedPorterName)}</b> ${o.assignedPorterPhone?'• '+esc(o.assignedPorterPhone):''}</p>` : '<p class="text-[11px] text-emerald-200">Duty ON Porter choose karein. Assign karne par customer ko naam dikhaya jayega.</p>'}
                 <div class="admin-porter-controls">
                   <input type="hidden" id="porter-pick-${orderKey}" value="${esc(o.assignedPorterId || '')}">
                   <div class="admin-porter-picker">
@@ -3668,26 +3727,19 @@ end $;</pre>
                   </div>
                   <button onclick="assignPorterToOrder('${orderKey}',document.getElementById('porter-pick-${orderKey}').value)" class="pill-gold px-3 py-2 rounded-xl text-xs font-extrabold">Assign & Notify</button>
                 </div>
-                ${activePorters.length ? '' : '<p class="text-[10px] text-rose-300">Abhi koi Porter Duty ON nahi hai. Staff page se Raju ji ki Duty ON karein.</p>'}
+                ${activePorters.length ? '' : '<p class="text-[10px] text-rose-300">Abhi koi Porter Duty ON nahi hai. Staff page se Porter ki Duty ON karein.</p>'}
               </div>` : ''}
-            ${o.paymentReportedAt && o.paymentStatus !== 'PAID' ? '<div class="rounded-xl border border-amber-400/50 bg-amber-950/30 p-2.5 text-xs text-amber-200">💰 Porter ले रकम प्राप्त भएको सूचना दिनुभएको छ। Admin पुष्टि बाँकी।<button onclick="adminConfirmOrderPayment(\''+orderKey+'\')" class="pill-gold mt-2 w-full py-2 rounded-lg font-extrabold">✅ भुक्तानी प्राप्त पुष्टि गर्नुहोस्</button></div>' : (o.paymentStatus === 'PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ Payment PAID</p>' : '')}
-            <div class="pt-1 space-y-1.5">
-              <div class="admin-order-action-row">
-                <button onclick="openAdminChatForCustomer(decodeURIComponent('${encodeURIComponent(String(o.customerPhone||''))}'), decodeURIComponent('${encodeURIComponent(String(o.customerName||''))}'))" class="pill-dark">💬 Chat</button>
-                <div class="admin-order-status-buttons">
-                  <button ${o.status === 'Pending' ? `onclick="advanceOrderStatus('${orderKey}', 'Confirmed')"` : 'disabled'} class="${o.status === 'Pending' ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${idx >= 1 && o.status !== 'Returned' ? '✓ ' : ''}Confirmed</button>
-                  <button ${o.status === 'Confirmed' ? `onclick="advanceOrderStatus('${orderKey}', 'Packed')"` : 'disabled'} class="${o.status === 'Confirmed' ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${idx >= 2 && o.status !== 'Returned' ? '✓ ' : ''}Packed</button>
-                  <button ${o.status === 'Packed' && o.assignedPorterId ? `onclick="adminRequestPorterDispatch('${orderKey}')"` : 'disabled'} title="Admin request Porter ko Messenger se bhejega; actual dispatch Porter confirm karega." class="${o.status === 'Packed' && o.assignedPorterId ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${o.status === 'Out for Delivery' || o.status === 'Delivered' ? '✓ ' : ''}Dispatch</button>
-                </div>
-                ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="admin-order-cancel font-extrabold">↩ Return / Cancel</button>` : '<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>'}
+            ${o.paymentReportedAt && o.paymentStatus !== 'PAID' ? '<div class="rounded-xl border border-amber-400/50 bg-amber-950/30 p-2.5 text-xs text-amber-200">💰 Porter ने रकम प्राप्त होने की सूचना दी है। Admin पुष्टि बाकी।<button onclick="adminConfirmOrderPayment(\''+orderKey+'\')" class="pill-gold mt-2 w-full py-2 rounded-lg font-extrabold">✅ भुक्तानी प्राप्त पुष्टि गर्नुहोस्</button></div>' : (o.paymentStatus === 'PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ Payment PAID</p>' : '')}
+            <div class="admin-order-action-row">
+              <button onclick="openAdminChatForCustomer(decodeURIComponent('${encodeURIComponent(String(o.customerPhone||''))}'), decodeURIComponent('${encodeURIComponent(String(o.customerName||''))}'))" class="pill-dark">💬 Message Customer</button>
+              <div class="admin-order-status-buttons">
+                <button ${o.status === 'Pending' ? `onclick="advanceOrderStatus('${orderKey}', 'Confirmed')"` : 'disabled'} class="${o.status === 'Pending' ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">✓ Confirm</button>
+                <button ${o.status === 'Confirmed' ? `onclick="advanceOrderStatus('${orderKey}', 'Packed')"` : 'disabled'} class="${o.status === 'Confirmed' ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">📦 Packed</button>
+                <button ${o.status === 'Packed' && o.assignedPorterId ? `onclick="adminRequestPorterDispatch('${orderKey}')"` : 'disabled'} title="Porter dashboard se dispatch confirm hoga." class="${o.status === 'Packed' && o.assignedPorterId ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">🛵 Dispatch</button>
               </div>
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                ${o.deliveryType === 'Home Delivery' && o.status === 'Packed' ? '<p class="text-[10px] text-amber-300">⏳ Porter apne dashboard se Dispatch dabayega.</p>' : ''}
-                ${o.deliveryType === 'Home Delivery' && o.status === 'Out for Delivery' ? (o.porterDepartedAt ? '<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Customer OTP</span>' : '<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Porter Dispatch</span>') : o.status === 'Delivered' ? '<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>' : ''}
-              </div>
+              ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="admin-order-cancel font-extrabold">↩ Return</button>` : '<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>'}
             </div>
-          </div>
-        `;
+          </article>`;
       }).join('');
     }
 
