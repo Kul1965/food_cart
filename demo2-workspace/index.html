@@ -1208,7 +1208,7 @@
         <!-- ADMIN TAB 9: MESSENGER INBOX -->
         <section id="atab-chat" class="hidden space-y-3">
           <div class="min-w-0">
-            <h2 class="text-base font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer Chat Messenger</h2>
+            <h2 class="text-base font-extrabold text-[#f5b921] whitespace-nowrap">💬 Customer & Porter Messenger</h2>
             <p class="text-xs text-emerald-200/80 whitespace-nowrap">☁️ Supabase Live • Private one-to-one chat</p>
           </div>
           <div id="admin-chat-contact-strip" class="flex items-start gap-3 overflow-x-auto no-scrollbar py-2 min-h-[94px]" aria-label="Customer conversations"></div>
@@ -3703,6 +3703,15 @@ end $;</pre>
       try {
         const client = await waitForAuthClient();
         const body = '📦 Admin dispatch request: Order ' + order.id + ' packed hai. Kripya saman check karke apne Porter Dashboard se Dispatch confirm karein. Customer: ' + (order.customerName || 'Customer') + '.';
+        const recentCutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+        const { data: recentRequest, error: checkError } = await client.from('demo2_customer_chat_messages')
+          .select('id').eq('customer_id', order.assignedPorterId).eq('sender_role', 'ADMIN')
+          .eq('body', body).gte('created_at', recentCutoff).limit(1);
+        if (checkError) throw checkError;
+        if (recentRequest?.length) {
+          showToast('Ye dispatch request abhi Messenger mein bheji ja chuki hai. Porter ko ek hi baar notify kiya gaya.', 'warning');
+          return;
+        }
         const { error } = await client.from('demo2_customer_chat_messages').insert({
           customer_id: order.assignedPorterId,
           sender_id: authenticatedProfile.userId,
@@ -5802,6 +5811,7 @@ end $;</pre>
       const selectedId = liveChatActiveCustomerId || document.getElementById('admin-chat-thread-select')?.value;
       strip.innerHTML = matches.length ? matches.map(x => {
         const name = x.name;
+        const displayName = x.contact?.duty_role === 'PORTER' ? '🛵 Porter • ' + name : name;
         const id = x.contact?.id || '';
         const selected = !!id && id===selectedId;
         const initials = name.trim().split(/\\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase();
@@ -5810,7 +5820,7 @@ end $;</pre>
         const photoHtml = '<span class="relative inline-flex">'+avatarFace+(unreadCount?'<span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#063b2d]">'+(unreadCount>99?'99+':unreadCount)+'</span>':'')+'</span>';
         const customerKey = x.customer?.id ? String(x.customer.id) : '';
         const action = id ? 'onclick="chooseLiveChatContact(&quot;'+id+'&quot;)"' : (customerKey ? 'onclick="openMessengerCustomerSetup(&quot;'+customerKey+'&quot;)"' : 'disabled title="Customer details unavailable"');
-        return '<button type="button" '+action+' class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(selected?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5 disabled:opacity-60">'+photoHtml+'<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(name)+'</span>'+(id?'':'<span class="text-[9px] text-amber-300">＋ Create login</span>')+'</button>';
+        return '<button type="button" '+action+' class="shrink-0 w-[92px] min-h-[90px] rounded-2xl border '+(selected?'border-emerald-400 bg-emerald-500/15':'border-emerald-800 bg-emerald-950/50')+' px-2 py-2 flex flex-col items-center gap-1.5 disabled:opacity-60">'+photoHtml+'<span class="text-[11px] font-bold text-emerald-50 text-center leading-tight w-full truncate">'+escapeChatText(displayName)+'</span>'+(id?'':'<span class="text-[9px] text-amber-300">＋ Create login</span>')+'</button>';
       }).join('') : '<div class="text-xs text-emerald-300/80 px-2 py-3">'+(q?'Is naam se koi customer nahi mila.':'Abhi koi customer record nahi mila.')+'</div>';
     }
 
