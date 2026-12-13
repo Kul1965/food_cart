@@ -2291,9 +2291,22 @@ end $;</pre>
         if (editId) {
           const customer = appState.customers.find(c => c.id === editId);
           if (!customer) throw new Error('Customer record nahi mila.');
-          const cleanPhone = phone.replace(/\D/g, '').slice(-10);
-          if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\D/g,'').endsWith(cleanPhone))) throw new Error('Ye mobile number kisi aur customer ka hai.');
-          const updatedPhone = cleanPhone || phone;
+          const phoneDigits = phone.replace(/\D/g, '');
+          const existingPhone = String(customer.phone || '').trim();
+          const existingCountryCode = existingPhone.match(/^\+(\d{1,3})/)?.[1] || '';
+          const typedHasPlus = /^\s*\+/.test(phone);
+          const typedHasInternationalPrefix = /^\s*00/.test(phone);
+          const updatedPhone = typedHasPlus
+            ? '+' + phoneDigits
+            : typedHasInternationalPrefix
+              ? '+' + phoneDigits.replace(/^00/, '')
+              : phoneDigits.length > 10
+                ? '+' + phoneDigits
+                : existingCountryCode && phoneDigits
+                  ? '+' + existingCountryCode + phoneDigits.slice(-10)
+                  : phoneDigits || phone;
+          const cleanPhone = phoneDigits.slice(-10);
+          if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\D/g,'').slice(-10) === cleanPhone)) throw new Error('Ye mobile number kisi aur customer ka hai.');
           if (customer.loginUserId || customer.retailCustomerId) {
             const client = await waitForAuthClient();
             let updateQuery = client.from('retail_customers')
