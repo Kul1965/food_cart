@@ -1793,7 +1793,25 @@ $("#backupBtn").onclick=async()=>{const b=$("#backupBtn");b.disabled=true;b.text
 $("#refreshAdminDashboard").onclick=loadAdminSummary;$("#openDashboardOrders").onclick=()=>navigate("orders");
 $("#cloudBtn").onclick=async()=>{const b=$("#cloudBtn"),old=b.textContent;b.disabled=true;b.textContent="Checking…";try{const {data,error}=await sb.from("profiles").select("id").eq("id",window.fcCurrentProfile?.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Active profile not found");b.textContent="● Cloud Connected";toast("Supabase database connection OK");}catch(err){b.textContent="● Cloud Error";toast("Cloud check failed: "+(err?.message||"Unknown error"));}finally{b.disabled=false;}};
 
-function printFoodCartReport(title,bodyHtml){const w=window.open("","_blank");if(!w){toast("PDF/Print ke liye browser popup allow karein");return;}w.document.write('<!doctype html><html><head><title>'+title+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1,h2{margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:7px;text-align:left;font-size:12px}th{background:#eee}.tot{font-weight:bold;margin:8px 0}</style></head><body><h1>'+title+'</h1><p>Food Cart · Generated '+new Date().toLocaleString()+'</p>'+bodyHtml+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+function printFoodCartReport(title,bodyHtml){
+ const w=window.open("","_blank");
+ if(!w){toast("Report kholne ke liye browser popup allow karein");return;}
+ const safeTitle=String(title||"Food Cart Report").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ w.document.open();
+ w.document.write('<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><title>'+safeTitle+'</title><style>'+
+ '*{box-sizing:border-box}html{background:#eef5f0}body{margin:0;padding:0;background:#eef5f0;color:#20372e;font:15px/1.5 Arial,"Noto Sans Devanagari",sans-serif;-webkit-text-size-adjust:100%}'+
+ '.report-toolbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:12px max(14px,calc((100% - 980px)/2));background:#07543f;box-shadow:0 3px 12px #0003}'+
+ '.report-toolbar button{flex:1;min-height:54px;border:0;border-radius:14px;padding:10px 12px;font:800 16px Arial,sans-serif;color:#fff;background:#087d59;box-shadow:0 4px 0 #034832,0 7px 14px #0002;cursor:pointer}'+
+ '.report-toolbar .close{background:#596d64;box-shadow:0 4px 0 #34463e,0 7px 14px #0002}'+
+ '.report-wrap{width:min(100%,980px);margin:18px auto;padding:22px 18px 40px;background:#fff;min-height:100vh;box-shadow:0 2px 18px #1232}'+
+ 'h1{margin:0 0 7px;color:#07543f;font-size:clamp(22px,5vw,30px);line-height:1.25}h2{margin:28px 0 12px;color:#08664c;font-size:clamp(18px,4vw,23px);line-height:1.3;border-bottom:1px solid #b6cfc2;padding-bottom:7px}h3{color:#08664c}p{overflow-wrap:anywhere}.report-meta{margin:0 0 18px;color:#60776b;font-size:12px}.tot{font-weight:800;color:#07543f;margin:10px 0 18px}'+
+ 'table{width:100%;border-collapse:collapse;table-layout:auto;margin:12px 0 24px;font-size:13px}thead{display:table-header-group}th,td{border:1px solid #c8d7ce;padding:8px 7px;text-align:left;vertical-align:middle;overflow-wrap:anywhere;word-break:normal}th{background:#e8f5ec;color:#234b39;font-weight:800}tr{break-inside:avoid;page-break-inside:avoid}tbody tr:nth-child(even){background:#f8fbf9}'+
+ 'article,.fc-salary-card{break-inside:avoid;page-break-inside:avoid;background:#f6faf7!important;color:#20372e!important;border:1px solid #c8d7ce!important;box-shadow:none!important}article div,article small,article strong{color:inherit}img{max-width:100%;height:auto}'+
+ '@media(max-width:600px){.report-wrap{margin:0;padding:18px 12px 30px;box-shadow:none}.report-toolbar{padding:10px;gap:8px}.report-toolbar button{font-size:14px;min-height:58px;padding:8px 6px}table{font-size:11px}th,td{padding:6px 5px;overflow-wrap:anywhere}h2{margin-top:24px}.fc-salary-card{padding:10px!important}}'+
+ '@page{size:auto;margin:12mm}@media print{html,body{background:#fff!important}.report-toolbar{display:none!important}.report-wrap{width:100%;max-width:none;margin:0;padding:0;box-shadow:none;min-height:0}h1,h2,h3{break-after:avoid;page-break-after:avoid}table{font-size:10pt}th,td{padding:6px;print-color-adjust:exact;-webkit-print-color-adjust:exact}th{background:#e8f5ec!important}a{color:inherit;text-decoration:none}.fc-salary-card{background:#fff!important}}'+
+ '</style></head><body><div class="report-toolbar"><button type="button" onclick="window.print()">↓ प्रिन्ट / PDF सुरक्षित गर्नुहोस्</button><button type="button" class="close" onclick="window.close()">× बन्द गर्नुहोस्</button></div><main class="report-wrap"><h1>'+safeTitle+'</h1><p class="report-meta">Food Cart · Generated '+new Date().toLocaleString()+'</p>'+String(bodyHtml||"")+'</main></body></html>');
+ w.document.close();
+}
 function fcDate(v){return v?new Date(v).toLocaleString():"—";}
 async function loadExpenseDetails(){
  const p=$("#expensePurchaseRows"),d=$("#expenseDeductionRows"),y=$("#expenseSalaryRows"),z=$("#expenseSalesRows");[p,d,y,z].forEach(x=>x.innerHTML='<div class="member-loading">Loading records…</div>');
