@@ -1220,6 +1220,7 @@
               <div class="flex items-center gap-1.5 w-full min-w-0">
                 <input id="admin-chat-search" type="search" oninput="setLiveChatContactSearch(this.value)" placeholder="🔎 Search customer..." class="input-emerald flex-1 min-w-0 box-border h-8 py-1 px-2 text-[11px] rounded-lg" />
                 <span id="admin-chat-live-status" class="text-[9px] text-emerald-300 border border-emerald-700 rounded-full px-1.5 py-1 whitespace-nowrap shrink-0">● Live</span>
+                <button type="button" onclick="enableMessengerAlerts()" class="bg-emerald-800 text-emerald-100 px-2 py-1.5 rounded-lg text-[10px] font-bold whitespace-nowrap shrink-0">🔔 Alert ON</button>
                 <button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 text-white px-2 py-1.5 rounded-lg text-[10px] font-bold whitespace-nowrap shrink-0">🧹 Clear</button>
               </div>
               <div id="admin-chat-selected-name" class="text-[11px] text-emerald-200 truncate">Customer chunein</div>
@@ -1688,7 +1689,8 @@ end $;</pre>
       </section>
       <section data-porter-tab="chat" id="porter-messenger-panel" class="porter-page-card rounded-3xl p-3 sm:p-4 space-y-3 hidden lg:col-span-2">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">DIRECT ADMIN CHAT</p><h3 class="text-lg font-black text-amber-300">💬 Admin Messenger</h3></div><span id="porter-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span></div>
-        <p class="text-xs text-emerald-200">Admin se seedhi private baat karein. Naya message aate hi sound aur alert milega.</p>
+        <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="enableMessengerAlerts()" class="bg-emerald-800 border border-emerald-400/50 text-emerald-100 px-3 py-2 rounded-xl text-[11px] font-bold">🔔 Enable Sound & Alerts</button><button type="button" onclick="clearLiveChatConversation()" class="bg-red-900/80 border border-red-400/50 text-white px-3 py-2 rounded-xl text-[11px] font-bold">🧹 Clear My Chat</button></div>
+        <p class="text-xs text-emerald-200">Admin se seedhi private baat karein. Alert ON karne ke baad sound, screen notification aur vibration milega (device permission par depend karega).</p>
         <div id="porter-chat-messages" class="card-3d p-3 h-[42vh] min-h-[220px] overflow-y-auto space-y-2.5"><p class="text-xs text-emerald-300">Messenger load ho raha hai…</p></div>
         <form id="porter-chat-send-form" onsubmit="handlePorterSendMessage(event)" class="flex gap-2 pt-2 border-t border-emerald-800/80">
           <input id="porter-chat-input" type="text" required maxlength="2000" placeholder="Admin ko message likhein..." class="input-emerald text-xs flex-1 min-w-0"/>
@@ -2288,17 +2290,43 @@ end $;</pre>
       } catch (e) { console.warn('Messenger alert sound:', e); }
     }
 
+    let messengerAudioReady = false;
+    async function enableMessengerAlerts() {
+      try {
+        unlockMessengerAudio();
+        if (messengerAudioContext && messengerAudioContext.state === 'suspended') await messengerAudioContext.resume();
+        messengerAudioReady = !!messengerAudioContext && messengerAudioContext.state === 'running';
+        let permission = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+        if (permission === 'default' && typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function') {
+          permission = await Notification.requestPermission();
+        }
+        if (messengerAudioReady) { playBeep(880,0.12); setTimeout(()=>playBeep(1175,0.14),170); }
+        try { if (navigator.vibrate) navigator.vibrate([100,60,100]); } catch (_) {}
+        const note = permission === 'granted' ? 'Screen notifications ON' : (permission === 'denied' ? 'Device settings mein notification allow karein' : 'App khuli rahe to screen alert milega');
+        showToast('🔔 Messenger alerts ready. ' + (messengerAudioReady ? 'Sound ON. ' : 'Sound is device/browser restricted. ') + note, permission === 'denied' ? 'warning' : 'success');
+      } catch (err) {
+        showToast('Alert permission enable nahi hui: ' + (err.message || 'device setting check karein'), 'warning');
+      }
+    }
+
     function alertIncomingMessengerMessage(message) {
       if (!message || !authenticatedProfile) return;
       const incomingRoles = authenticatedProfile.role === 'ADMIN' ? ['CUSTOMER','PORTER'] : ['ADMIN'];
       if (!incomingRoles.includes(String(message.sender_role || '').toUpperCase())) return;
-      playBeep(880, 0.12);
-      setTimeout(() => playBeep(1175, 0.16), 150);
+      if (messengerAudioContext && messengerAudioContext.state === 'suspended') messengerAudioContext.resume().catch(()=>{});
+      playBeep(880, 0.14);
+      setTimeout(() => playBeep(1175, 0.18), 170);
       try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
       const senderName = message.sender_role === 'PORTER'
         ? (liveChatContacts.find(c => c.id === message.customer_id)?.full_name || 'Porter')
         : (message.sender_role === 'CUSTOMER' ? (liveChatContacts.find(c => c.id === message.customer_id)?.full_name || 'Customer') : 'Admin');
       showToast('🔔 नया Messenger संदेश! ' + senderName + ' ने संदेश भेजा है।', 'warning');
+      if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          const notification = new Notification('Smart Retail Mart • ' + senderName, { body: String(message.body || 'Naya message aaya hai').slice(0,180), tag:'food-cart-messenger-' + message.customer_id });
+          notification.onclick = () => { window.focus(); notification.close(); };
+        } catch (err) { console.warn('Messenger notification:',err); }
+      }
     }
 
     function showToast(msg, type = 'success') {
@@ -6047,22 +6075,25 @@ end $;</pre>
 
     async function clearLiveChatConversation() {
       const role = authenticatedProfile?.role;
-      if (!supabaseClient || !authenticatedProfile?.userId || authenticatedProfile.authRole !== role || !['ADMIN','CUSTOMER'].includes(role)) {
+      const isPorter = role === 'CUSTOMER' && authenticatedProfile?.authRole === 'CUSTOMER' && String(authenticatedProfile?.dutyRole || '').toUpperCase() === 'PORTER';
+      if (!supabaseClient || !authenticatedProfile?.userId || authenticatedProfile.authRole !== role || (!['ADMIN','CUSTOMER'].includes(role) && !isPorter)) {
         return showToast('Pehle apne account se login karein.', 'warning');
       }
       const customerId = role === 'ADMIN'
         ? (document.getElementById('admin-chat-thread-select')?.value || '')
         : authenticatedProfile.userId;
-      if (!customerId) return showToast('Pehle ek customer ki chat select karein.', 'warning');
+      if (!customerId) return showToast('Pehle Porter ya customer ki chat select karein.', 'warning');
       const contact = liveChatContacts.find(c => c.id === customerId);
-      const label = role === 'ADMIN' ? (contact?.full_name || contact?.username || 'selected customer') : 'Admin ke saath aapki';
-      if (!confirm(label + ' ki poori chat history clear kar dein? Ye dono taraf se delete hogi aur wapas nahi aayegi.')) return;
+      const label = role === 'ADMIN' ? (contact?.full_name || contact?.username || 'selected customer') : (isPorter ? 'Admin ke saath Porter ki' : 'Admin ke saath aapki');
+      if (!confirm(label + ' poori chat history clear kar dein? Ye dono taraf se delete hogi aur wapas nahi aayegi.')) return;
       try {
-        const { error, count } = await supabaseClient.from('demo2_customer_chat_messages')
-          .delete({ count:'exact' }).eq('customer_id', customerId);
+        const { error } = await supabaseClient.from('demo2_customer_chat_messages')
+          .delete().eq('customer_id', customerId);
         if (error) throw error;
         liveChatMessages = [];
-        if (role === 'ADMIN') renderAdminChatBox(); else renderCustomerChatBox();
+        if (role === 'ADMIN') renderAdminChatBox();
+        else if (isPorter) renderPorterChatBox();
+        else renderCustomerChatBox();
         showToast('Chat history clear ho gayi.', 'success');
       } catch (err) {
         showToast(err.message || 'Chat clear nahi hui.','error');
