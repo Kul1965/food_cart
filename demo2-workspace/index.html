@@ -5245,7 +5245,7 @@ end $;</pre>
           <div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-black/20 p-2"><p class="text-[10px] text-emerald-200">कुल खरिद</p><b class="text-sm text-white">₹${customerBills.reduce((n,x)=>n+Number(x.bill.grandTotal||0),0).toFixed(2)}</b></div><div class="rounded-xl bg-black/20 p-2"><p class="text-[10px] text-emerald-200">बिल संख्या</p><b class="text-sm text-white">${customerBills.length}</b></div></div>
           ${customerBills.slice().reverse().map(({order:o,bill:b})=>`<div class="rounded-xl border border-emerald-700/40 bg-black/20 p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><b class="block text-xs text-amber-200">${String(o.billId||b.billNo||b.id).replace(/[&<>"]/g,'')}</b><span class="block text-[10px] text-emerald-200">${new Date(b.date||o.date).toLocaleDateString('ne-NP')} • ${String(b.paymentStatus||o.paymentStatus||'भुक्तानी बाँकी').replace(/[&<>"]/g,'')}</span><span class="block text-[10px] text-white/80">₹${Number(b.grandTotal||0).toFixed(2)}</span></div><button onclick="viewOnlineOrderBill('${encodeURIComponent(String(o.id))}')" class="pill-gold shrink-0 px-3 py-1.5 rounded-lg text-[10px]">बिल हेर्नुहोस्</button></div>`).join('')}
         </section>` : '';
-      box.innerHTML = historyHtml + orders.map(o => {
+      box.innerHTML = orders.map(o => {
         const stepIdx = ORDER_STATUS_FLOW.indexOf(o.status);
         const dt = new Date(o.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         return `
@@ -5255,10 +5255,13 @@ end $;</pre>
               <span class="font-mono-num font-black text-sm text-[#f5b921]">Rs ${o.grandTotal}</span>
             </div>
             <p class="text-xs text-white/90">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
-            ${o.billId ? `<div class="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-950/20 p-2"><span class="text-[10px] text-amber-200">🧾 Bill: ${o.billId} • ${o.paymentStatus || 'Payment Pending'}</span><button onclick="viewOnlineOrderBill('${o.id}')" class="pill-gold px-3 py-1 rounded-lg text-[10px]">View Bill / PDF</button></div>` : '<p class="text-[10px] text-emerald-300">Bill confirmation ke baad yahan milegi.</p>'}
             ${o.porterArrivedAt && o.status !== 'Delivered' ? `<div class="rounded-xl border border-cyan-500/50 bg-cyan-950/30 p-3 space-y-2"><p class="text-xs text-cyan-100">🛵 Porter pahunch gaye hain. OTP Messenger mein bhejein.</p><button onclick="customerGenerateDeliveryOtp('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Messenger mein OTP bhejein</button></div>` : ''}
             ${o.status === 'Delivered' ? (o.customerConfirmedAt ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/50 p-3 text-xs text-emerald-200">✅ Aapne delivery confirm kar di • ${new Date(o.customerConfirmedAt).toLocaleString('en-IN')}</div>` : `<div class="rounded-xl border border-amber-500/60 bg-amber-950/40 p-3 space-y-2"><p class="text-xs font-bold text-amber-200">📦 OTP verify ho gaya. Kya poora saman mil gaya?</p><button onclick="confirmCustomerDelivery('${encodeURIComponent(String(o.id))}')" class="pill-gold w-full py-2.5 rounded-xl text-xs font-extrabold">✅ Haan, Saman Mil Gaya</button></div>`) : ''}
             ${o.assignedPorterName ? `<div class="rounded-xl border border-emerald-500/60 bg-emerald-950/60 p-3"><p class="text-[10px] font-bold text-emerald-300">🛵 तपाईंको डेलिभरी सहयोगी</p><p class="text-sm font-extrabold text-amber-300 mt-1">${escapeChatText(o.assignedPorterName)}</p><p class="text-xs text-emerald-100 mt-1">तपाईंको सामान ${escapeChatText(o.assignedPorterName)} जीले लिएर आउँदै हुनुहुन्छ।</p>${o.assignedPorterPhone ? `<a class="text-xs text-cyan-300 underline" href="tel:${String(o.assignedPorterPhone).replace(/[^+0-9]/g,'')}">📞 पोर्टरलाई फोन गर्नुहोस्: ${escapeChatText(o.assignedPorterPhone)}</a>` : ''}</div>` : ''}
+            <div class="rounded-xl border border-cyan-500/40 bg-cyan-950/25 p-3">
+              <p class="text-xs font-extrabold text-cyan-100">🛍️ तपाईंको सामानको जम्मा रकम ₹${Number(o.grandTotal || 0).toFixed(2)} भएको छ। / Your order total is ₹${Number(o.grandTotal || 0).toFixed(2)}.</p>
+              <p class="text-[11px] text-emerald-100 mt-1">${o.status === 'Pending' ? 'तपाईंको अर्डर प्राप्त भयो। पुष्टि हुन बाँकी छ। / Your order has been received and is awaiting confirmation.' : o.status === 'Confirmed' ? 'तपाईंको अर्डर पुष्टि भयो। सामान तयार गरिँदैछ। / Your order is confirmed. Your items are being prepared.' : o.status === 'Packed' ? 'तपाईंको सामान प्याक भइसकेको छ। पठाउने तयारी हुँदैछ। / Your items are packed and getting ready to go.' : o.status === 'Out for Delivery' ? 'तपाईंको सामान लिएर डेलिभरी सहयोगी आउँदै हुनुहुन्छ। / Your items are on the way with the delivery person.' : o.status === 'Delivered' ? 'तपाईंको सामान डेलिभर भयो। / Your items have been delivered.' : 'तपाईंको अर्डरको अवस्था अपडेट हुँदैछ। / Your order status is being updated.'}</p>
+            </div>
             <div class="bg-[#051e16] p-3 rounded-xl border border-emerald-800">
               <div class="flex items-center justify-between text-[10px] font-bold mb-2">
                 <span class="text-emerald-300">Status:</span><span class="text-[#f5b921] uppercase">${o.status}</span>
@@ -5274,7 +5277,7 @@ end $;</pre>
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + historyHtml;
     }
 
     function escapeChatText(value) {
