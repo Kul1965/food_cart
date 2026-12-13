@@ -364,7 +364,7 @@ main > [hidden]{display:none!important}
 #customerRecipeCards .customer-recipe-card .food-photo,
 #customerFeaturedRecipes .customer-recipe-card .food-photo{height:138px!important}
 #customerRecipeCards .customer-recipe-card .food-photo img,
-#customerFeaturedRecipes .customer-recipe-card .food-photo img{width:100%;height:100%;object-fit:cover}
+#customerFeaturedRecipes .customer-recipe-card .food-photo img{width:100%;height:100%;object-fit:contain!important;background:#041b15}
 #customerRecipeCards .customer-recipe-card .food-info,
 #customerFeaturedRecipes .customer-recipe-card .food-info{padding:8px 9px!important}
 #customerRecipeCards .customer-recipe-card .chef-note,
@@ -1723,13 +1723,13 @@ function renderCustomerRecipeCard(r,a=[],preview=false){
  return '<article class="customer-recipe-card"><div class="food-photo">'+(r.photo_url?'<img src="'+escapeMember(r.photo_url)+'" alt="'+escapeMember(r.name)+'" loading="lazy">':'<div style="height:100%;display:grid;place-items:center;font-size:48px">🍲</div>')+'<h3 class="food-photo-title">'+escapeMember(r.name)+'</h3></div><div class="food-info"><div class="food-rating"><span>'+(avg?'⭐ '+avg.toFixed(1)+' / 5 · '+a.length+' reviews':'☆ New dish · No reviews')+'</span><strong class="food-price">Rs '+Number(r.selling_price).toFixed(2)+'</strong></div><p class="food-description">'+escapeMember(r.description||"Freshly prepared with care.")+'</p>'+(r.chef_recommendation?'<p class="chef-note">👨‍🍳 Chef recommends: '+escapeMember(r.chef_recommendation)+'</p>':"")+'<div class="recipe-meta-line">'+(r.prep_time?'⏱ '+escapeMember(r.prep_time):"")+(r.servings?' · 🍽 Serves '+r.servings:"")+'</div>'+reviewList+'<div class="recipe-review-box"><div class="recipe-review-inputs"><select class="rating-select" data-rate="'+r.id+'"><option value="">Rate</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><input class="recipe-review-text" type="text" data-review="'+r.id+'" placeholder="Write a short review…"></div><div class="food-actions" data-food-actions="'+r.id+'"><button type="button" class="add-to-cart-btn" data-card-add="'+r.id+'">＋ Add to Cart</button><div class="food-qty-stepper" data-food-stepper="'+r.id+'" hidden><button type="button" data-card-minus="'+r.id+'" aria-label="Decrease quantity">−</button><span class="card-qty" data-card-qty="'+r.id+'">0</span><button type="button" data-card-plus="'+r.id+'" aria-label="Increase quantity">＋</button></div><button type="button" class="review-submit-btn" data-review-save="'+r.id+'">Submit Review</button></div></div></div></article>';
 }
 function applySalesmanCounterMode(){
- const isSalesman=window.fcCurrentProfile?.role==="salesman";
+ const isCounter=["admin","salesman"].includes(window.fcCurrentProfile?.role);
  const page=$("#customerMenuPage");
- if(page){const h=page.querySelector("h1"),sub=page.querySelector(".sub");if(h)h.textContent=isSalesman?"🧾 Counter Billing · Food Menu":"🍽️ Today's Food Menu";if(sub)sub.textContent=isSalesman?"Dish select karein, cart mein add karein, customer aur table number bharke bill banayein.":"Poora dish detail, clear price, ratings aur direct order";}
+ if(page){const h=page.querySelector("h1"),sub=page.querySelector(".sub");if(h)h.textContent=isCounter?"🧾 Counter Billing · Food Menu":"🍽️ Today's Food Menu";if(sub)sub.textContent=isCounter?"Dish select karein, cart mein add karein, customer aur table number bharke bill banayein.":"Poora dish detail, clear price, ratings aur direct order";}
  const table=$("#counterTableField"),addr=$("#checkoutAddressField"),loc=$("#deliveryLocationField"),contact=$("#checkoutContact"),contactField=$("#checkoutContactField"),btn=$("#placeFoodOrder");
- if(table)table.hidden=!isSalesman;if(addr)addr.hidden=isSalesman;if(loc)loc.hidden=isSalesman;if(contactField)contactField.hidden=isSalesman;if(contact){contact.required=!isSalesman;contact.placeholder="Mobile number";}
- if(btn)btn.textContent=isSalesman?"Create Counter Bill":"Place Order";
- const cartTitle=$("#customerCartOverlayContent")?.querySelector(".checkout-panel h2");if(cartTitle)cartTitle.textContent=isSalesman?"🛒 Counter Cart":"🛒 My Cart";const overlayTitle=$("#customerCartOverlay header b");if(overlayTitle)overlayTitle.textContent=isSalesman?"🧾 Counter Billing":"🛒 Your Cart & Checkout";
+ if(table)table.hidden=!isCounter;if(addr)addr.hidden=isCounter;if(loc)loc.hidden=isCounter;if(contactField)contactField.hidden=isCounter;if(contact){contact.required=!isCounter;contact.placeholder="Mobile number";}
+ if(btn)btn.textContent=isCounter?"Create Counter Bill":"Place Order";
+ const cartTitle=$("#customerCartOverlayContent")?.querySelector(".checkout-panel h2");if(cartTitle)cartTitle.textContent=isCounter?"🛒 Counter Cart":"🛒 My Cart";const overlayTitle=$("#customerCartOverlay header b");if(overlayTitle)overlayTitle.textContent=isCounter?"🧾 Counter Billing":"🛒 Your Cart & Checkout";
 }
 async function loadCustomerMenu(){
  const root=$("#customerRecipeCards");if(!root)return;root.innerHTML='<div class="member-loading">Food menu loading…</div>';
@@ -1763,18 +1763,18 @@ async function loadCheckoutProfile(){const {data:{session}}=await sb.auth.getSes
 $("#customerCheckoutForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!customerCart.length){toast("Cart empty hai");return;}
- const isSalesman=window.fcCurrentProfile?.role==="salesman";
+ const isCounter=["admin","salesman"].includes(window.fcCurrentProfile?.role);
  const name=$("#checkoutName").value.trim(),contact=$("#checkoutContact").value.trim(),tableNo=$("#checkoutTableNo")?.value.trim()||"",addressDetails=$("#checkoutAddress").value.trim(),address=[addressDetails,deliveryPlaceLabel].filter(Boolean).join(", ");
  if(!name){toast("Customer name zaroor bharein");return;}
- if(isSalesman){if(!tableNo){toast("Table number zaroor bharein");return;}}
+ if(isCounter){if(!tableNo){toast("Table number zaroor bharein");return;}}
  else{
   if(!contact||(!deliveryPlaceLabel&&!addressDetails)){toast("Name, contact aur delivery area/address zaroor bharein");return;}
   if(!deliveryCoords||!deliveryPinConfirmed){toast("Map par ghar ki jagah ka pin set karke Confirm Location dabayein");$("#deliveryLocationPreview").hidden=false;return;}
  }
- const btn=$("#placeFoodOrder");btn.disabled=true;btn.textContent=isSalesman?"Creating Bill…":"Placing Order…";
+ const btn=$("#placeFoodOrder");btn.disabled=true;btn.textContent=isCounter?"Creating Bill…":"Placing Order…";
  try{
   const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("Pehle login karein");
-  if(isSalesman){
+  if(isCounter){
    const {data:counterOrderId,error:counterError}=await sb.rpc("fc_place_counter_order",{p_customer_name:name,p_customer_contact:"",p_table_number:tableNo,p_items:customerCart.map(x=>({recipe_id:x.id,qty:x.qty}))});
    if(counterError)throw counterError;if(!counterOrderId)throw new Error("Counter bill create nahi hua");
    customerCart=[];renderCustomerCart();closeCustomerCart();$("#customerCheckoutForm").reset();$("#checkoutTableNo").value="";
@@ -1783,8 +1783,8 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
   const {data:orderId,error}=await sb.rpc("fc_place_food_order",{p_customer_name:name,p_customer_contact:contact,p_delivery_address:address,p_delivery_latitude:deliveryCoords.latitude,p_delivery_longitude:deliveryCoords.longitude,p_items:customerCart.map(x=>({recipe_id:x.id,qty:x.qty}))});
   if(error)throw error;if(!orderId)throw new Error("Database ne order confirmation nahi diya");
   customerCart=[];deliveryCoords=null;deliveryPlaceLabel="";deliverySearchResults=[];deliveryPinConfirmed=false;if(deliveryMap){deliveryMap.remove();deliveryMap=null;deliveryMarker=null;}renderCustomerCart();closeCustomerCart();$("#customerCheckoutForm").reset();$("#deliveryLocationPreview").hidden=true;$("#deliveryLocationStatus").textContent="Order ke liye delivery address aur map pin confirm karein.";toast("Order #"+String(orderId).slice(0,8)+" placed · Admin ko mil gaya");await loadCustomerOrders();
- }catch(err){toast((isSalesman?"Bill":"Order")+" create nahi hua: "+(err?.message||"Unknown error"));}
- finally{btn.disabled=false;btn.textContent=isSalesman?"Create Counter Bill":"Place Order";}
+ }catch(err){toast((isCounter?"Bill":"Order")+" create nahi hua: "+(err?.message||"Unknown error"));}
+ finally{btn.disabled=false;btn.textContent=isCounter?"Create Counter Bill":"Place Order";}
 });
 
 function navigate(tab){
@@ -2060,3 +2060,10 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
 </script>
 </body>
 </html>
+
+/* Recipe photos: show the complete dish without cropping, on every screen size */
+#customerRecipeCards .customer-recipe-card .food-photo,
+#customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(145px,28vw,210px)!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;background:#041b15!important;overflow:hidden!important}
+#customerRecipeCards .customer-recipe-card .food-photo img,
+#customerFeaturedRecipes .customer-recipe-card .food-photo img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:0!important}
+@media(max-width:520px){#customerRecipeCards .customer-recipe-card .food-photo,#customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(132px,38vw,176px)!important}}
