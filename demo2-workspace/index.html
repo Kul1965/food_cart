@@ -3444,9 +3444,9 @@ end $;</pre>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button onclick="openAdminChatForCustomer(decodeURIComponent('${encodeURIComponent(String(o.customerPhone||''))}'), decodeURIComponent('${encodeURIComponent(String(o.customerName||''))}'))" class="pill-dark px-3 py-1.5 rounded-xl text-xs">💬 Chat Customer</button>
               <div class="flex flex-wrap gap-2 items-center">
-                ${nextStatus && o.status !== 'Returned'
-                  ? `<button onclick="advanceOrderStatus('${orderKey}', '${nextStatus}')" class="pill-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Mark "${nextStatus}" ➔</button>`
-                  : (o.status === 'Returned' ? `<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>` : `<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>`)}
+                \${nextStatus && o.status !== 'Returned' && !(o.deliveryType === 'Home Delivery' && ['Out for Delivery','Delivered'].includes(nextStatus))
+                  ? \`<button onclick="advanceOrderStatus('\${orderKey}', '\${nextStatus}')" class="pill-gold px-3.5 py-1.5 rounded-xl text-xs font-extrabold">Mark "\${nextStatus}" ➔</button>\`
+                  : (o.status === 'Returned' ? \`<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>\` : o.deliveryType === 'Home Delivery' && o.status === 'Packed' ? \`<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Porter: Dispatch</span>\` : o.deliveryType === 'Home Delivery' && o.status === 'Out for Delivery' ? \`<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Customer OTP</span>\` : \`<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>\`)}
                 ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-rose-400/60 text-rose-200 bg-rose-950/40">↩ Return / Cancel</button>` : ''}
               </div>
             </div>
@@ -3809,7 +3809,14 @@ end $;</pre>
       orderId = decodeURIComponent(String(orderId || ''));
       const order = appState.onlineOrders.find(o => o.id === orderId);
       if (!order || order.status === 'Returned') return;
-      if (['Confirmed','Packed','Out for Delivery','Delivered'].includes(nextStatus) && !ensureOnlineOrderBill(order)) return;
+      const currentStep = ORDER_STATUS_FLOW.indexOf(order.status);
+      if (ORDER_STATUS_FLOW.indexOf(nextStatus) !== currentStep + 1) {
+        showToast('Order status ek-ek karke aage badhega. Pehle pichhla step complete karein.', 'warning'); return;
+      }
+      if (order.deliveryType === 'Home Delivery' && ['Out for Delivery','Delivered'].includes(nextStatus)) {
+        showToast(nextStatus === 'Out for Delivery' ? 'Out for Delivery Porter ke dispatch button se hoga.' : 'Delivered sirf customer OTP verify hone par hoga.', 'warning'); return;
+      }
+      if (['Confirmed','Packed'].includes(nextStatus) && !ensureOnlineOrderBill(order)) return;
       order.status = nextStatus;
       if (nextStatus === 'Delivered') order.accounted = true;
       appState.messages.push({
@@ -4883,7 +4890,7 @@ end $;</pre>
           const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           const address=String(o.address||'');
           const map=address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address):'';
-          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+(o.deliveredAt?'<p class="text-xs text-emerald-300 font-bold">✅ OTP verified • Delivered</p>':o.porterArrivedAt?'<div class="space-y-2"><p class="text-xs text-amber-200">Customer Messenger se 6-digit OTP lein.</p><input id="porter-otp-'+esc(o.id)+'" inputmode="numeric" maxlength="6" placeholder="6 digit OTP" class="w-full rounded-xl bg-black/40 border border-amber-500/50 p-2 text-center tracking-[0.4em] text-white"/><button onclick="porterVerifyDeliveryOtp(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Verify OTP & Complete Delivery</button></div>':'<button onclick="porterMarkArrived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📍 Customer ke paas pahunch gaya</button>')+(o.paymentStatus!=='PAID' && !o.paymentReportedAt && /COD|CASH|PAY ON DELIVERY|UPI|QR/i.test(String(o.payMethod||'')) ? '<button onclick="porterReportPaymentReceived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-dark w-full py-2 rounded-xl text-xs font-extrabold border border-amber-400/50">💰 Cash / UPI रकम प्राप्ति जानकारी — Admin लाई पठाउनुहोस्</button>' : (o.paymentStatus==='PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ भुक्तानी पुष्टि भयो</p>' : ''))+'</article>';
+          return '<article class="rounded-2xl border border-emerald-500/50 bg-black/25 p-3 space-y-2"><div class="flex justify-between gap-2"><b class="text-amber-300 text-xs">'+esc(o.id)+'</b><span class="text-[10px] text-cyan-300">'+esc(o.status)+'</span></div><p class="text-sm font-bold text-white">'+esc(o.customerName)+'</p><p class="text-xs text-emerald-200">📞 '+esc(o.customerPhone)+'</p><p class="text-xs text-emerald-100">📍 '+esc(address||'Address not available')+'</p>'+(map?'<a class="text-xs text-cyan-300 underline" target="_blank" rel="noopener" href="'+map+'">Open delivery location</a>':'')+'<p class="text-xs text-white">'+(o.items||[]).map(x=>esc(x.name)+' × '+esc(x.qty)).join(', ')+'</p>'+(o.customerPhone?'<a class="inline-block pill-dark px-3 py-1.5 rounded-lg text-xs" href="tel:'+String(o.customerPhone).replace(/[^+0-9]/g,'')+'">📞 Call Customer</a>':'')+(o.porterArrivedAt?'<div class="space-y-2"><p class="text-xs text-amber-200">Customer Messenger se 6-digit OTP lein.</p><input id="porter-otp-'+esc(o.id)+'" inputmode="numeric" maxlength="6" placeholder="6 digit OTP" class="w-full rounded-xl bg-black/40 border border-amber-500/50 p-2 text-center tracking-[0.4em] text-white"/><button onclick="porterVerifyDeliveryOtp(\\''+encodeURIComponent(String(o.id))+'\\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">🔐 Verify OTP & Complete Delivery</button></div>':o.porterDepartedAt?'<button onclick="porterMarkArrived(\\''+encodeURIComponent(String(o.id))+'\\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📍 Customer ke paas pahunch gaya</button>':String(o.status)==='Packed'?'<button onclick="porterMarkDeparted(\\''+encodeURIComponent(String(o.id))+'\\')" class="pill-gold w-full py-2 rounded-xl text-xs font-extrabold">📦 Saman lekar dukaan se nikla / Start Delivery</button>':'<p class="text-xs text-amber-200">Admin se order Packed hone ka intezar karein. Uske baad dispatch button aayega.</p>')+(o.paymentStatus!=='PAID' && !o.paymentReportedAt && /COD|CASH|PAY ON DELIVERY|UPI|QR/i.test(String(o.payMethod||'')) ? '<button onclick="porterReportPaymentReceived(\''+encodeURIComponent(String(o.id))+'\')" class="pill-dark w-full py-2 rounded-xl text-xs font-extrabold border border-amber-400/50">💰 Cash / UPI रकम प्राप्ति जानकारी — Admin लाई पठाउनुहोस्</button>' : (o.paymentStatus==='PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ भुक्तानी पुष्टि भयो</p>' : ''))+'</article>';
         }).join(''):'<p class="text-xs text-emerald-300">अहिले कुनै अर्डर तोकिएको छैन। एडमिनले अर्डर तोकेपछि यहाँ देखिन्छ।</p>';
         const todayKey=new Date().toLocaleDateString('en-CA');
         const todaySessions=myStaffSessions.filter(x=>x.started_at && new Date(x.started_at).toLocaleDateString('en-CA')===todayKey);
@@ -4901,6 +4908,19 @@ end $;</pre>
         if(history)history.innerHTML='<p class="text-xs text-rose-300">'+String(err.message||err).replace(/[&<>]/g,'')+'</p>';
         showToast(err.message||'Staff dashboard load nahi hua.','error');
       }
+    }
+
+    async function porterMarkDeparted(encodedOrderId) {
+      const orderId = decodeURIComponent(String(encodedOrderId || ''));
+      if (!orderId || authenticatedProfile?.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.functions.invoke('demo2-accounts', { body: { action: 'porter_departed', order_id: orderId } });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        showToast(data.message || 'Saman dukaan se dispatch ho gaya.', 'success');
+        await loadMyStaffDashboard();
+      } catch (err) { console.error(err); showToast(err.message || 'Dispatch update failed.', 'error'); }
     }
 
     async function porterMarkArrived(encodedOrderId) {
