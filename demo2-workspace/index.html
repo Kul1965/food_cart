@@ -2445,6 +2445,7 @@ end $;</pre>
           loginUserId: c.login_user_id || null
         }));
         localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        customerDirectoryCloudReady = true;
       } catch (err) {
         console.warn('Admin customer directory cloud refresh:', err.message);
         showToast('ग्राहक सूची Cloud बाट ल्याउन सकिएन: ' + (err.message || ''), 'warning');
@@ -4247,6 +4248,7 @@ end $;</pre>
         closeModal('admin-auth-modal');
         switchAppMode('admin');
         restoreLastAdminTab();
+                      setTimeout(() => refreshAdminCustomerDirectory(), 0);
         showToast('Admin secure login successful!', 'success');
       } catch (err) {
         errorEl.textContent = err.message || 'Login failed';
@@ -6074,6 +6076,8 @@ end $;</pre>
       }
     }
 
+    let customerDirectoryCloudReady = false;
+
     async function syncCustomerDirectoryToSupabase(client, customers) {
       if (!Array.isArray(customers) || !customers.length) return;
       const { data: existingRows, error: readError } = await client.from('retail_customers')
@@ -6126,7 +6130,7 @@ end $;</pre>
       }
       const client = supabaseClient;
       const writeTask = async () => {
-        await syncCustomerDirectoryToSupabase(client, appState.customers || []);
+        if (customerDirectoryCloudReady) await syncCustomerDirectoryToSupabase(client, appState.customers || []);
         const snapshot = JSON.parse(JSON.stringify(appState));
         // Customer records live only in retail_customers; keep the browser copy as a cache.
         delete snapshot.customers;
