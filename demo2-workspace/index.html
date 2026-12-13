@@ -4914,6 +4914,18 @@ end $;</pre>
       }
     }
 
+    async function edgeFunctionErrorMessage(error, fallback) {
+      try {
+        const response = error?.context;
+        if (response && typeof response.clone === 'function') {
+          const body = await response.clone().json();
+          if (body?.error) return String(body.error);
+          if (body?.message) return String(body.message);
+        }
+      } catch (_) {}
+      return error?.message || fallback;
+    }
+
     async function porterMarkDeparted(encodedOrderId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
       if (!orderId || authenticatedProfile?.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
@@ -4924,7 +4936,7 @@ end $;</pre>
         if (data?.error) throw new Error(data.error);
         showToast(data.message || 'Saman dukaan se dispatch ho gaya.', 'success');
         await loadMyStaffDashboard();
-      } catch (err) { console.error(err); showToast(err.message || 'Dispatch update failed.', 'error'); }
+      } catch (err) { console.error(err); showToast(await edgeFunctionErrorMessage(err, 'Dispatch update failed.'), 'error'); }
     }
 
     async function porterMarkArrived(encodedOrderId) {
@@ -4932,7 +4944,7 @@ end $;</pre>
       if (!orderId || !authenticatedProfile || authenticatedProfile.dutyRole !== 'PORTER') return showToast('Porter login required.', 'warning');
       try { const client = await waitForAuthClient(); const {data,error}=await client.functions.invoke('demo2-accounts',{body:{action:'porter_arrived',order_id:orderId}});
         if(error)throw error;if(data?.error)throw new Error(data.error);showToast(data.message||'ग्राहकको स्थानमा पुगेको जानकारी र OTP पठाइयो / Arrival saved and OTP sent to customer.','success');await loadMyStaffDashboard();
-      } catch(err){console.error(err);showToast(err.message||'Arrival update failed.','error');}
+      } catch(err){console.error(err);showToast(await edgeFunctionErrorMessage(err,'Arrival update failed.'),'error');}
     }
     async function porterReportPaymentReceived(encodedOrderId) {
       const orderId = decodeURIComponent(String(encodedOrderId || ''));
