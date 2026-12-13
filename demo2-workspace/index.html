@@ -2294,6 +2294,16 @@ end $;</pre>
           const cleanPhone = phone.replace(/\D/g, '').slice(-10);
           if (appState.customers.some(c => c.id !== editId && cleanPhone && String(c.phone || '').replace(/\D/g,'').endsWith(cleanPhone))) throw new Error('Ye mobile number kisi aur customer ka hai.');
           customer.name = name; customer.phone = cleanPhone || phone; customer.address = address;
+          if (customer.loginUserId || customer.retailCustomerId) {
+            const client = await waitForAuthClient();
+            let updateQuery = client.from('retail_customers')
+              .update({ name, phone: customer.phone, address });
+            updateQuery = customer.loginUserId
+              ? updateQuery.eq('login_user_id', customer.loginUserId)
+              : updateQuery.eq('id', customer.retailCustomerId);
+            const { error: cloudUpdateError } = await updateQuery;
+            if (cloudUpdateError) throw cloudUpdateError;
+          }
           await saveAdminDirectoryPhoto(customer);
           saveState(true); cancelCustomerDirectoryEdit(); renderAll();
           showToast('Customer details update ho gayi.', 'success');
@@ -2384,19 +2394,28 @@ end $;</pre>
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
         const linkedRows = (data.retail_customers || []).filter(c => c.login_user_id && !c.is_walkin);
+        const customerDigits = value => String(value || '').replace(/[^0-9]/g, '');
+        const customerNameKey = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
         linkedRows.forEach(c => {
-          const digits = String(c.phone || '').replace(/\\D/g, '').slice(-10);
-          const existing = appState.customers.find(x =>
-            String(x.id) === String(c.id) ||
-            (digits && String(x.phone || '').replace(/\\D/g, '').slice(-10) === digits)
-          );
+          const digits = customerDigits(c.phone);
+          const nameKey = customerNameKey(c.name);
+          const existing = appState.customers.find(x => {
+            if (String(x.id) === String(c.id) || String(x.retailCustomerId || '') === String(c.id)) return true;
+            const oldDigits = customerDigits(x.phone);
+            if (!digits || !oldDigits) return false;
+            if (oldDigits === digits) return true;
+            return nameKey && customerNameKey(x.name) === nameKey &&
+              oldDigits.slice(-9) === digits.slice(-9);
+          });
           if (existing) {
             if (!existing.address && c.address) existing.address = c.address;
             if (!existing.phone && c.phone) existing.phone = c.phone;
             existing.loginUserId = c.login_user_id;
+            existing.retailCustomerId = String(c.id);
           } else {
             appState.customers.push({
-              id: String(c.id), name: String(c.name || 'Customer'), phone: String(c.phone || ''),
+              id: String(c.id), retailCustomerId: String(c.id),
+              name: String(c.name || 'Customer'), phone: String(c.phone || ''),
               address: String(c.address || ''), points: 0, totalOrders: 0, totalSpend: 0,
               lastActive: c.last_active || new Date().toISOString(), loginUserId: c.login_user_id
             });
