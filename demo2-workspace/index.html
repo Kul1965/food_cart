@@ -179,7 +179,12 @@
     #atab-billing .billing-title-block { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; }
     #atab-billing .billing-page-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(14px, 3.2vw, 20px) !important; line-height:1.25 !important; }
     #atab-billing .billing-title-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; }
-        #staff-mode-wrapper.porter-mode{padding-bottom:86px}
+        .porter-page-card{position:relative;min-width:0;overflow:visible;border:1px solid rgba(52,211,153,.42);background:linear-gradient(155deg,rgba(9,62,45,.96),rgba(3,27,20,.98));box-shadow:0 12px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)}
+    .porter-page-card:before{content:"";display:block;width:46px;height:3px;border-radius:99px;background:linear-gradient(90deg,#f5b921,#10b981);margin:0 0 9px 1px}
+    #staff-mode-wrapper.porter-mode main{display:block;max-width:760px;padding:12px 12px 18px}
+    #staff-mode-wrapper.porter-mode main>[data-porter-tab]{margin-bottom:12px}
+    #staff-mode-wrapper.porter-mode .porter-page-card .staff-panel,#staff-mode-wrapper.porter-mode .porter-page-card .staff-welcome-card{box-shadow:none}
+    #staff-mode-wrapper.porter-mode{padding-bottom:86px}
     #porter-bottom-nav .porter-nav-btn{border:1px solid transparent;transition:background .15s ease,color .15s ease}
     #porter-bottom-nav .porter-nav-btn.active{background:linear-gradient(145deg,#0d4935,#06291e);border-color:#d6a928;color:#fcd34d;box-shadow:inset 0 1px #ffffff18,0 3px 10px #0005}
     /* Staff portal: polished dark-mode profile, attendance and history cards. */
@@ -1535,7 +1540,8 @@ end $;</pre>
       </div>
     </header>
     <main class="max-w-5xl mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 items-start">
-      <section data-porter-tab="account" class="staff-welcome-card rounded-3xl p-4 sm:p-5">
+      <div data-porter-tab="account" class="porter-page-card rounded-3xl p-3 sm:p-4 space-y-3 lg:col-span-2">
+      <section class="staff-welcome-card rounded-2xl p-4 sm:p-5">
         <div class="flex items-center gap-4">
           <div class="staff-avatar-wrap"><div id="staff-self-avatar" class="staff-avatar">👤</div><span class="staff-avatar-online"></span></div>
           <div class="min-w-0 flex-1">
@@ -1549,7 +1555,7 @@ end $;</pre>
         </div>
         <div class="staff-welcome-foot"><span>SMART RETAIL TEAM</span><span>✦ TRUST • SERVICE • TEAMWORK</span></div>
       </section>
-      <section data-porter-tab="account" class="staff-panel rounded-3xl p-4 space-y-3">
+      <section class="staff-panel rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">TODAY'S ATTENDANCE</p><h3 class="text-lg font-black text-amber-300">🕒 My Duty</h3></div><span id="staff-self-status" class="staff-duty-pill">Checking…</span></div>
         <div class="grid grid-cols-2 gap-2">
           <div class="staff-stat-tile"><p class="text-[10px] text-cyan-300 font-bold">🟢 DUTY STARTED</p><p id="staff-self-start" class="mt-2 text-xs sm:text-sm font-bold text-white">—</p></div>
@@ -1558,7 +1564,8 @@ end $;</pre>
         <div class="staff-rate-strip"><span class="text-sm text-emerald-100">💰 Hourly rate</span><strong id="staff-self-rate" class="text-lg font-black text-yellow-300">₹0.00</strong></div>
         <div class="staff-duty-note"><span class="text-xl">🔐</span><div><p class="text-sm font-bold text-white">Duty control Admin ke paas hai</p><p class="text-[11px] text-emerald-200/75 mt-1">Yahan aap apna current status, duty timing aur salary details dekh sakte hain.</p></div></div>
       </section>
-      <section data-porter-tab="orders" id="porter-assigned-panel" class="staff-panel rounded-3xl p-3 space-y-2 hidden lg:col-span-2">
+      </div>
+      <section data-porter-tab="orders" id="porter-assigned-panel" class="porter-page-card rounded-3xl p-3 sm:p-4 space-y-3 hidden lg:col-span-2">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">पोर्टर कार्यक्षेत्र</p><h3 class="text-lg font-black text-amber-300">🛵 डेलिभरी केन्द्र</h3></div><span class="text-[10px] text-emerald-300">प्रत्यक्ष अपडेट</span></div>
         <div class="grid grid-cols-2 gap-1.5">
           <div class="staff-stat-tile !p-2"><p class="text-[9px] text-cyan-300 font-bold">📦 बाँकी अर्डर</p><p id="porter-open-count" class="mt-0.5 text-lg font-black text-white">0</p></div>
@@ -1571,7 +1578,7 @@ end $;</pre>
           <aside class="lg:col-span-2 rounded-2xl border border-amber-500/30 bg-black/20 p-3 space-y-2"><h4 class="text-sm font-extrabold text-amber-200">💳 ड्युटी तथा भुक्तानी रेकर्ड</h4><p class="text-[10px] text-emerald-200">ड्युटी सेसनमा सुरक्षित भएको हिसाब</p><div id="porter-transaction-record" class="space-y-2"><p class="text-xs text-emerald-300">रेकर्ड लोड हुँदैछ…</p></div></aside>
         </div>
       </section>
-      <section data-porter-tab="chat" id="porter-messenger-panel" class="staff-panel rounded-3xl p-3 space-y-2 hidden lg:col-span-2">
+      <section data-porter-tab="chat" id="porter-messenger-panel" class="porter-page-card rounded-3xl p-3 sm:p-4 space-y-3 hidden lg:col-span-2">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-cyan-300">DIRECT ADMIN CHAT</p><h3 class="text-lg font-black text-amber-300">💬 Admin Messenger</h3></div><span id="porter-chat-live-status" class="text-[10px] text-emerald-300">● Connecting</span></div>
         <p class="text-xs text-emerald-200">Admin se seedhi private baat karein. Naya message aate hi sound aur alert milega.</p>
         <div id="porter-chat-messages" class="card-3d p-3 h-[42vh] min-h-[220px] overflow-y-auto space-y-2.5"><p class="text-xs text-emerald-300">Messenger load ho raha hai…</p></div>
@@ -1580,7 +1587,7 @@ end $;</pre>
           <button type="submit" class="pill-gold px-4 py-2.5 rounded-xl text-xs font-black shrink-0">Send ➤</button>
         </form>
       </section>
-      <section data-porter-tab="history" class="staff-panel rounded-3xl p-4 space-y-3 lg:col-span-2">
+      <section data-porter-tab="history" class="porter-page-card rounded-3xl p-4 sm:p-5 space-y-3 hidden lg:col-span-2">
         <div class="flex items-center justify-between gap-2"><div><p class="text-[10px] uppercase tracking-[.18em] text-emerald-300">YOUR RECORD</p><h3 class="text-lg font-black text-amber-300">📋 My Duty History</h3></div><button onclick="loadMyStaffDashboard()" class="staff-refresh-btn">↻ Refresh</button></div>
         <div id="staff-self-history" class="grid grid-cols-1 sm:grid-cols-2 gap-2"><p class="text-xs text-emerald-300">Loading…</p></div>
       </section>
