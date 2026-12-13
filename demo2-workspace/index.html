@@ -839,11 +839,13 @@
         <!-- ADMIN TAB 4: ONLINE CUSTOMER ORDERS -->
         <section id="atab-orders" class="hidden space-y-4">
           <div class="flex items-center justify-between">
-            <div>
+            <div class="min-w-0">
               <h2 class="text-lg font-extrabold text-[#f5b921]">🛵 Customer Online Orders</h2>
               <p class="text-xs text-emerald-200/80">Grahako ke online orders confirm karein, pack karein aur deliver karein</p>
             </div>
-            <select id="admin-order-filter" onchange="renderAdminOrders()" class="input-emerald text-xs w-36 py-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="refreshRoleDashboard('admin')" class="pill-gold px-3 py-1.5 rounded-full text-xs font-bold">↻ Refresh</button>
+              <select id="admin-order-filter" onchange="renderAdminOrders()" class="input-emerald text-xs w-36 py-1.5">
               <option value="ALL">All Orders</option>
               <option value="Pending">⏳ Pending</option>
               <option value="Confirmed">✅ Confirmed</option>
@@ -1382,12 +1384,15 @@ end $;</pre>
 
         <!-- CUSTOMER TAB 3: LIVE ORDER TRACKER -->
         <section id="ctab-myorders" class="hidden space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
               <h2 class="text-lg font-extrabold text-[#f5b921]">📦 Live Order Tracking</h2>
               <p class="text-xs text-emerald-200/80">Apne order ka live status dekhein</p>
             </div>
-            <button onclick="openCustomerLoginModal()" class="pill-dark px-3 py-1.5 rounded-full text-xs text-amber-300">🔍 Change Phone</button>
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="refreshRoleDashboard('customer')" class="pill-gold px-3 py-1.5 rounded-full text-xs font-bold">↻ Refresh</button>
+              <button onclick="openCustomerLoginModal()" class="pill-dark px-3 py-1.5 rounded-full text-xs text-amber-300">🔍 Change Phone</button>
+            </div>
           </div>
           <div id="cust-orders-list" class="space-y-3"></div>
         </section>
@@ -3684,6 +3689,39 @@ end $;</pre>
       }
       order.billId = order.billId || bill.billNo || ('INV-' + String(order.id).replace(/^ORD-/, ''));
       return true;
+    }
+
+    async function refreshRoleDashboard(role) {
+      const isAdmin = role === 'admin';
+      if (isAdmin && !(authenticatedProfile?.role === 'ADMIN' && authenticatedProfile?.authRole === 'ADMIN')) {
+        showToast('Admin login required.', 'warning'); return;
+      }
+      if (!isAdmin && !(authenticatedProfile?.role === 'CUSTOMER' && customerSession?.userId)) {
+        showToast('Customer login required.', 'warning'); return;
+      }
+      const buttons = Array.from(document.querySelectorAll('button[onclick="refreshRoleDashboard(\''+role+'\')"]'));
+      buttons.forEach(b => { b.disabled = true; b.dataset.oldText = b.textContent; b.textContent = '↻ Loading…'; });
+      try {
+        const client = await waitForAuthClient();
+        const { data, error } = await client.from('shop_state').select('payload').eq('id','main_shop').maybeSingle();
+        if (error) throw error;
+        if (!data?.payload) throw new Error('Cloud data भेटिएन / Cloud data not found.');
+        appState = {
+          ...appState, ...data.payload,
+          profile: { ...appState.profile, ...(data.payload.profile || {}) },
+          onlineOrders: Array.isArray(data.payload.onlineOrders) ? data.payload.onlineOrders : appState.onlineOrders,
+          sales: Array.isArray(data.payload.sales) ? data.payload.sales : appState.sales
+        };
+        localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+        if (isAdmin) { renderAll(); renderAdminOrders(); renderOnlineBills(); }
+        else { renderCustomerStorefront(); renderCustomerOrders(); }
+        showToast('☁️ Dashboard ताजा भयो / Dashboard refreshed.', 'success');
+      } catch (err) {
+        console.error('Role dashboard refresh failed:', err);
+        showToast('Refresh भएन / Refresh failed: ' + (err.message || ''), 'error');
+      } finally {
+        buttons.forEach(b => { b.disabled = false; b.textContent = b.dataset.oldText || '↻ Refresh'; });
+      }
     }
 
     async function refreshCustomerOrdersFromCloud() {
