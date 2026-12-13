@@ -149,6 +149,17 @@
     #settings-modal { z-index: 100 !important; }
     body { padding-top: var(--app-fixed-stack-height, 220px); }
 
+    /* Admin order controls: aligned, compact single-line groups. */
+    #admin-orders-list .admin-porter-controls{display:flex;align-items:center;gap:8px;min-width:0}
+    #admin-orders-list .admin-porter-controls select{flex:1 1 0;width:1px;min-width:0}
+    #admin-orders-list .admin-porter-controls button{flex:0 0 auto;white-space:nowrap}
+    #admin-orders-list .admin-order-action-row{display:flex;align-items:center;gap:7px;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding:3px 1px 7px;scrollbar-width:thin;scrollbar-color:#10b981 #06251b}
+    #admin-orders-list .admin-order-action-row>button,#admin-orders-list .admin-order-status-buttons>button{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:8px 11px;border-radius:11px;font-size:11px;line-height:1.15}
+    #admin-orders-list .admin-order-status-buttons{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+    #admin-orders-list .admin-order-status-buttons>button{min-width:82px}
+    #admin-orders-list .admin-order-action-row .admin-order-cancel{border:1px solid rgba(251,113,133,.65);color:#fecdd3;background:rgba(76,5,25,.42)}
+    @media(max-width:420px){#admin-orders-list .admin-order-action-row{gap:5px}#admin-orders-list .admin-order-action-row>button,#admin-orders-list .admin-order-status-buttons>button{min-height:35px;padding:7px 9px;font-size:10px}#admin-orders-list .admin-order-status-buttons>button{min-width:76px}}
+
     /* Billing title stays on one line; action buttons sit underneath it. */
     #atab-billing .billing-title-block { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; }
     #atab-billing .billing-page-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(14px, 3.2vw, 20px) !important; line-height:1.25 !important; }
@@ -3471,8 +3482,8 @@ end $;</pre>
               <div class="rounded-xl border border-emerald-500/50 bg-emerald-950/50 p-3 space-y-2">
                 <div class="text-xs font-extrabold text-amber-300">🛵 Porter assign karein</div>
                 ${o.assignedPorterName ? `<p class="text-xs text-emerald-200">Abhi zimmedari: <b class="text-white">${esc(o.assignedPorterName)}</b> ${o.assignedPorterPhone?'• '+esc(o.assignedPorterPhone):''}</p>` : '<p class="text-[11px] text-emerald-200">Order aate hi duty ON Porter chunein. Customer ko naam dikh jayega.</p>'}
-                <div class="flex flex-wrap gap-2">
-                  <select id="porter-pick-${orderKey}" class="input-emerald min-w-0 flex-1 text-xs py-2">
+                <div class="admin-porter-controls">
+                  <select id="porter-pick-${orderKey}" class="input-emerald text-xs py-2">
                     <option value="">Duty ON Porter chunein</option>${porterOptions}
                   </select>
                   <button onclick="assignPorterToOrder('${orderKey}',document.getElementById('porter-pick-${orderKey}').value)" class="pill-gold px-3 py-2 rounded-xl text-xs font-extrabold">Assign & Notify</button>
@@ -3480,17 +3491,19 @@ end $;</pre>
                 ${activePorters.length ? '' : '<p class="text-[10px] text-rose-300">Abhi koi Porter Duty ON nahi hai. Staff page se Raju ji ki Duty ON karein.</p>'}
               </div>` : ''}
             ${o.paymentReportedAt && o.paymentStatus !== 'PAID' ? '<div class="rounded-xl border border-amber-400/50 bg-amber-950/30 p-2.5 text-xs text-amber-200">💰 Porter ले रकम प्राप्त भएको सूचना दिनुभएको छ। Admin पुष्टि बाँकी।<button onclick="adminConfirmOrderPayment(\''+orderKey+'\')" class="pill-gold mt-2 w-full py-2 rounded-lg font-extrabold">✅ भुक्तानी प्राप्त पुष्टि गर्नुहोस्</button></div>' : (o.paymentStatus === 'PAID' ? '<p class="text-xs text-emerald-300 font-bold">✅ Payment PAID</p>' : '')}
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button onclick="openAdminChatForCustomer(decodeURIComponent('${encodeURIComponent(String(o.customerPhone||''))}'), decodeURIComponent('${encodeURIComponent(String(o.customerName||''))}'))" class="pill-dark px-3 py-1.5 rounded-xl text-xs">💬 Chat Customer</button>
-              <div class="flex flex-wrap gap-2 items-center">
-                <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
-                  <button ${o.status === 'Pending' ? `onclick="advanceOrderStatus('${orderKey}', 'Confirmed')"` : 'disabled'} class="${o.status === 'Pending' ? 'pill-gold' : 'pill-dark opacity-60'} px-2.5 py-2 rounded-xl text-[11px] font-extrabold">${idx >= 1 && o.status !== 'Returned' ? '✓ ' : ''}Confirmed</button>
-                  <button ${o.status === 'Confirmed' ? `onclick="advanceOrderStatus('${orderKey}', 'Packed')"` : 'disabled'} class="${o.status === 'Confirmed' ? 'pill-gold' : 'pill-dark opacity-60'} px-2.5 py-2 rounded-xl text-[11px] font-extrabold">${idx >= 2 && o.status !== 'Returned' ? '✓ ' : ''}Packed</button>
-                  <button ${o.status === 'Packed' && o.assignedPorterId ? `onclick="adminRequestPorterDispatch('${orderKey}')"` : 'disabled'} title="Admin request Porter ko Messenger se bhejega; actual dispatch Porter confirm karega." class="${o.status === 'Packed' && o.assignedPorterId ? 'pill-gold' : 'pill-dark opacity-60'} px-2.5 py-2 rounded-xl text-[11px] font-extrabold">${o.status === 'Out for Delivery' || o.status === 'Delivered' ? '✓ ' : ''}Dispatch</button>
+            <div class="pt-1 space-y-1.5">
+              <div class="admin-order-action-row">
+                <button onclick="openAdminChatForCustomer(decodeURIComponent('${encodeURIComponent(String(o.customerPhone||''))}'), decodeURIComponent('${encodeURIComponent(String(o.customerName||''))}'))" class="pill-dark">💬 Chat</button>
+                <div class="admin-order-status-buttons">
+                  <button ${o.status === 'Pending' ? `onclick="advanceOrderStatus('${orderKey}', 'Confirmed')"` : 'disabled'} class="${o.status === 'Pending' ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${idx >= 1 && o.status !== 'Returned' ? '✓ ' : ''}Confirmed</button>
+                  <button ${o.status === 'Confirmed' ? `onclick="advanceOrderStatus('${orderKey}', 'Packed')"` : 'disabled'} class="${o.status === 'Confirmed' ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${idx >= 2 && o.status !== 'Returned' ? '✓ ' : ''}Packed</button>
+                  <button ${o.status === 'Packed' && o.assignedPorterId ? `onclick="adminRequestPorterDispatch('${orderKey}')"` : 'disabled'} title="Admin request Porter ko Messenger se bhejega; actual dispatch Porter confirm karega." class="${o.status === 'Packed' && o.assignedPorterId ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${o.status === 'Out for Delivery' || o.status === 'Delivered' ? '✓ ' : ''}Dispatch</button>
                 </div>
-                ${o.deliveryType === 'Home Delivery' && o.status === 'Packed' ? '<p class="w-full text-[10px] text-amber-300">⏳ Porter apne dashboard se Dispatch dabayega.</p>' : ''}
-                ${o.status === 'Returned' ? '<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>' : o.deliveryType === 'Home Delivery' && o.status === 'Out for Delivery' ? (o.porterDepartedAt ? '<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Customer OTP</span>' : '<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Porter Dispatch</span>') : o.status === 'Delivered' ? '<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>' : ''}
-                ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border border-rose-400/60 text-rose-200 bg-rose-950/40">↩ Return / Cancel</button>` : ''}
+                ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="admin-order-cancel font-extrabold">↩ Return / Cancel</button>` : '<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>'}
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                ${o.deliveryType === 'Home Delivery' && o.status === 'Packed' ? '<p class="text-[10px] text-amber-300">⏳ Porter apne dashboard se Dispatch dabayega.</p>' : ''}
+                ${o.deliveryType === 'Home Delivery' && o.status === 'Out for Delivery' ? (o.porterDepartedAt ? '<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Customer OTP</span>' : '<span class="text-xs font-extrabold text-amber-300">⏳ Waiting Porter Dispatch</span>') : o.status === 'Delivered' ? '<span class="text-xs font-extrabold text-emerald-400">✅ Completed</span>' : ''}
               </div>
             </div>
           </div>
