@@ -160,6 +160,21 @@
     #admin-orders-list .admin-order-action-row .admin-order-cancel{border:1px solid rgba(251,113,133,.65);color:#fecdd3;background:rgba(76,5,25,.42)}
     @media(max-width:420px){#admin-orders-list .admin-order-action-row{gap:5px}#admin-orders-list .admin-order-action-row>button,#admin-orders-list .admin-order-status-buttons>button{min-height:35px;padding:7px 9px;font-size:10px}#admin-orders-list .admin-order-status-buttons>button{min-width:76px}}
 
+    /* Custom compact Porter picker: avoids the oversized native Android select popup. */
+    #admin-orders-list .admin-porter-controls{display:flex;align-items:stretch;gap:8px;min-width:0}
+    #admin-orders-list .admin-porter-picker{position:relative;flex:1 1 0;min-width:0}
+    #admin-orders-list .admin-porter-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:43px;padding:9px 11px;border:1px solid #23785b;border-radius:12px;background:linear-gradient(145deg,#06271d,#041b14);color:#d1fae5;text-align:left;font-size:12px;font-weight:700}
+    #admin-orders-list .admin-porter-trigger span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    #admin-orders-list .admin-porter-trigger .porter-chevron{color:#facc15;flex:0 0 auto}
+    #admin-orders-list .admin-porter-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:25;max-height:190px;overflow-y:auto;padding:5px;border:1px solid #26966e;border-radius:13px;background:#05251b;box-shadow:0 12px 28px #000b}
+    #admin-orders-list .admin-porter-option{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-radius:9px;background:transparent;color:#ecfdf5;text-align:left}
+    #admin-orders-list .admin-porter-option:active,#admin-orders-list .admin-porter-option.selected{background:#0d4935}
+    #admin-orders-list .admin-porter-option .porter-avatar{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 auto;border-radius:50%;background:#145b43;color:#facc15;font-size:14px}
+    #admin-orders-list .admin-porter-option .porter-details{display:block;min-width:0;flex:1}
+    #admin-orders-list .admin-porter-option .porter-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:800}
+    #admin-orders-list .admin-porter-option .porter-phone{display:block;color:#86cdb0;font-size:10px;margin-top:2px}
+    #admin-orders-list .admin-porter-controls>.pill-gold{flex:0 0 auto;white-space:nowrap}
+    @media(max-width:420px){#admin-orders-list .admin-porter-controls{gap:6px}#admin-orders-list .admin-porter-trigger{font-size:11px;padding:8px 9px}#admin-orders-list .admin-porter-controls>.pill-gold{font-size:10px;padding:8px 9px}}
     /* Billing title stays on one line; action buttons sit underneath it. */
     #atab-billing .billing-title-block { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-width:0; }
     #atab-billing .billing-page-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(14px, 3.2vw, 20px) !important; line-height:1.25 !important; }
@@ -3460,7 +3475,13 @@ end $;</pre>
         const dt = new Date(o.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         const orderKey = encodeURIComponent(String(o.id));
         const assigned = o.assignedPorterId ? activePorters.find(p => String(p.id) === String(o.assignedPorterId)) : null;
-        const porterOptions = activePorters.map(p => `<option value="${esc(p.id)}" ${String(o.assignedPorterId)===String(p.id)?'selected':''}>${esc(p.full_name||p.username)} • ${esc(p.phone||'No phone')}</option>`).join('');
+        const selectedPorter = assigned ? (assigned.full_name || assigned.username || 'Porter') : (o.assignedPorterName || '');
+        const porterOptions = activePorters.map(p => {
+          const pname = p.full_name || p.username || 'Porter';
+          const pphone = p.phone || 'Phone not added';
+          const initials = String(pname).trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase() || 'P';
+          return `<button type="button" class="admin-porter-option ${String(o.assignedPorterId)===String(p.id)?'selected':''}" onclick="chooseAdminPorter('${orderKey}','${encodeURIComponent(String(p.id))}','${encodeURIComponent(String(pname))}')"><span class="porter-avatar">🛵</span><span class="porter-details"><span class="porter-name">${esc(pname)}</span><span class="porter-phone">${esc(pphone)}</span></span><span> ${String(o.assignedPorterId)===String(p.id)?'✓':''}</span></button>`;
+        }).join('');
         return `
           <div class="card-3d p-4 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -3483,9 +3504,13 @@ end $;</pre>
                 <div class="text-xs font-extrabold text-amber-300">🛵 Porter assign karein</div>
                 ${o.assignedPorterName ? `<p class="text-xs text-emerald-200">Abhi zimmedari: <b class="text-white">${esc(o.assignedPorterName)}</b> ${o.assignedPorterPhone?'• '+esc(o.assignedPorterPhone):''}</p>` : '<p class="text-[11px] text-emerald-200">Order aate hi duty ON Porter chunein. Customer ko naam dikh jayega.</p>'}
                 <div class="admin-porter-controls">
-                  <select id="porter-pick-${orderKey}" class="input-emerald text-xs py-2">
-                    <option value="">Duty ON Porter chunein</option>${porterOptions}
-                  </select>
+                  <input type="hidden" id="porter-pick-${orderKey}" value="${esc(o.assignedPorterId || '')}">
+                  <div class="admin-porter-picker">
+                    <button type="button" class="admin-porter-trigger" onclick="toggleAdminPorterPicker('${orderKey}')"><span>${esc(selectedPorter || '🛵 Duty ON Porter chunein')}</span><span class="porter-chevron">▾</span></button>
+                    <div id="porter-menu-${orderKey}" class="admin-porter-menu hidden">
+                      ${activePorters.length ? porterOptions : '<p class="px-2 py-3 text-center text-xs text-emerald-200">Abhi koi Porter Duty ON nahi hai.</p>'}
+                    </div>
+                  </div>
                   <button onclick="assignPorterToOrder('${orderKey}',document.getElementById('porter-pick-${orderKey}').value)" class="pill-gold px-3 py-2 rounded-xl text-xs font-extrabold">Assign & Notify</button>
                 </div>
                 ${activePorters.length ? '' : '<p class="text-[10px] text-rose-300">Abhi koi Porter Duty ON nahi hai. Staff page se Raju ji ki Duty ON karein.</p>'}
@@ -3509,6 +3534,35 @@ end $;</pre>
           </div>
         `;
       }).join('');
+    }
+
+    function toggleAdminPorterPicker(encodedOrderId) {
+      const targetId = 'porter-menu-' + encodedOrderId;
+      document.querySelectorAll('#admin-orders-list .admin-porter-menu').forEach(menu => {
+        if (menu.id !== targetId) menu.classList.add('hidden');
+      });
+      const menu = document.getElementById(targetId);
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function chooseAdminPorter(encodedOrderId, encodedPorterId, encodedName) {
+      const porterId = decodeURIComponent(encodedPorterId || '');
+      const name = decodeURIComponent(encodedName || 'Porter');
+      const input = document.getElementById('porter-pick-' + encodedOrderId);
+      const menu = document.getElementById('porter-menu-' + encodedOrderId);
+      const trigger = menu?.parentElement?.querySelector('.admin-porter-trigger span:first-child');
+      if (input) input.value = porterId;
+      if (trigger) trigger.textContent = name;
+      if (menu) menu.classList.add('hidden');
+      menu?.querySelectorAll('.admin-porter-option').forEach(option => option.classList.remove('selected'));
+      const chosen = menu?.querySelectorAll('.admin-porter-option') || [];
+      chosen.forEach(option => {
+        if (option.getAttribute('onclick')?.includes(encodedPorterId)) {
+          option.classList.add('selected');
+          const mark = option.lastElementChild;
+          if (mark) mark.textContent = '✓';
+        }
+      });
     }
 
     async function adminRequestPorterDispatch(encodedOrderId) {
