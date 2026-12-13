@@ -2395,7 +2395,7 @@ end $;</pre>
         if (data?.error) throw new Error(data.error);
         const linkedRows = (data.retail_customers || []).filter(c => c.login_user_id && !c.is_walkin);
         const customerDigits = value => String(value || '').replace(/[^0-9]/g, '');
-        const customerNameKey = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+        const customerNameKey = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
         linkedRows.forEach(c => {
           const digits = customerDigits(c.phone);
           const nameKey = customerNameKey(c.name);
