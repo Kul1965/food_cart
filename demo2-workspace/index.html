@@ -6462,20 +6462,29 @@ end $;</pre>
       return parsed.origin;
     }
 
-    function initSupabaseIfSaved() {
+    async function initSupabaseIfSaved() {
       try {
         const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-        // Use device-specific saved settings when present; otherwise use the app's
-        // shared public project configuration so a new tablet connects automatically.
-        const url = saved && saved.url ? saved.url : SB_DEFAULT_URL;
-        const key = saved && saved.key ? saved.key : SB_DEFAULT_KEY;
-        const cleanUrl = normalizeSupabaseProjectUrl(url);
-        document.getElementById('sb-url').value = cleanUrl;
-        document.getElementById('sb-key').value = key;
-        if (!saved || !saved.url || !saved.key) {
-          localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url: cleanUrl, key }));
+        const defaultUrl = normalizeSupabaseProjectUrl(SB_DEFAULT_URL);
+        const savedUrl = saved && saved.url ? normalizeSupabaseProjectUrl(saved.url) : defaultUrl;
+        const savedKey = saved && saved.key ? saved.key : SB_DEFAULT_KEY;
+        const urlInput = document.getElementById('sb-url');
+        const keyInput = document.getElementById('sb-key');
+        if (urlInput) urlInput.value = savedUrl;
+        if (keyInput) keyInput.value = savedKey;
+
+        // First try this device's saved settings. If they are stale or invalid,
+        // automatically recover using the app's verified Demo2 project defaults.
+        const connected = await connectSupabase(savedUrl, savedKey, true);
+        if (!connected && (savedUrl !== defaultUrl || savedKey !== SB_DEFAULT_KEY)) {
+          console.warn('Saved cloud settings failed; retrying the built-in Demo2 project.');
+          localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url: defaultUrl, key: SB_DEFAULT_KEY }));
+          if (urlInput) urlInput.value = defaultUrl;
+          if (keyInput) keyInput.value = SB_DEFAULT_KEY;
+          await connectSupabase(defaultUrl, SB_DEFAULT_KEY, true);
+        } else if (!saved || !saved.url || !saved.key) {
+          localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url: defaultUrl, key: SB_DEFAULT_KEY }));
         }
-        connectSupabase(cleanUrl, key, true);
       } catch (e) {
         console.warn('Supabase settings need attention:', e);
         const status = document.getElementById('cloud-status-text');
@@ -6626,13 +6635,8 @@ end $;</pre>
         supabaseClient = null;
         if (statusEl) statusEl.textContent = 'Cloud: Error';
         const detail = [err && err.message, err && err.code].filter(Boolean).join(' • ') || String(err || 'Unknown error');
-        // Never leave the protected workspace completely blank when cloud startup fails.
-        // Keep the admin login visible so the user can inspect settings and retry.
-        if (new URLSearchParams(window.location.search).get('mode') !== 'customer') {
-          const adminWrap = document.getElementById('admin-mode-wrapper');
-          if (adminWrap) adminWrap.classList.remove('hidden');
-          openAdminLoginModal();
-        }
+        // Do not force-open the admin login when cloud startup fails.
+        // The login is shown only after a successful cloud connection with no session.
         showToast('Supabase connection error: ' + detail, 'error');
         return false;
       }
