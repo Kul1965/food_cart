@@ -6626,7 +6626,14 @@ end $;</pre>
         supabaseClient = null;
         if (statusEl) statusEl.textContent = 'Cloud: Error';
         const detail = [err && err.message, err && err.code].filter(Boolean).join(' • ') || String(err || 'Unknown error');
-        if (!silent) showToast('Supabase error: ' + detail, 'error');
+        // Never leave the protected workspace completely blank when cloud startup fails.
+        // Keep the admin login visible so the user can inspect settings and retry.
+        if (new URLSearchParams(window.location.search).get('mode') !== 'customer') {
+          const adminWrap = document.getElementById('admin-mode-wrapper');
+          if (adminWrap) adminWrap.classList.remove('hidden');
+          openAdminLoginModal();
+        }
+        showToast('Supabase connection error: ' + detail, 'error');
         return false;
       }
     }
