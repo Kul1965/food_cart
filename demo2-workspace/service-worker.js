@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smartretail-shell-v17';
+const CACHE_NAME = 'smartretail-shell-v18';
 const APP_SHELL = [
   './',
   './index.html',
