@@ -2829,6 +2829,28 @@ end $;</pre>
       document.getElementById('settings-modal').classList.remove('hidden');
     }
 
+    async function deleteFoodCartRecord(encodedId, kind) {
+      if (!authenticatedProfile || authenticatedProfile.role !== 'ADMIN' || authenticatedProfile.authRole !== 'ADMIN') {
+        showToast('Sirf Admin delete kar sakta hai.', 'warning'); return;
+      }
+      const id = decodeURIComponent(String(encodedId || ''));
+      if (!id || !['invoice','order'].includes(kind)) return;
+      const hasSale = (appState.sales || []).some(x => String(x.id) === id);
+      const hasOrder = (appState.onlineOrders || []).some(x => String(x.id) === id);
+      if (!hasSale && !hasOrder) { showToast('Record nahi mila; list refresh karein.', 'warning'); return; }
+      const message = kind === 'order' ? `Order ${id} aur usse linked invoice bhi permanently delete hoga.` : `Invoice ${id} aur agar linked online order hai to woh bhi delete hoga.`;
+      if (!confirm(message + '\\n\\nSupabase cloud se bhi delete karna hai?')) return;
+      const oldSales = appState.sales;
+      const oldOrders = appState.onlineOrders;
+      appState.sales = (appState.sales || []).filter(x => String(x.id) !== id);
+      appState.onlineOrders = (appState.onlineOrders || []).filter(x => String(x.id) !== id);
+      saveState(false); renderAll();
+      const saved = await pushLocalToSupabase(true);
+      if (!saved) { appState.sales = oldSales; appState.onlineOrders = oldOrders; saveState(false); renderAll(); showToast('Cloud save fail hua; local list restore kar di.', 'error'); return; }
+      renderManualDeleteCounts();
+      showToast(`Record ${id} Supabase aur dashboard se delete ho gaya.`, 'success');
+    }
+
     function renderManualDeleteCounts() {
       const keys = ['sales','onlineOrders','purchases','customers','messages','reviews','promos'];
       keys.forEach(key => {
@@ -3680,6 +3702,7 @@ end $;</pre>
                   <button ${o.status === 'Packed' && o.assignedPorterId ? `onclick="adminRequestPorterDispatch('${orderKey}')"` : 'disabled'} title="Admin request Porter ko Messenger se bhejega; actual dispatch Porter confirm karega." class="${o.status === 'Packed' && o.assignedPorterId ? 'pill-gold' : 'pill-dark opacity-60'} font-extrabold">${o.status === 'Out for Delivery' || o.status === 'Delivered' ? '✓ ' : ''}Dispatch</button>
                 </div>
                 ${o.status !== 'Returned' ? `<button onclick="returnOrCancelOrder('${orderKey}')" class="admin-order-cancel font-extrabold">↩ Return / Cancel</button>` : '<span class="text-xs font-extrabold text-rose-300">↩ Returned / Cancelled</span>'}
+                <button type="button" onclick="deleteFoodCartRecord('${orderKey}','order')" class="rounded-lg border border-rose-400/60 bg-rose-950/70 px-3 py-2 text-[11px] font-extrabold text-rose-200">🗑️ Delete</button>
               </div>
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 ${o.deliveryType === 'Home Delivery' && o.status === 'Packed' ? '<p class="text-[10px] text-amber-300">⏳ Porter apne dashboard se Dispatch dabayega.</p>' : ''}
@@ -4089,7 +4112,7 @@ end $;</pre>
       box.innerHTML = bills.slice().reverse().map(o => {
         const bill = appState.sales.find(s => s.id === o.id);
         const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        return '<div class="card-3d p-3 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-amber-300">'+esc(o.billId || bill.billNo || bill.id)+'</div><div class="text-[11px] text-white">'+esc(o.customerName)+' • '+esc(o.customerPhone)+'</div><div class="text-[10px] text-emerald-300">'+esc(o.status)+' • '+esc(bill.paymentStatus || 'Payment Pending')+'</div></div><div class="text-right shrink-0"><div class="text-sm font-black text-amber-300">Rs '+Number(bill.grandTotal || 0).toFixed(2)+'</div><button onclick="viewOnlineOrderBill(decodeURIComponent(\''+encodeURIComponent(o.id)+'\'))" class="pill-gold mt-1 px-3 py-1 rounded-lg text-[10px]">View Bill / QR / PDF</button></div></div>';
+        return '<div class="card-3d p-3 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-extrabold text-amber-300">'+esc(o.billId || bill.billNo || bill.id)+'</div><div class="text-[11px] text-white">'+esc(o.customerName)+' • '+esc(o.customerPhone)+'</div><div class="text-[10px] text-emerald-300">'+esc(o.status)+' • '+esc(bill.paymentStatus || 'Payment Pending')+'</div></div><div class="text-right shrink-0"><div class="text-sm font-black text-amber-300">Rs '+Number(bill.grandTotal || 0).toFixed(2)+'</div><button onclick="viewOnlineOrderBill(decodeURIComponent(\''+encodeURIComponent(o.id)+'\'))" class="pill-gold mt-1 px-3 py-1 rounded-lg text-[10px]">View Bill / QR / PDF</button><button type="button" onclick="deleteFoodCartRecord(\\'${encodeURIComponent(o.id)}\\',\\'invoice\\')" class="mt-1 rounded-lg border border-rose-400/60 bg-rose-950/70 px-3 py-1 text-[10px] font-extrabold text-rose-200">🗑️ Delete</button></div></div>';
       }).join('');
     }
 
@@ -4453,6 +4476,7 @@ end $;</pre>
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[10px] text-amber-200">Net Bill: Rs ${Math.max(0, Number(s.grandTotal || 0) - Number(s.returnedAmount || 0)).toFixed(2)} ${Number(s.returnedAmount || 0) > 0 ? ' • Returned: Rs ' + Number(s.returnedAmount).toFixed(2) : ''}</span>
                   ${!appState.onlineOrders.some(o => o.id === s.id) && (s.items || []).some((it, idx) => Number(it.qty || 0) > (s.returnedItems || []).filter(r => r.itemIndex === idx).reduce((n,r) => n + Number(r.qty || 0),0)) ? `<button type="button" onclick="returnCounterSale('${s.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold border border-rose-300/70 bg-rose-100 text-rose-800">↩ Customer Return</button>` : (s.returnedItems && s.returnedItems.length ? '<span class="text-[10px] font-bold text-rose-300">✓ Fully Returned</span>' : '')}
+                  <button type="button" onclick="deleteFoodCartRecord('${encodeURIComponent(s.id)}','invoice')" class="rounded-lg border border-rose-400/60 bg-rose-950/70 px-3 py-1.5 text-[11px] font-extrabold text-rose-200">🗑️ Delete</button>
                 </div>
               </div>
             `;
