@@ -1298,6 +1298,7 @@ body.mint-theme .login-screen,body.mint-theme .recovery-screen{background:radial
 <nav class="bottom" aria-label="Main navigation"><div class="nav">
  <button class="active" data-tab="dashboard"><span class="ico">▦</span>Home</button>
  <button data-tab="orders"><span class="ico">🧾</span>Orders</button>
+ <button data-tab="billing" class="nav-billing-shortcut"><span class="ico">🧾</span>Billing</button>
  <button data-tab="customer-menu"><span class="ico">🍽️</span>Food Menu</button>
  <button data-tab="menu"><span class="ico">🍲</span>Recipes</button>
  <button data-tab="recipe-settings"><span class="ico">🛠️</span>Recipe Setup</button>
@@ -1368,16 +1369,16 @@ function showApp(profile){
  $("#adminAvatar").innerHTML=profile.avatar_url?'<img class="admin-avatar-img" src="'+escapeMember(profile.avatar_url)+'" alt="Admin photo">':"👨‍💼";
  const isAdmin=profile.role==="admin",isCustomer=profile.role==="customer",isPorter=profile.role==="porter";
  const roleMenuAccess={
-  admin:["dashboard","orders","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],
+  admin:["dashboard","orders","billing","cart","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],
   cook:["dashboard","orders","messages","settings"],
   porter:["orders","messages","settings"],
-  salesman:["orders","customer-menu","cart","messages","settings"],
+  salesman:["orders","billing","customer-menu","cart","messages","settings"],
   store_keeper:["inventory","settings","messages"],
   customer:["dashboard","orders","messages","settings"]
  };
  const allowedMenu=roleMenuAccess[profile.role]||[];
  document.querySelectorAll("#dropdown [data-go]").forEach(item=>{const allowed=allowedMenu.includes(item.dataset.go);item.hidden=!allowed;item.disabled=!allowed;item.style.display=allowed?"":"none";});
- const bottomAccess={admin:["dashboard","orders","customer-menu","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","customer-menu","cart","messages","settings"]};
+ const bottomAccess={admin:["dashboard","orders","billing","cart","customer-menu","menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","billing","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","customer-menu","cart","messages","settings"]};
  const allowedBottom=bottomAccess[profile.role]||[];
  document.querySelectorAll(".nav [data-tab]").forEach(item=>{const allowed=allowedBottom.includes(item.dataset.tab);item.hidden=!allowed;item.style.display=allowed?"":"none";item.disabled=!allowed;});
 
@@ -1984,11 +1985,12 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
 
 function navigate(tab){
  const role=window.fcCurrentProfile?.role||"customer";
- const roleAccess={admin:["dashboard","orders","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
+ const roleAccess={admin:["dashboard","orders","billing","cart","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
  if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
  try{if(window.fcCurrentProfile?.id)sessionStorage.setItem("foodCartLastPage:"+window.fcCurrentProfile.id,tab);}catch(e){}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
  if(tab==="cart"){openCustomerCart();return;}
+ if(tab==="billing"){setSectionPage("customerMenuPage");loadCustomerMenu();return;}
  if(tab==="messages"){setSectionPage("messengerModule");loadFoodCartMessenger();return;}
  const customer=window.fcCurrentProfile?.role==="customer";
  if(tab==="dashboard"){const role=window.fcCurrentProfile?.role;if(role==="cook"){setSectionPage("cookDashboardModule");loadCookDashboard();}else{setSectionPage("dashboardModule");$("#dashboardModule").hidden=customer;$("#customerHome").hidden=!customer;}window.scrollTo({top:0,behavior:"smooth"});return;}
