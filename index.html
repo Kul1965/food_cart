@@ -1985,7 +1985,7 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
 
 function navigate(tab){
  const role=window.fcCurrentProfile?.role||"customer";
- const roleAccess={admin:["dashboard","orders","billing","cart","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
+ const roleAccess={admin:["dashboard","orders","billing","cart","menu","recipes","customer-menu","recipe-settings","ration","inventory","staff","customers","reports","messages","settings"],cook:["dashboard","orders","messages","settings"],porter:["orders","messages","settings"],salesman:["orders","billing","customer-menu","cart","messages","settings"],store_keeper:["inventory","messages","settings"],customer:["dashboard","orders","cart","messages","settings","customer-menu"]};
  if(!(roleAccess[role]||[]).includes(tab)){toast("Is section ka access aapke role ke liye nahi hai.");return;}
  try{if(window.fcCurrentProfile?.id)sessionStorage.setItem("foodCartLastPage:"+window.fcCurrentProfile.id,tab);}catch(e){}
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dropdown").classList.remove("show");
