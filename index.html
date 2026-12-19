@@ -1057,6 +1057,9 @@ body.mint-theme .login-screen,body.mint-theme .recovery-screen{background:radial
  #memberModule .member-card,#memberModule .member-page-card{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  .bottom{z-index:30}
 }
+/* Counter billing: visible, persistent result so staff can tell whether invoice was created */
+#counterBillStatus{display:block;margin-top:10px;padding:10px 12px;border:1px solid #58d6aa;border-radius:10px;background:#063b2d;color:#d9fff0;font-size:13px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+#counterBillStatus[hidden]{display:none!important}
 /* Recipe photos: show the complete dish without cropping, on every screen size */
 #customerRecipeCards .customer-recipe-card .food-photo,
 #customerFeaturedRecipes .customer-recipe-card .food-photo{height:clamp(145px,28vw,210px)!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;background:#041b15!important;overflow:hidden!important}
@@ -1985,7 +1988,7 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
   if(error)throw error;if(!orderId)throw new Error("Database ne order confirmation nahi diya");
   customerCart=[];deliveryCoords=null;deliveryPlaceLabel="";deliverySearchResults=[];deliveryPinConfirmed=false;if(deliveryMap){deliveryMap.remove();deliveryMap=null;deliveryMarker=null;}renderCustomerCart();closeCustomerCart();$("#customerCheckoutForm").reset();$("#deliveryLocationPreview").hidden=true;$("#deliveryLocationStatus").textContent="Order ke liye delivery address aur map pin confirm karein.";toast("Order #"+String(orderId).slice(0,8)+" placed · Admin ko mil gaya");await loadCustomerOrders();
  }catch(err){toast((isCounter?"Bill":"Order")+" create nahi hua: "+(err?.message||"Unknown error"));}
- finally{btn.disabled=false;btn.textContent=isCounter?"Create Counter Bill":"Place Order";}
+ finally{btn.disabled=false;btn.textContent=isCounter?"🧾 Create & Show Bill":"Place Order";}
 });
 
 function navigate(tab){
