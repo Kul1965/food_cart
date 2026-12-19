@@ -1700,7 +1700,7 @@ function fcBillMarkup(bill){
  '<section class="fc-retail-qr-grid">'+(qrUrl?'<div class="fc-retail-qr"><b>SCAN TO PAY (UPI)</b><small>'+fcBillEscape(upi)+'</small><img src="'+qrUrl+'" alt="UPI payment QR"></div>':'<div class="fc-retail-qr"><b>UPI PAYMENT</b><small>UPI ID Settings mein add karein</small></div>')+
  '<div class="fc-retail-qr"><b>DIGITAL BILL QR</b><img src="'+billQr+'" alt="Digital bill QR"><small>Scan to view bill</small></div></section>'+
  '<div class="fc-retail-stamp"><b>AUTH. SIGN &amp; STAMP · '+fcBillEscape(d.shop_name||"FOOD CART")+'</b><span>Sign: '+fcBillEscape(d.signature_text||"Thank you for your order!")+'</span></div>'+
- '<div class="fc-retail-actions"><button type="button" data-fc-print-bill>🖨️ Print Bill</button><button type="button" data-share-bill="'+fcBillEscape(bill.id)+'">📲 WhatsApp</button></div>'+
+ '<div class="fc-retail-actions"><button type="button" data-fc-print-bill>🖨️ Print Bill</button><button type="button" data-share-bill="'+fcBillEscape(bill.id)+'">💬 Food Cart Messenger</button></div>'+
  '<small class="fc-bill-record-note">Digital bill record · Food Cart</small></article>';
 }
 async function openFoodCartOrderBill(orderId){const modal=$("#fcBillModal"),content=$("#fcBillContent");content.innerHTML='<div class="fc-bill-loading">Bill record load ho raha hai…</div>';modal.hidden=false;const {data,error}=await sb.rpc("fc_get_or_create_food_order_bill",{p_order_id:orderId});if(error){content.innerHTML='<p class="fc-bill-error">Bill load nahi hua: '+fcBillEscape(error.message)+'</p>';throw new Error(error.message||"Bill record create nahi hua");}if(!data?.id||!data?.invoice_no||!data?.bill_snapshot)throw new Error("Bill record ka confirmation nahi mila. Order saved hai; Orders se View / Print Bill dobara kholein.");content.innerHTML=fcBillMarkup(data);return data;}
@@ -1946,7 +1946,7 @@ async function fcSearchCounterCustomers(term){
  if(!results)return;
  if(term.length<2){results.hidden=true;results.innerHTML="";if(hint)hint.textContent="Kam se kam 2 letters likhein. Customer select karne par naam aur phone auto-fill hoga.";return;}
  results.hidden=false;results.innerHTML='<small>Customers search ho rahe hain…</small>';
- const {data,error}=await sb.from("profiles").select("id,full_name,username,contact_number").eq("role","customer").eq("is_active",true).or("full_name.ilike.%"+term+"%,username.ilike.%"+term+"%,contact_number.ilike.%"+term+"%").order("full_name").limit(12);
+ const safeTerm=term.replace(/[,%()]/g," ").trim();const {data,error}=await sb.from("profiles").select("id,full_name,username,contact_number").eq("role","customer").eq("is_active",true).or("full_name.ilike.%"+safeTerm+"%,username.ilike.%"+safeTerm+"%,contact_number.ilike.%"+safeTerm+"%").order("full_name").limit(12);
  if(token!==fcCounterCustomerSearchToken)return;
  if(error){results.innerHTML='<small>Search nahi hua: '+escapeMember(error.message)+'</small>';return;}
  results.innerHTML=(data||[]).map(p=>'<button type="button" data-counter-customer="'+escapeMember(p.id)+'" data-customer-name="'+escapeMember(p.full_name||p.username||"Customer")+'" data-customer-phone="'+escapeMember(p.contact_number||"")+'"><b>'+escapeMember(p.full_name||p.username||"Customer")+'</b><small>'+escapeMember(p.username||"")+(p.contact_number?" · "+escapeMember(p.contact_number):"")+'</small></button>').join("")||'<small>Koi matching active customer nahi mila.</small>';
