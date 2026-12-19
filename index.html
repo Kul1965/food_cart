@@ -2270,17 +2270,27 @@ async function loadFoodCartMessenger(){
   const counts=await Promise.all(fcMessengerContacts.map(async c=>{const {count,error}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",c.id);return error?0:(count||0);}));
   fcMessengerContacts.forEach((c,i)=>c.messageCount=counts[i]);fcMessengerContacts.sort((a,b)=>b.messageCount-a.messageCount);
   if(!fcMessengerContacts.some(c=>c.id===fcActiveConversation))fcActiveConversation=fcMessengerContacts[0]?.id||null;
-  fcRenderContacts();await fcLoadMessages();if(window.fcPendingBillShareId&&window.fcBillShareTargetProfileId){const target=fcMessengerContacts.find(c=>c.peerId===window.fcBillShareTargetProfileId);if(target){fcActiveConversation=target.id;fcRenderContacts();await fcLoadMessages();await fcSendMessage("FC_BILL|"+window.fcPendingBillShareId);window.fcPendingBillShareId=null;window.fcBillShareTargetProfileId=null;toast("Bill Food Cart Messenger se customer ko bhej diya.");}}
+  fcRenderContacts();await fcLoadMessages();if(window.fcPendingBillShareId&&window.fcBillShareTargetProfileId){try{const conversationId=await fcEnsureCustomerConversation(window.fcBillShareTargetProfileId);fcActiveConversation=conversationId;await loadFoodCartMessenger();const sent=await fcSendMessage("FC_BILL|"+window.fcPendingBillShareId);if(sent){window.fcPendingBillShareId=null;window.fcBillShareTargetProfileId=null;toast("✓ Bill Food Cart Messenger se customer ko bhej diya.");}else{toast("Bill send nahi hua. Message dobara try karein.");}}catch(err){toast("Bill Messenger mein nahi gaya: "+(err?.message||"Unknown error"));}}
   const search=$("#fcMemberSearch");if(search)search.oninput=fcRenderContacts;
   if(fcMessengerChannel){sb.removeChannel(fcMessengerChannel);fcMessengerChannel=null;}
   fcMessengerChannel=sb.channel("fc-messenger-"+me.id).on("postgres_changes",{event:"*",schema:"public",table:"messages"},p=>{if(p.new?.conversation_id===fcActiveConversation||p.old?.conversation_id===fcActiveConversation)fcLoadMessages().catch(e=>console.warn("Messenger refresh:",e.message));}).subscribe();
  }catch(e){strip.innerHTML='<div class="fc-loading">Messenger load nahi hua: '+fcEsc(e.message)+'</div>';box.innerHTML='<div class="fc-chat-empty">Database permission ya connection check karein.</div>';console.error(e);}
 }
+async function fcEnsureCustomerConversation(customerId){
+ const me=window.fcCurrentProfile;if(!me?.id||me.role!=="admin")throw new Error("Nayi customer chat banane ke liye Admin login chahiye.");
+ if(!customerId)throw new Error("Pehle cart mein existing customer select karein.");
+ const existing=fcMessengerContacts.find(c=>c.peerId===customerId);if(existing)return existing.id;
+ const {data:created,error:createError}=await sb.from("conversations").insert({title:"Food Cart Customer Chat",is_group:false,created_by:me.id}).select("id").single();
+ if(createError)throw createError;
+ const {error:memberError}=await sb.from("conversation_members").insert([{conversation_id:created.id,user_id:me.id},{conversation_id:created.id,user_id:customerId}]);
+ if(memberError){await sb.from("conversations").delete().eq("id",created.id);throw memberError;}
+ return created.id;
+}
 function fcRenderContacts(){
  const strip=$("#fcContactStrip"),term=($("#fcMemberSearch")?.value||"").trim().toLowerCase();
  const list=fcMessengerContacts.filter(c=>(c.name+" "+c.role).toLowerCase().includes(term));
  strip.innerHTML=list.length?list.map(c=>'<button type="button" class="fc-contact '+(c.id===fcActiveConversation?"active":"")+'" data-fc-conv="'+fcEsc(c.id)+'">'+fcAvatar(c.avatar,c.name)+'<b>'+fcEsc(c.name)+'</b><span>'+c.messageCount+' संदेश</span></button>').join(""):'<div class="fc-loading">Member nahi mila.</div>';
- strip.querySelectorAll("[data-fc-conv]").forEach(b=>b.onclick=async()=>{fcActiveConversation=b.dataset.fcConv;fcRenderContacts();await fcLoadMessages();if(window.fcPendingBillShareId){await fcSendMessage("FC_BILL|"+window.fcPendingBillShareId);window.fcPendingBillShareId=null;window.fcBillShareTargetProfileId=null;toast("Bill Food Cart Messenger mein send ho gaya.");}});
+ strip.querySelectorAll("[data-fc-conv]").forEach(b=>b.onclick=async()=>{fcActiveConversation=b.dataset.fcConv;fcRenderContacts();await fcLoadMessages();if(window.fcPendingBillShareId){const sent=await fcSendMessage("FC_BILL|"+window.fcPendingBillShareId);if(sent){window.fcPendingBillShareId=null;window.fcBillShareTargetProfileId=null;toast("✓ Bill Food Cart Messenger mein send ho gaya.");}}});
 }
 function fcRenderChat(){const c=fcMessengerContacts.find(x=>x.id===fcActiveConversation);$("#fcChatTitle").textContent=c?"💬 "+c.name:"💬 Messenger";const clear=$("#fcClearChat");if(clear){const admin=window.fcCurrentProfile?.role==="admin";clear.hidden=!admin;clear.disabled=!c||!admin;}["fcCameraBtn","fcMessageText","fcSendBtn"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=!c;});}
 let fcMessageLoadToken=0,fcSendingMessage=false;
@@ -2299,7 +2309,7 @@ async function fcLoadMessages(){
   box.scrollTop=box.scrollHeight;
  }catch(err){if(token===fcMessageLoadToken)box.innerHTML='<div class="fc-chat-empty">Messages load nahi hue: '+fcEsc(err?.message||"Connection error")+'</div>';}
 }
-async function fcSendMessage(override){const input=$("#fcMessageText"),send=$("#fcSendBtn"),body=(override??input.value).trim();if(!body||!fcActiveConversation||fcSendingMessage)return;fcSendingMessage=true;if(send)send.disabled=true;try{const {error}=await sb.from("messages").insert({conversation_id:fcActiveConversation,sender_id:window.fcCurrentProfile.id,body});if(error)throw error;input.value="";await fcLoadMessages();}catch(err){toast("Message send nahi hua: "+(err?.message||"Connection error"));}finally{fcSendingMessage=false;if(send)send.disabled=!fcActiveConversation;}}
+async function fcSendMessage(override){const input=$("#fcMessageText"),send=$("#fcSendBtn"),body=(override??input.value).trim();if(!body||!fcActiveConversation||fcSendingMessage)return false;fcSendingMessage=true;if(send)send.disabled=true;try{const {error}=await sb.from("messages").insert({conversation_id:fcActiveConversation,sender_id:window.fcCurrentProfile.id,body});if(error)throw error;input.value="";await fcLoadMessages();return true;}catch(err){toast("Message send nahi hua: "+(err?.message||"Connection error"));return false;}finally{fcSendingMessage=false;if(send)send.disabled=!fcActiveConversation;}}
 $("#fcChatMessages").addEventListener("click",e=>{const b=e.target.closest("[data-open-bill-id]");if(b)openFoodCartBillById(b.dataset.openBillId);});
 $("#fcChatForm").addEventListener("submit",e=>{e.preventDefault();fcSendMessage();});
 $("#fcCameraBtn").addEventListener("click",()=>$("#fcChatPhoto").click());
