@@ -1996,9 +1996,9 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!customerCart.length){toast("Cart empty hai");return;}
  const isCounter=["admin","salesman"].includes(window.fcCurrentProfile?.role);
- const name=$("#checkoutName").value.trim(),contact=$("#checkoutContact").value.trim(),tableNo=$("#checkoutTableNo")?.value.trim()||"",addressDetails=$("#checkoutAddress").value.trim(),address=[addressDetails,deliveryPlaceLabel].filter(Boolean).join(", ");
+ const name=$("#checkoutName").value.trim(),contact=$("#checkoutContact").value.trim(),tableNo=$("#checkoutTableNo")?.value.trim()||"Takeaway",addressDetails=$("#checkoutAddress").value.trim(),address=[addressDetails,deliveryPlaceLabel].filter(Boolean).join(", ");
  if(!name){toast("Customer name zaroor bharein");return;}
- if(isCounter){if(!tableNo){toast("Table number zaroor bharein");return;}}
+ if(isCounter&&tableNo==="Takeaway"&&$("#checkoutTableNo"))$("#checkoutTableNo").value="";
  else{
   if(!contact||(!deliveryPlaceLabel&&!addressDetails)){toast("Name, contact aur delivery area/address zaroor bharein");return;}
   if(!deliveryCoords||!deliveryPinConfirmed){toast("Map par ghar ki jagah ka pin set karke Confirm Location dabayein");$("#deliveryLocationPreview").hidden=false;return;}
