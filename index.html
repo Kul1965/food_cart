@@ -1256,6 +1256,32 @@ body.mint-theme .login-screen,body.mint-theme .recovery-screen{background:radial
   <section class="settings-panel" id="shareAppLinksPanel"><h2>🔗 Customer & Staff App Links</h2><p class="settings-help">Ye link WhatsApp ya Messenger par bhejein. Customer apne Customer account se aur staff apne Cook / Porter / Store Keeper account se login karega. Login ke baad app apne-aap sahi dashboard kholega.</p><div class="member-edit-form"><label>Customer App Link<input id="customerAppShareLink" type="text" readonly></label><button type="button" class="settings-save" id="copyCustomerAppLink">📋 Copy Customer Link</button><label style="margin-top:12px">Staff Login Link<input id="staffAppShareLink" type="text" readonly></label><button type="button" class="settings-save" id="copyStaffAppLink">📋 Copy Staff Link</button></div><div class="settings-help" id="shareAppLinkResult" aria-live="polite"></div></section>
   <section class="settings-panel"><h2>👤 Admin Profile</h2><form id="adminProfileForm" class="member-edit-form"><label>Admin Name<input name="full_name" id="adminNameInput" required></label><label class="photo-picker">Admin Photo<input type="file" name="avatar" accept="image/*"></label><button class="settings-save" type="submit">Save Admin Profile</button></form></section>
   <section class="settings-panel" id="billSettingsPanel"><h2>🧾 Bill & Payment Settings</h2><p class="settings-help">Yahan ki details naye bills mein save hongi. Purane bills ka record nahi badlega.</p><form id="billSettingsForm" class="member-edit-form"><label>Shop Name<input id="billShopName" maxlength="100" required placeholder="Food Cart"></label><label>Tagline<input id="billShopTagline" maxlength="180"></label><label>UPI ID<input id="billUpiId" maxlength="120" placeholder="name@bank"></label><label>GSTIN (optional)<input id="billGstin" maxlength="30"></label><label><input id="billGstEnabled" type="checkbox"> Show GSTIN on bills</label><label>Bill Signature / Footer<input id="billSignature" maxlength="160"></label><button class="settings-save" type="submit">💾 Save Bill Settings</button></form><div id="billSettingsResult" class="settings-help" aria-live="polite"></div></section>
+  <section class="settings-panel" id="fcDataCleanupPanel" hidden>
+   <h2>💾 JSON Backup & Restore</h2>
+   <p class="settings-help">FOOD_CART_DB ke business records ka backup download karein ya pehle se liya gaya Food Cart JSON backup restore karein. Restore existing records ko overwrite nahi karega.</p>
+   <div class="fc-cleanup-actions"><button type="button" class="settings-save" id="fcCleanupBackup">⬇️ Download JSON</button><button type="button" class="settings-save" id="fcCleanupRestore">⬆️ Restore JSON</button></div>
+   <input id="fcCleanupFile" type="file" accept="application/json,.json" hidden>
+   <div class="fc-cleanup-divider"></div>
+   <h2>🗑️ Manual Data Delete</h2><p class="settings-help">Sirf neeche select kiye gaye records delete honge. Products/recipes, ration aur inventory ka current stock, staff/admin login, customer accounts, profile, app settings aur Supabase connection protected hain. Koi automatic deletion nahi hai.</p>
+   <div class="fc-cleanup-actions"><button type="button" class="settings-save" id="fcCleanupSelectAll">Select All</button><button type="button" class="settings-save" id="fcCleanupClear">Clear Selection</button></div>
+   <div id="fcCleanupRows" class="fc-cleanup-rows"><div class="settings-help">Record counts load ho rahe hain…</div></div>
+   <p class="settings-help" style="margin-top:14px;color:#f0dc87">Protected: profiles / Auth users, recipes, ration items and current stock, inventory items and quantity, staff duty, porter locations, app links, Food Cart settings and Storage images. Purchase/movement history delete karne se current stock quantity change nahi hogi.</p>
+   <p class="settings-help">Delete se pehle selected categories ka JSON safety backup download hoga. Restore sirf is panel ke supported records ko add karega; duplicate IDs skip honge.</p>
+   <button type="button" class="settings-delete" id="fcCleanupDelete" disabled>🗑️ Delete Selected Records</button>
+   <div class="settings-help" id="fcCleanupSelectedCount">0 selected records</div><div class="settings-help" id="fcCleanupStatus" role="status" aria-live="polite"></div>
+   <style>
+    .fc-cleanup-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+    .fc-cleanup-actions button{width:100%;min-width:0}
+    .fc-cleanup-divider{height:1px;background:linear-gradient(90deg,transparent,#24c98b,transparent);margin:18px 0}
+    .fc-cleanup-rows{display:grid;gap:9px;margin:12px 0}
+    .fc-cleanup-row{display:flex;align-items:center;gap:12px;padding:13px 11px;border:1px solid #1a7658;border-radius:12px;background:#062d22;color:#f3fff9;min-height:56px}
+    .fc-cleanup-row input{width:21px;height:21px;accent-color:#17c98b;flex:none}
+    .fc-cleanup-row span{flex:1;min-width:0;font-size:13px;line-height:1.4}
+    .fc-cleanup-row b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+    #fcCleanupStatus{margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
+    #fcCleanupDelete:disabled{opacity:.45;filter:grayscale(.4)}
+   </style>
+  </section>
   <section class="settings-panel"><h2>🔐 Member Login & Password</h2><p class="settings-help">Supabase se live member list fetch hogi. Member select karke naya password set kar sakte hain.</p><label class="settings-label">Select Member<select id="settingsMemberSelect"><option value="">Members load ho rahe hain…</option></select></label><div id="settingsMemberInfo" class="settings-member-info">Member select karein.</div><form id="memberPasswordForm" class="member-edit-form"><label>Member Username<input id="settingsNewUsername" type="text" autocomplete="off" placeholder="Naya username"></label><label>New Password<input id="settingsNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Naya password (optional)"></label><button type="button" class="password-toggle settings-toggle" id="settingsPasswordToggle">Show</button><button class="settings-save" type="submit">Save Username / Password</button><button type="button" class="settings-delete" id="settingsDeleteMember">Delete Member Permanently</button></form><div id="passwordResult" class="settings-help" aria-live="polite"></div></section>
  </section>
  <div class="notice" id="dashboardNotice">🔐 Secure Admin session active. Summary mein sirf connected records dikhaye jayenge; jinka module abhi nahi bana unke numbers blank rahenge.</div>
@@ -1533,6 +1559,78 @@ $("#recipeSettingsForm").addEventListener("submit",async e=>{
 });
 $("#recipeSettingsBack").onclick=()=>navigate("dashboard");
 
+
+const FC_CLEANUP_GROUPS=[
+ {key:"orders",label:"Food Orders / Bills",tables:["food_orders","food_order_items","food_order_bills"],countTable:"food_orders",deleteOrder:["food_order_bills","food_order_items","food_orders"],restoreOrder:["food_orders","food_order_items","food_order_bills"]},
+ {key:"purchases",label:"Ration Purchase & Movement Register",tables:["ration_purchases","ration_movements"],countTable:"ration_purchases",deleteOrder:["ration_movements","ration_purchases"],restoreOrder:["ration_purchases","ration_movements"]},
+ {key:"messages",label:"Customer / Admin Messages",tables:["conversations","conversation_members","messages"],countTable:"messages",deleteOrder:["messages","conversation_members","conversations"],restoreOrder:["conversations","conversation_members","messages"]},
+ {key:"reviews",label:"Recipe Reviews / Ratings",tables:["recipe_ratings"],countTable:"recipe_ratings",deleteOrder:["recipe_ratings"],restoreOrder:["recipe_ratings"]}
+];
+const FC_CLEANUP_TABLES=[...new Set(FC_CLEANUP_GROUPS.flatMap(g=>g.tables))];
+let fcCleanupCounts={},fcCleanupSelected=new Set(),fcCleanupBound=false;
+function fcCleanupStatus(message){const el=$("#fcCleanupStatus");if(el)el.textContent=message;}
+async function fcCleanupRequireAdmin(){
+ const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("Admin login required.");
+ const {data,error}=await sb.from("profiles").select("role,is_active").eq("id",session.user.id).maybeSingle();
+ if(error)throw error;if(data?.role!=="admin"||!data.is_active)throw new Error("Sirf active Admin is feature ko use kar sakta hai.");
+}
+async function fcCleanupFetchAll(table){
+ const rows=[],size=500;for(let from=0;;from+=size){const {data,error}=await sb.from(table).select("*").range(from,from+size-1);if(error)throw new Error(table+": "+error.message);rows.push(...(data||[]));if(!data||data.length<size)break;}return rows;
+}
+async function fcCleanupLoadCounts(){
+ await fcCleanupRequireAdmin();const counts={};
+ for(const g of FC_CLEANUP_GROUPS){const {count,error}=await sb.from(g.countTable).select(g.countTable==="conversation_members"?"conversation_id":"id",{count:"exact",head:true});if(error)throw new Error(g.countTable+": "+error.message);counts[g.key]=count||0;}
+ fcCleanupCounts=counts;fcCleanupRenderRows();
+}
+function fcCleanupUpdateSelection(){
+ const total=[...fcCleanupSelected].reduce((n,k)=>n+(fcCleanupCounts[k]||0),0);
+ const label=$("#fcCleanupSelectedCount");if(label)label.textContent=total.toLocaleString()+" selected records";
+ const btn=$("#fcCleanupDelete");if(btn)btn.disabled=total===0;
+}
+function fcCleanupRenderRows(){
+ const host=$("#fcCleanupRows");if(!host)return;
+ host.innerHTML=FC_CLEANUP_GROUPS.map(g=>'<label class="fc-cleanup-row"><input type="checkbox" data-fc-cleanup="'+g.key+'" '+(fcCleanupSelected.has(g.key)?"checked":"")+'><span>'+escapeMember(g.label)+'</span><b>'+Number(fcCleanupCounts[g.key]||0).toLocaleString()+'</b></label>').join("");
+ host.querySelectorAll("[data-fc-cleanup]").forEach(input=>input.addEventListener("change",()=>{if(input.checked)fcCleanupSelected.add(input.dataset.fcCleanup);else fcCleanupSelected.delete(input.dataset.fcCleanup);fcCleanupUpdateSelection();}));
+ fcCleanupUpdateSelection();
+}
+async function fcCleanupExport(groups,download=true){
+ await fcCleanupRequireAdmin();const backup={format:"food-cart-db-backup",version:1,created_at:new Date().toISOString(),project:"FOOD_CART_DB",tables:{}};
+ for(const table of [...new Set(groups.flatMap(g=>g.tables))])backup.tables[table]=await fcCleanupFetchAll(table);
+ if(download){const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="food-cart-db-backup-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+ return backup;
+}
+function fcCleanupInit(){
+ if(fcCleanupBound)return;fcCleanupBound=true;
+ $("#fcCleanupBackup").addEventListener("click",async()=>{const btn=$("#fcCleanupBackup");btn.disabled=true;try{await fcCleanupExport(FC_CLEANUP_GROUPS,true);fcCleanupStatus("✓ JSON backup downloaded.");}catch(e){fcCleanupStatus("Backup failed: "+e.message);}finally{btn.disabled=false;}});
+ $("#fcCleanupRestore").addEventListener("click",()=>$("#fcCleanupFile").click());
+ $("#fcCleanupFile").addEventListener("change",async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+   await fcCleanupRequireAdmin();if(file.size>25*1024*1024)throw new Error("JSON file 25 MB se chhoti honi chahiye.");
+   const backup=JSON.parse(await file.text());if(backup.format!=="food-cart-db-backup"||!backup.tables||typeof backup.tables!=="object")throw new Error("Ye supported Food Cart backup file nahi hai.");
+   for(const [table,rows] of Object.entries(backup.tables))if(!FC_CLEANUP_TABLES.includes(table)||!Array.isArray(rows))throw new Error("Unsupported table in backup: "+table);
+   const total=Object.values(backup.tables).reduce((n,rows)=>n+rows.length,0);if(!total)throw new Error("Backup file mein restore karne ke records nahi hain.");
+   if(!confirm(total+" records restore karein? Existing records overwrite nahi honge; duplicates skip honge."))return;
+   for(const group of FC_CLEANUP_GROUPS)for(const table of group.restoreOrder){const rows=backup.tables[table]||[];for(let i=0;i<rows.length;i+=150){const chunk=rows.slice(i,i+150);let query=sb.from(table).upsert(chunk,{onConflict:table==="conversation_members"?"conversation_id,user_id":"id",ignoreDuplicates:true});const {error}=await query;if(error)throw new Error(table+": "+error.message);}}
+   await fcCleanupLoadCounts();fcCleanupStatus("✓ Restore complete. "+total+" records processed; duplicate IDs skipped.");
+  }catch(err){fcCleanupStatus("Restore failed: "+err.message);}finally{e.target.value="";}
+ });
+ $("#fcCleanupSelectAll").addEventListener("click",()=>{fcCleanupSelected=new Set(FC_CLEANUP_GROUPS.map(g=>g.key));fcCleanupRenderRows();});
+ $("#fcCleanupClear").addEventListener("click",()=>{fcCleanupSelected.clear();fcCleanupRenderRows();});
+ $("#fcCleanupDelete").addEventListener("click",async()=>{
+  const groups=FC_CLEANUP_GROUPS.filter(g=>fcCleanupSelected.has(g.key));if(!groups.length)return;
+  const total=groups.reduce((n,g)=>n+(fcCleanupCounts[g.key]||0),0);if(!total){fcCleanupStatus("Selected categories mein delete karne ke liye records nahi hain.");return;}
+  if(!confirm(total+" selected records delete karein? Pehle selected data ka JSON backup download hoga."))return;
+  const btn=$("#fcCleanupDelete");btn.disabled=true;
+  try{
+   await fcCleanupRequireAdmin();fcCleanupStatus("Safety JSON backup download ho raha hai…");await fcCleanupExport(groups,true);
+   for(const g of groups)for(const table of g.deleteOrder){let q=sb.from(table).delete();q=table==="conversation_members"?q.not("conversation_id","is",null):q.not("id","is",null);const {error}=await q;if(error)throw new Error(table+": "+error.message);}
+   fcCleanupSelected.clear();await fcCleanupLoadCounts();fcCleanupStatus("✓ Selected business records delete ho gaye. JSON safety backup download hua.");
+  }catch(err){fcCleanupStatus("Delete stopped: "+err.message+". Counts check karein; agar pehle table process ho chuki hai toh kuch records delete hue ho sakte hain.");}
+  finally{btn.disabled=false;fcCleanupUpdateSelection();}
+ });
+}
+
 function initSettingsCardLayout(){
  const root=$("#settingsModule");if(root.dataset.cardsReady==="1")return;
  const panels=[...root.querySelectorAll(":scope > .settings-panel")];
@@ -1563,13 +1661,13 @@ function syncSettingsQuickCards(){
 async function openSettings(){
  const {data:{session}}=await sb.auth.getSession();if(!session)return;
  await loadFoodCartBillSettings();
- const {data:ownProfile}=await sb.from("profiles").select("full_name,username,role").eq("id",session.user.id).maybeSingle();$("#shareAppLinksPanel").hidden=ownProfile?.role!=="admin";if(ownProfile)$("#myAccountInfo").textContent="Name: "+(ownProfile.full_name||"—")+" | Username: "+(ownProfile.username||"—")+" | Role: "+(roleNames[ownProfile.role]||ownProfile.role);
+ const {data:ownProfile}=await sb.from("profiles").select("full_name,username,role").eq("id",session.user.id).maybeSingle();$("#shareAppLinksPanel").hidden=ownProfile?.role!=="admin";$("#fcDataCleanupPanel").hidden=ownProfile?.role!=="admin";if(ownProfile)$("#myAccountInfo").textContent="Name: "+(ownProfile.full_name||"—")+" | Username: "+(ownProfile.username||"—")+" | Role: "+(roleNames[ownProfile.role]||ownProfile.role);
  const {data,error}=await sb.from("profiles").select("id,full_name,username,role,is_active,avatar_url").neq("role","admin").order("full_name");
  const sel=$("#settingsMemberSelect");
  if(error){sel.innerHTML='<option value="">Member list load nahi hui</option>';$("#settingsMemberInfo").textContent=error.message;return;}
  sel.innerHTML='<option value="">Member select karein</option>'+(data||[]).map(m=>'<option value="'+m.id+'">'+escapeMember(m.full_name||m.username)+' · '+escapeMember(roleNames[m.role]||m.role)+'</option>').join("");
  window.fcSettingsMembers=data||[];$("#passwordResult").textContent="";
- initSettingsCardLayout();syncSettingsQuickCards();
+ initSettingsCardLayout();syncSettingsQuickCards();if(ownProfile?.role==="admin"){fcCleanupInit();fcCleanupSelected.clear();fcCleanupLoadCounts().catch(e=>fcCleanupStatus("Counts load nahi hue: "+e.message));}
 }
 
 
