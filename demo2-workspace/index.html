@@ -1366,7 +1366,8 @@ end $;</pre>
       <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#041711]/95 backdrop-blur-md border-t border-emerald-900/90 shadow-2xl">
         <div class="max-w-5xl mx-auto flex items-stretch gap-1 overflow-x-auto overscroll-x-contain px-2 py-1.5 no-scrollbar" style="-webkit-overflow-scrolling:touch; touch-action:pan-x;">
           <button onclick="switchAdminTab('home')" data-abtab="home" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[#f5b921] font-extrabold"><span class="text-lg leading-none">🏠</span><span class="text-[10px] mt-1">Home</span></button>
-          <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🛒</span><span class="text-[10px] mt-1">Billing</span></button>
+          <button onclick="switchAdminTab('billing')" data-abtab="billing" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🧾</span><span class="text-[10px] mt-1">Billing</span></button>
+          <button onclick="switchAdminTab('cart')" data-abtab="cart" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🛒</span><span class="text-[10px] mt-1">Cart <span id="nav-cart-item-count">0</span></span></button>
           <button onclick="switchAdminTab('customers')" data-abtab="customers" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👥</span><span class="text-[10px] mt-1">Members</span></button>
           <button onclick="switchAdminTab('staff')" data-abtab="staff" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">👨‍🍳</span><span class="text-[10px] mt-1">Staff</span></button>
           <button onclick="switchAdminTab('orders')" data-abtab="orders" class="abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold"><span class="text-lg leading-none">🛵</span><span class="text-[10px] mt-1">Orders</span></button>
@@ -3022,6 +3023,8 @@ end $;</pre>
     }
 
     function switchAdminTab(tabId) {
+      const focusCart = tabId === "cart";
+      if (focusCart) tabId = "billing";
       try { localStorage.setItem(ADMIN_LAST_TAB_KEY, tabId); } catch (_) {}
       setupAdminPageDoubleViews();
       const tabs = ['home', 'billing', 'staff', 'customers', 'orders', 'stock', 'purchase', 'qrmaker', 'hisab', 'chat', 'ratings', 'offers', 'mobilescan', 'cloud'];
@@ -3037,7 +3040,8 @@ end $;</pre>
       });
 
       document.querySelectorAll('.abot-tab').forEach(btn => {
-        btn.className = btn.dataset.abtab === tabId
+        const activeTab = focusCart ? "cart" : tabId;
+        btn.className = btn.dataset.abtab === activeTab
           ? 'abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[#f5b921] font-extrabold'
           : 'abot-tab shrink-0 min-w-[66px] flex flex-col items-center justify-center px-2 py-1 rounded-xl text-emerald-200/75 font-semibold';
       });
@@ -3051,6 +3055,10 @@ end $;</pre>
       if (tabId === 'chat') { markAdminMessagesRead(); renderAdminChatBox(); }
       if (tabId === 'ratings') renderAdminRatings();
       if (tabId === 'offers') renderAdminPromos();
+      if (focusCart) {
+        const cartCard = document.getElementById("cart-items-list")?.closest(".card-3d");
+        if (cartCard) cartCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     }
 
     function openSupabaseSection() {
@@ -3282,6 +3290,8 @@ end $;</pre>
     function renderCart() {
       const list = document.getElementById('cart-items-list');
       document.getElementById('cart-item-count').textContent = adminCart.reduce((s, c) => s + c.qty, 0);
+      const navCartCount = document.getElementById('nav-cart-item-count');
+      if (navCartCount) navCartCount.textContent = adminCart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
 
       if (!adminCart.length) {
         list.innerHTML = `<div class="text-center py-5 text-xs text-emerald-200/70 bg-[#051e16] rounded-xl border border-dashed border-emerald-800">Cart khali hai. QR scan karein ya upar se saman chunein.</div>`;
