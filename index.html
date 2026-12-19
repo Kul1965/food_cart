@@ -1946,7 +1946,7 @@ async function fcSearchCounterCustomers(term){
  if(!results)return;
  if(term.length<2){results.hidden=true;results.innerHTML="";if(hint)hint.textContent="Kam se kam 2 letters likhein. Customer select karne par naam aur phone auto-fill hoga.";return;}
  results.hidden=false;results.innerHTML='<small>Customers search ho rahe hain…</small>';
- const safeTerm=term.replace(/[,%()]/g," ").trim();const {data,error}=await sb.from("profiles").select("id,full_name,username,contact_number").eq("role","customer").eq("is_active",true).or("full_name.ilike.%"+safeTerm+"%,username.ilike.%"+safeTerm+"%,contact_number.ilike.%"+safeTerm+"%").order("full_name").limit(12);
+ const {data,error}=await sb.rpc("fc_search_counter_customers",{p_term:term});
  if(token!==fcCounterCustomerSearchToken)return;
  if(error){results.innerHTML='<small>Search nahi hua: '+escapeMember(error.message)+'</small>';return;}
  results.innerHTML=(data||[]).map(p=>'<button type="button" data-counter-customer="'+escapeMember(p.id)+'" data-customer-name="'+escapeMember(p.full_name||p.username||"Customer")+'" data-customer-phone="'+escapeMember(p.contact_number||"")+'"><b>'+escapeMember(p.full_name||p.username||"Customer")+'</b><small>'+escapeMember(p.username||"")+(p.contact_number?" · "+escapeMember(p.contact_number):"")+'</small></button>').join("")||'<small>Koi matching active customer nahi mila.</small>';
@@ -2283,7 +2283,7 @@ async function loadFoodCartMessenger(){
 async function fcEnsureCustomerConversation(customerId){
  const me=window.fcCurrentProfile;if(!me?.id||!["admin","salesman"].includes(me.role))throw new Error("Active Admin ya Salesman login chahiye.");
  if(!customerId)throw new Error("Pehle cart mein existing customer select karein.");
- const existing=fcMessengerContacts.find(c=>c.peerId===customerId);if(existing)return existing.id;
+ const existing=fcMessengerContacts.find(c=>c.peerId===customerId);if(existing?.id)return existing.id;
  const {data,error}=await sb.rpc("fc_get_or_create_customer_conversation",{p_customer_id:customerId});
  if(error)throw error;if(!data)throw new Error("Customer Messenger conversation create nahi hui.");
  return data;
