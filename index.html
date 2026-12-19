@@ -1562,7 +1562,7 @@ $("#recipeSettingsBack").onclick=()=>navigate("dashboard");
 
 const FC_CLEANUP_GROUPS=[
  {key:"orders",label:"Food Orders / Bills",tables:["food_orders","food_order_items","food_order_bills"],countTable:"food_orders",deleteOrder:["food_order_bills","food_order_items","food_orders"],restoreOrder:["food_orders","food_order_items","food_order_bills"]},
- {key:"purchases",label:"Ration Purchase & Movement Register",tables:["ration_purchases","ration_movements"],countTable:"ration_purchases",deleteOrder:["ration_movements","ration_purchases"],restoreOrder:["ration_purchases","ration_movements"]},
+ {key:"purchases",label:"Ration Purchase & Movement Register",tables:["ration_purchases","ration_movements"],countTables:["ration_purchases","ration_movements"],deleteOrder:["ration_movements","ration_purchases"],restoreOrder:["ration_purchases","ration_movements"]},
  {key:"messages",label:"Customer / Admin Messages",tables:["conversations","conversation_members","messages"],countTable:"messages",deleteOrder:["messages","conversation_members","conversations"],restoreOrder:["conversations","conversation_members","messages"]},
  {key:"reviews",label:"Recipe Reviews / Ratings",tables:["recipe_ratings"],countTable:"recipe_ratings",deleteOrder:["recipe_ratings"],restoreOrder:["recipe_ratings"]}
 ];
@@ -1579,7 +1579,7 @@ async function fcCleanupFetchAll(table){
 }
 async function fcCleanupLoadCounts(){
  await fcCleanupRequireAdmin();const counts={};
- for(const g of FC_CLEANUP_GROUPS){const {count,error}=await sb.from(g.countTable).select(g.countTable==="conversation_members"?"conversation_id":"id",{count:"exact",head:true});if(error)throw new Error(g.countTable+": "+error.message);counts[g.key]=count||0;}
+ for(const g of FC_CLEANUP_GROUPS){const countTables=g.countTables||[g.countTable];let total=0;for(const table of countTables){const {count,error}=await sb.from(table).select(table==="conversation_members"?"conversation_id":"id",{count:"exact",head:true});if(error)throw new Error(table+": "+error.message);total+=count||0;}counts[g.key]=total;}
  fcCleanupCounts=counts;fcCleanupRenderRows();
 }
 function fcCleanupUpdateSelection(){
