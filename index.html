@@ -2011,9 +2011,10 @@ $("#customerCheckoutForm").addEventListener("submit",async e=>{
    if(counterError)throw counterError;if(!counterOrderId)throw new Error("Database se bill/order ID nahi mila. Bill save nahi hua.");
    customerCart=[];renderCustomerCart();closeCustomerCart();$("#customerCheckoutForm").reset();$("#checkoutTableNo").value="";
    const status=$("#counterBillStatus");if(status){status.hidden=false;status.textContent="✓ Order saved · #"+String(counterOrderId).slice(0,8)+" · Invoice ban raha hai…";}
-   toast("Counter order saved · Ab invoice khol raha hai");await loadCustomerOrders();
+   toast("Counter order saved · Ab invoice khol raha hai");
    try{const bill=await openFoodCartOrderBill(counterOrderId);if(status)status.textContent="✓ BILL CREATED · "+bill.invoice_no+" · Table "+tableNo+" · Total Rs "+Number(bill.bill_snapshot.total_amount||0).toFixed(2)+". Print Bill dabayein.";toast("Bill "+bill.invoice_no+" successfully created");}
    catch(billError){if(status)status.textContent="⚠️ Order #"+String(counterOrderId).slice(0,8)+" save ho gaya, lekin invoice open nahi hua: "+billError.message+". Naya bill dobara submit na karein; Orders → View / Print Bill kholein.";toast("Order saved, bill opening failed. Orders mein View / Print Bill check karein.");}
+   try{await loadCustomerOrders();}catch(refreshError){console.warn("Order list refresh failed after bill creation:",refreshError);}
    return;
   }
   const {data:orderId,error}=await sb.rpc("fc_place_food_order",{p_customer_name:name,p_customer_contact:contact,p_delivery_address:address,p_delivery_latitude:deliveryCoords.latitude,p_delivery_longitude:deliveryCoords.longitude,p_items:customerCart.map(x=>({recipe_id:x.id,qty:x.qty}))});
