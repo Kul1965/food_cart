@@ -2277,14 +2277,12 @@ async function loadFoodCartMessenger(){
  }catch(e){strip.innerHTML='<div class="fc-loading">Messenger load nahi hua: '+fcEsc(e.message)+'</div>';box.innerHTML='<div class="fc-chat-empty">Database permission ya connection check karein.</div>';console.error(e);}
 }
 async function fcEnsureCustomerConversation(customerId){
- const me=window.fcCurrentProfile;if(!me?.id||me.role!=="admin")throw new Error("Nayi customer chat banane ke liye Admin login chahiye.");
+ const me=window.fcCurrentProfile;if(!me?.id||!["admin","salesman"].includes(me.role))throw new Error("Active Admin ya Salesman login chahiye.");
  if(!customerId)throw new Error("Pehle cart mein existing customer select karein.");
  const existing=fcMessengerContacts.find(c=>c.peerId===customerId);if(existing)return existing.id;
- const {data:created,error:createError}=await sb.from("conversations").insert({title:"Food Cart Customer Chat",is_group:false,created_by:me.id}).select("id").single();
- if(createError)throw createError;
- const {error:memberError}=await sb.from("conversation_members").insert([{conversation_id:created.id,user_id:me.id},{conversation_id:created.id,user_id:customerId}]);
- if(memberError){await sb.from("conversations").delete().eq("id",created.id);throw memberError;}
- return created.id;
+ const {data,error}=await sb.rpc("fc_get_or_create_customer_conversation",{p_customer_id:customerId});
+ if(error)throw error;if(!data)throw new Error("Customer Messenger conversation create nahi hui.");
+ return data;
 }
 function fcRenderContacts(){
  const strip=$("#fcContactStrip"),term=($("#fcMemberSearch")?.value||"").trim().toLowerCase();
